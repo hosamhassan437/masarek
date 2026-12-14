@@ -97,6 +97,15 @@ body { background: #fff; }
 @media (max-width: 760px) { .msk2-hero-logo { height: 200px; margin-bottom: 6px; } }
 .msk2-hero-logo--sm { height: 190px; margin-bottom: 6px; }
 @media (max-width: 760px) { .msk2-hero-logo--sm { height: 140px; margin-bottom: 4px; } }
+.msk2-hero--admin .msk2-hero-body { padding: 14px 18px 2px; }
+.msk2-hero--admin .msk2-hero-logo--sm { height: 132px; margin-bottom: 0; }
+.msk2-hero--admin .msk2-hero-name { font-size: 22px; margin-top: 6px; }
+.msk2-hero--admin .msk2-hero-chips { margin-top: 10px; }
+.msk2-hero--admin + .msk2-section--first { margin-top: 12px; }
+@media (max-width: 760px) {
+  .msk2-hero--admin .msk2-hero-logo--sm { height: 110px; }
+  .msk2-hero--admin .msk2-hero-name { font-size: 20px; }
+}
 
 .msk2-code { border: 1px solid rgb(255 255 255 / 0.1); border-radius: 14px; background: rgb(4 14 24 / 0.55); overflow: hidden; }
 .msk2-code-bar { display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
