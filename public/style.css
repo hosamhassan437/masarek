@@ -660,3 +660,6 @@ img, svg, video { max-width: 100%; }
   .fikr { inset-inline: 10px; inset-block-end: 10px; width: auto; max-height: calc(100vh - 90px); }
   .fikr-fab { inset-block-end: 14px; inset-inline-start: 14px; }
 }
+
+.fikr-code { margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: #0f2b46; color: #eaf3ff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.7; text-align: left; overflow-x: auto; white-space: pre; }
+.fikr-inline { padding: 1px 6px; border-radius: 6px; background: rgb(15 43 70 / 0.08); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }

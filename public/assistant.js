@@ -30,10 +30,35 @@
 
   const scroll = () => { body.scrollTop = body.scrollHeight; };
 
+  // الكود بيتعرض LTR في بلوك منفصل، والنص العربي يفضل RTL
+  const fill = (el, text) => {
+    String(text).split(/```/).forEach((chunk, i) => {
+      if (i % 2 === 1) {
+        const pre = document.createElement('pre');
+        pre.className = 'fikr-code';
+        pre.dir = 'ltr';
+        pre.textContent = chunk.replace(/^[a-zA-Z0-9+#-]*\s*\n/, '').replace(/\s+$/, '');
+        el.appendChild(pre);
+        return;
+      }
+      chunk.split(/(`[^`]+`)/).forEach((seg) => {
+        if (/^`[^`]+`$/.test(seg)) {
+          const code = document.createElement('code');
+          code.className = 'fikr-inline';
+          code.dir = 'ltr';
+          code.textContent = seg.slice(1, -1);
+          el.appendChild(code);
+        } else if (seg) {
+          el.appendChild(document.createTextNode(seg));
+        }
+      });
+    });
+  };
+
   const bubble = (role, text) => {
     const el = document.createElement('div');
     el.className = 'fikr-msg ' + (role === 'user' ? 'fikr-msg--me' : 'fikr-msg--bot');
-    el.textContent = text;
+    fill(el, text);
     body.appendChild(el);
     scroll();
     return el;
