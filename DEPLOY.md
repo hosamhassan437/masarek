@@ -38,3 +38,30 @@
 - كود المعلم `HOSAM` + كلمة السر اللي اتحددت.
 - كشف الحسابات مطبوع أو CSV (كود كل طالب + كلمة السر الأولية).
 - سطر واحد: «الطالب يدخل بكوده، أول دخول بيطلب منه يغيّر كلمة السر».
+
+## مزامنة QUREO (اختياري لكن مهم)
+1. **مفتاح التشفير:** ولّد مفتاح وحطه في `QUREO_ENC_KEY` على Render (وسيبه ثابت، لأن تغييره بيلغي فك تشفير كلمات السر المحفوظة):
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+   ```
+2. **بيانات الطلبة:** استورد كود وكلمة سر QUREO لكل طالب (بتتخزن مشفّرة):
+   ```bash
+   QUREO_ENC_KEY=... node scripts/qureo-credentials.js --file first_secondary_credentials.csv --apply
+   QUREO_ENC_KEY=... node scripts/qureo-credentials.js --file passwords_second_secondary.csv --apply
+   ```
+3. **التشغيل اليدوي:** لوحة المعلم → «تقدم الطلاب» → «حدّث دلوقتي» (بيبدأ بـ 3 طلبة).
+4. **التشغيل اليومي من برّه:** حط `SYNC_TOKEN` على Render وبعدين:
+   ```bash
+   curl -s -X POST "https://<الخدمة>.onrender.com/api/qureo/sync" -H "x-sync-token: $SYNC_TOKEN"
+   ```
+   بيرجع JSON فيه `ok` و`failed` و`stopped` وتقرير لكل طالب. تقدر تحدد `?limit=25` لو عايز دفعات.
+
+### تحذير مهم قبل الاعتماد عليه
+QUREO بتحجب الدول اللي مش مسموح لها (CloudFront). من شبكة أمريكية `me-tp.qureo.education` بيرجّع
+`403 The Amazon CloudFront distribution is configured to block access from your country`،
+و`me-portal.qureo.education` بيرجّع صفحة HTML بدل الـAPI. **قبل ما تعتمد المزامنة اليومية، جرّب من السيرفر نفسه:**
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://me-tp.qureo.education/api/study/students/me
+```
+لو رجع 403 يبقى السيرفر في بلد محجوب ولازم المزامنة تشتغل من جهاز/سيرفر في مصر أو من بلد مسموح.
+الكود بيكتشف الحالة دي ويسجّلها كسبب فشل واضح (`geo_blocked`) بدل ما يفضل يحاول.

@@ -25,3 +25,10 @@ services:
         value: مسارك
       - key: THEME
         value: blue
+      # تشفير بيانات دخول QUREO (AES-256-GCM). ولّده مرة واحدة وسيبه ثابت:
+      #   node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+      - key: QUREO_ENC_KEY
+        sync: false
+      # توكن النداء الخارجي للمزامنة اليومية: POST /api/qureo/sync بهيدر x-sync-token
+      - key: SYNC_TOKEN
+        sync: false

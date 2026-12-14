@@ -198,6 +198,21 @@ function csrfFrom(html) {
   r1 = await req(s2stu, 'GET', '/');
   check('finance back after re-enable', r1.text.includes('الثقافة المالية'), 'not back');
 
+  /* ------- تقدم الطلاب ومزامنة QUREO ------- */
+  r = await req(admin, 'GET', '/admin/progress');
+  check('progress page opens', r.status === 200 && r.text.includes('تقدم الطلاب'), r.status);
+  check('progress page lists students', r.text.includes('S2-62'), 'no students');
+
+  const syncNoToken = await fetch(BASE + '/api/qureo/sync', { method: 'POST' });
+  check('sync endpoint needs token', syncNoToken.status === 401 || syncNoToken.status === 503, syncNoToken.status);
+  if (process.env.SYNC_TOKEN) {
+    const bad = await fetch(BASE + '/api/qureo/sync', { method: 'POST', headers: { 'x-sync-token': 'nope' } });
+    check('sync endpoint rejects wrong token', bad.status === 401, bad.status);
+    const good = await fetch(BASE + '/api/qureo/sync?limit=1', { method: 'POST', headers: { 'x-sync-token': process.env.SYNC_TOKEN } });
+    const body = await good.json();
+    check('sync endpoint runs with token', good.status === 200 && typeof body.ok === 'number', good.status + ' ' + JSON.stringify(body).slice(0, 120));
+  }
+
   r = await req(admin, 'GET', '/admin/accounts.csv');
   check('csv export', r.status === 200 && r.text.includes('S1-01'));
   r = await req(admin, 'POST', '/admin/dates', { title: 'بدون توكن', event_date: '2027-04-10' });

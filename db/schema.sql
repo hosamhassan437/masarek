@@ -129,3 +129,29 @@ CREATE TABLE IF NOT EXISTS subject_progress (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (student_id, subject_key)
 );
+
+-- مزامنة تقدّم QUREO: أعمدة إضافية على qureo_progress + جدول تقارير التشغيل.
+ALTER TABLE qureo_progress ADD COLUMN IF NOT EXISTS diamonds INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE qureo_progress ADD COLUMN IF NOT EXISTS diamonds_total INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE qureo_progress ADD COLUMN IF NOT EXISTS last_activity TIMESTAMPTZ;
+ALTER TABLE qureo_progress ADD COLUMN IF NOT EXISTS synced_at TIMESTAMPTZ;
+ALTER TABLE qureo_progress ADD COLUMN IF NOT EXISTS sync_error TEXT;
+ALTER TABLE qureo_progress ADD COLUMN IF NOT EXISTS section_id INTEGER;
+ALTER TABLE qureo_progress ADD COLUMN IF NOT EXISTS course_code TEXT;
+
+-- كلمة سر QUREO مشفّرة (AES-256-GCM بمفتاح من QUREO_ENC_KEY). عمود qureo_password القديم مش بنستخدمه.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS qureo_password_enc TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS qureo_sync_disabled BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS qureo_sync_runs (
+  id           SERIAL PRIMARY KEY,
+  started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at  TIMESTAMPTZ,
+  trigger_by   TEXT NOT NULL DEFAULT 'admin',   -- admin | token | cli
+  requested    INTEGER NOT NULL DEFAULT 0,
+  ok_count     INTEGER NOT NULL DEFAULT 0,
+  fail_count   INTEGER NOT NULL DEFAULT 0,
+  skipped      INTEGER NOT NULL DEFAULT 0,
+  stopped      TEXT NOT NULL DEFAULT '',        -- سبب التوقف لو حصل
+  report       JSONB NOT NULL DEFAULT '[]'::jsonb
+);

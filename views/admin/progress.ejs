@@ -1,0 +1,129 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>تقدم الطلاب</h1>
+  <p>فصول QUREO المكتملة وآخر نشاط لكل طالب، وتقدّم الثقافة المالية لتانية ثانوي. الأرقام بتيجي من حسابات الطلبة على QUREO نفسه.</p>
+</div>
+
+<% if (!encReady) { %>
+  <div class="alert err">مفتاح التشفير <span class="code">QUREO_ENC_KEY</span> مش متظبط على السيرفر، فمفيش بيانات دخول محفوظة ولا مزامنة.</div>
+<% } %>
+
+<div class="card">
+  <div class="card-title">مزامنة QUREO</div>
+  <p class="hint" style="margin:0 0 12px">
+    بيدخل بحساب كل طالب عنده بيانات دخول، بيقرأ الفصول والألماس وآخر نشاط، وبيحدّث الأرقام اللي الطالب شايفها.
+    بيتابع واحد ورا التاني بتأخير بينهم، وبيقف فورًا لو QUREO رجّع تحدي أو 429.
+  </p>
+  <form class="form" method="post" action="/admin/qureo/sync" data-confirm="تشغيل مزامنة QUREO للعدد المحدد؟">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-row">
+      <div class="field">
+        <label for="limit">عدد الطلبة في التشغيل ده</label>
+        <input id="limit" name="limit" type="number" min="1" max="200" value="3">
+        <span class="hint">ابدأ بـ 3 لحد ما نتأكد إن كل حاجة تمام.</span>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn primary" type="submit">حدّث دلوقتي</button>
+      </div>
+    </div>
+  </form>
+  <p class="hint" style="margin-top:10px">
+    للمزامنة اليومية من برّه: <span class="code">POST /api/qureo/sync</span> بهيدر
+    <span class="code">x-sync-token</span><%= tokenReady ? ' (التوكن متظبط)' : ' (SYNC_TOKEN لسه مش متظبط)' %>.
+    عدد الطلبة اللي عندهم بيانات دخول: <strong><%= withCreds %></strong> من <%= students.length %> في العرض الحالي.
+  </p>
+</div>
+
+<% if (lastRun) { %>
+  <div class="card">
+    <div class="card-title">آخر تشغيل · <%= U.fmtDate(lastRun.started_at) %> <%= new Date(lastRun.started_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) %></div>
+    <p class="hint" style="margin:0 0 10px">
+      اشتغل من: <%= lastRun.trigger_by === 'token' ? 'النداء الخارجي' : (lastRun.trigger_by === 'cli' ? 'السيرفر' : 'لوحة المعلم') %>
+      · اتحدّث <%= lastRun.ok_count %> · فشل <%= lastRun.fail_count %>
+      <% if (lastRun.stopped) { %> · وقف: <%= lastRun.stopped %><% } %>
+    </p>
+    <% if (lastRun.report && lastRun.report.length) { %>
+      <div class="rows">
+        <% lastRun.report.forEach((r) => { %>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-name"><span class="code"><%= r.code %></span> <%= r.name %></div>
+              <div class="row-detail">
+                <% if (r.ok) { %>فصول <%= r.chapters %> · ألماس <%= r.diamonds %><% if (r.lastActivity) { %> · آخر نشاط <%= U.fmtShort(r.lastActivity) %><% } %>
+                <% } else { %><%= r.error %><% } %>
+              </div>
+            </div>
+            <div class="row-value"><span class="chip <%= r.ok ? 'ok' : 'warn' %>"><%= r.ok ? 'تم' : 'فشل' %></span></div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+<% } %>
+
+<div class="card">
+  <div class="card-title">الطلاب (<%= students.length %>)</div>
+  <form class="form" method="get" action="/admin/progress" style="margin-bottom:12px">
+    <div class="form-row">
+      <div class="field">
+        <label for="class">الفصل</label>
+        <select id="class" name="class">
+          <option value="">كل الفصول</option>
+          <% classes.forEach((c) => { %>
+            <option value="<%= c.id %>" <%= classId === c.id ? 'selected' : '' %>><%= c.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sort">الترتيب</label>
+        <select id="sort" name="sort">
+          <% [['code','الكود'],['name','الاسم'],['chapters','أكتر فصول مكتملة'],['last','آخر نشاط'],['sprix','تقدّم الثقافة المالية']].forEach(([v,label]) => { %>
+            <option value="<%= v %>" <%= sort === v ? 'selected' : '' %>><%= label %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="q">بحث</label>
+      <input id="q" name="q" type="search" value="<%= q %>" placeholder="اسم أو كود أو كود QUREO">
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">اعرض</button></div>
+  </form>
+
+  <div class="table-wrap">
+    <table style="min-width:640px;white-space:nowrap">
+      <thead>
+        <tr>
+          <th>الكود</th>
+          <th>الاسم</th>
+          <th>الفصل</th>
+          <th>QUREO</th>
+          <th>فصول</th>
+          <th>آخر نشاط</th>
+          <th>الثقافة المالية</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% students.forEach((s) => { %>
+          <tr>
+            <td><span class="code"><%= s.code %></span></td>
+            <td><a href="/admin/students/<%= s.id %>"><%= s.name %></a></td>
+            <td><%= s.class_name || '—' %></td>
+            <td><span class="code"><%= s.qureo_username || '—' %></span></td>
+            <td>
+              <% if (s.chapters_total) { %><%= s.chapters_done %> / <%= s.chapters_total %><% } else { %>—<% } %>
+              <% if (s.sync_error) { %><br><span class="chip warn">خطأ</span><% } %>
+            </td>
+            <td><%= s.last_activity ? U.fmtShort(s.last_activity) : '—' %></td>
+            <td>
+              <% if (s.sprix_total || s.sprix_done) { %><%= s.sprix_done || 0 %> / <%= s.sprix_total || 135 %><% } else { %>—<% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint" style="margin-top:10px">الطلاب اللي عندهم «خطأ» في عمود QUREO: افتح صفحة الطالب تشوف سبب الفشل، أو شغّل المزامنة تاني.</p>
+</div>
+<%- include('../partials/foot') %>

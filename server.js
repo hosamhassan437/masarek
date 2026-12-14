@@ -7,6 +7,7 @@ const U = require('./src/util');
 const D = require('./src/data');
 const names = require('./src/names');
 const subjects = require('./src/subjects');
+const qureoSync = require('./src/qureo-sync');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -478,6 +479,85 @@ app.post('/admin/students/:id/toggle', teacherOnly, auth.checkCsrf, async (req, 
 });
 
 /* ===================== تحديث أسماء الطلاب ===================== */
+
+app.get('/admin/progress', teacherOnly, async (req, res, next) => {
+  try {
+    const classId = Number(req.query.class || 0) || null;
+    const q = String(req.query.q || '').trim();
+    const sort = String(req.query.sort || 'code');
+    const classes = await db.all('SELECT * FROM classes ORDER BY sort, id', []);
+    const params = [];
+    const where = ["u.role = 'student'"];
+    if (classId) { params.push(classId); where.push(`u.class_id = $${params.length}`); }
+    if (q) {
+      params.push('%' + q + '%');
+      where.push(`(u.name ILIKE $${params.length} OR u.code ILIKE $${params.length} OR coalesce(u.qureo_username,'') ILIKE $${params.length})`);
+    }
+    const order = {
+      code: 'c.sort, u.code',
+      name: 'u.name',
+      chapters: 'coalesce(q.chapters_done,0) DESC, u.code',
+      last: 'q.last_activity DESC NULLS LAST, u.code',
+      sprix: 'coalesce(sp.done,0) DESC, u.code',
+    }[sort] || 'c.sort, u.code';
+    const students = await db.all(
+      `SELECT u.id, u.code, u.name, u.qureo_username, c.name AS class_name,
+              q.chapters_done, q.chapters_total, q.status, q.diamonds, q.diamonds_total,
+              q.last_activity, q.synced_at, q.sync_error,
+              sp.done AS sprix_done, sp.total AS sprix_total, sp.status AS sprix_status
+         FROM users u
+         LEFT JOIN classes c ON c.id = u.class_id
+         LEFT JOIN qureo_progress q ON q.student_id = u.id
+         LEFT JOIN subject_progress sp ON sp.student_id = u.id AND sp.subject_key = 'sprix'
+        WHERE ${where.join(' AND ')}
+        ORDER BY ${order}`,
+      params
+    );
+    const withCreds = students.filter((x) => x.qureo_username).length;
+    const lastRun = await qureoSync.lastRun();
+    const counts = await studentCounts();
+    res.render('admin/progress', {
+      title: 'تقدم الطلاب', students, classes, classId, q, sort, withCreds, lastRun, counts,
+      encReady: require('./src/secrets').hasKey(),
+      tokenReady: !!process.env.SYNC_TOKEN,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/qureo/sync', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const raw = String(req.body.limit || '3');
+    const limit = raw === 'all' ? 500 : Math.max(1, Math.min(200, Number(raw) || 3));
+    const result = await qureoSync.runSync({ limit, trigger: 'admin' });
+    const msg = `اتحدّث ${result.ok} طالب · فشل ${result.failed}` + (result.stopped ? ` · وقف: ${result.stopped}` : '');
+    res.redirect('/admin/progress?ok=' + encodeURIComponent(msg));
+  } catch (err) { next(err); }
+});
+
+app.post('/api/qureo/sync', express.json(), async (req, res) => {
+  const crypto = require('crypto');
+  const expected = String(process.env.SYNC_TOKEN || '');
+  const given = String(
+    req.get('x-sync-token') ||
+    (req.get('authorization') || '').replace(/^Bearer\s+/i, '') ||
+    req.query.token || ''
+  );
+  if (!expected) return res.status(503).json({ error: 'SYNC_TOKEN مش متظبط على السيرفر.' });
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ error: 'توكن غلط.' });
+  }
+  try {
+    const raw = String((req.body && req.body.limit) || req.query.limit || 'all');
+    const limit = raw === 'all' ? 500 : Math.max(1, Math.min(200, Number(raw) || 500));
+    const result = await qureoSync.runSync({ limit, trigger: 'token' });
+    res.json(result);
+  } catch (err) {
+    console.error('[qureo-sync]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
 
 app.get('/admin/exams', teacherOnly, async (req, res, next) => {
   try {

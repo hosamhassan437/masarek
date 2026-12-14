@@ -35,7 +35,7 @@
   </div>
   <% if (user) { %>
     <% const navItems = user.role === 'teacher'
-        ? [['/admin','الرئيسية','home'],['/admin/students','الطلاب','users'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/accounts','كشف الحسابات','key']]
+        ? [['/admin','الرئيسية','home'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/accounts','كشف الحسابات','key']]
         : [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor'],['/progress','التقدم','chart']]; %>
     <nav class="msk2-tabs" aria-label="أقسام المنصة">
       <% navItems.forEach(([href, label, icon]) => { const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
