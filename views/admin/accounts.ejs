@@ -1,0 +1,34 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>كشف الحسابات</h1>
+  <p>كود كل طالب وكلمة السر الأولية. اطبع الكشف ووزّعه، وكلمة السر بتتمسح أول ما الطالب يدخل ويغيّرها.</p>
+</div>
+
+<div class="form-actions no-print" style="margin-bottom:14px">
+  <button class="btn primary" type="button" onclick="window.print()">طباعة</button>
+  <a class="btn" href="/admin/accounts.csv">تنزيل CSV</a>
+</div>
+
+<div class="card">
+  <div class="rows">
+    <% rows.forEach((r) => { %>
+      <div class="row">
+        <div class="row-main">
+          <div class="row-name"><%= r.name %><% if (!r.active) { %> <span class="chip">موقوف</span><% } %></div>
+          <div class="row-detail">
+            <span class="code"><%= r.code %></span> · <%= r.class_name || '—' %>
+          </div>
+        </div>
+        <div class="row-value">
+          <% if (r.initial_password) { %>
+            <span class="pw"><%= r.initial_password %></span>
+          <% } else { %>
+            <span class="tiny">اتغيّرت</span>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+<p class="hint no-print">لو مكتوب «اتغيّرت»، معناها الطالب دخل وغيّر كلمة السر. لو نساها، افتح صفحته وولّد كلمة سر جديدة.</p>
+<%- include('../partials/foot') %>

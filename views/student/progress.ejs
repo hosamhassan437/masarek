@@ -1,0 +1,58 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>تقدّمي</h1>
+  <p>تقدّمك في QUREO ومواد فصلك ودرجاتك.</p>
+</div>
+
+<div class="card">
+  <div class="card-title"><%= qureo ? qureo.track : 'QUREO' %></div>
+  <div class="progress-head">
+    <span class="progress-name">الفصول المكتملة</span>
+    <span class="progress-value"><%= qureo ? `${qureo.chapters_done} / ${qureo.chapters_total}` : '—' %></span>
+  </div>
+  <div class="bar"><span style="width: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
+  <p class="progress-note">
+    <% if (qureo && qureo.certificate_on) { %>
+      الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %> — <%= qureo.status %>.
+    <% } else if (qureo) { %>
+      الحالة: <%= qureo.status %>.
+    <% } else { %>
+      لسه مفيش تقدّم مسجّل.
+    <% } %>
+  </p>
+</div>
+
+<div class="card">
+  <div class="card-title">مواد فصلك</div>
+  <div class="rows">
+    <% courses.forEach((c) => { %>
+      <div class="row">
+        <div class="row-main">
+          <div class="row-name"><%= c.subject %></div>
+          <div class="row-detail"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></div>
+        </div>
+        <div class="row-value"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : 'warn' %>"><%= c.status %></span></div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">درجاتي</div>
+  <% if (!grades.length) { %>
+    <div class="empty">لسه مفيش درجات مرصودة.</div>
+  <% } else { %>
+    <div class="rows">
+      <% grades.forEach((g) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= g.title %></div>
+            <div class="row-detail"><%= g.exam_date ? U.fmtDate(g.exam_date) : '—' %></div>
+          </div>
+          <div class="row-value is-strong"><%= U.fmtScore(g.score, g.max_score) %></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

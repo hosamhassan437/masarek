@@ -1,0 +1,98 @@
+-- مسارك — مخطط قاعدة البيانات (Postgres / Neon)
+-- كل الجداول idempotent: التشغيل أكتر من مرة آمن.
+
+CREATE TABLE IF NOT EXISTS classes (
+  id        SERIAL PRIMARY KEY,
+  name      TEXT NOT NULL UNIQUE,
+  grade     TEXT NOT NULL DEFAULT '',
+  sort      INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id                    SERIAL PRIMARY KEY,
+  code                  TEXT NOT NULL UNIQUE,
+  name                  TEXT NOT NULL,
+  role                  TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student','teacher')),
+  class_id              INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+  password_hash         TEXT NOT NULL,
+  -- كلمة السر الأولية تتحفظ كنص لغاية أول دخول ناجح بس (عشان المعلم يطبع كشف الحسابات)، وبعدها تتمسح.
+  initial_password      TEXT,
+  must_change_password  BOOLEAN NOT NULL DEFAULT TRUE,
+  active                BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS users_class_idx ON users (class_id);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id          TEXT PRIMARY KEY,           -- sha256 للتوكن (التوكن نفسه في الكوكي بس)
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at  TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id);
+
+CREATE TABLE IF NOT EXISTS courses (
+  id        SERIAL PRIMARY KEY,
+  class_id  INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  subject   TEXT NOT NULL,
+  source    TEXT NOT NULL DEFAULT '',
+  size      TEXT NOT NULL DEFAULT '',
+  status    TEXT NOT NULL DEFAULT 'جارٍ',
+  sort      INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS exams (
+  id           SERIAL PRIMARY KEY,
+  class_id     INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  title        TEXT NOT NULL,
+  subject      TEXT NOT NULL DEFAULT '',
+  details      TEXT NOT NULL DEFAULT '',
+  exam_date    DATE,
+  starts_at    TIME,
+  duration_min INTEGER,
+  status       TEXT NOT NULL DEFAULT 'لم يُحدد',   -- تم | قريبًا | لم يُحدد
+  max_score    INTEGER NOT NULL DEFAULT 10,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS exams_class_idx ON exams (class_id);
+
+CREATE TABLE IF NOT EXISTS grades (
+  id          SERIAL PRIMARY KEY,
+  exam_id     INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+  student_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  score       NUMERIC(5,2),
+  note        TEXT NOT NULL DEFAULT '',
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (exam_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  id         SERIAL PRIMARY KEY,
+  title      TEXT NOT NULL,
+  kind       TEXT NOT NULL DEFAULT 'جلسة',     -- جلسة | تسليم | أخرى
+  event_date DATE NOT NULL,
+  class_id   INTEGER REFERENCES classes(id) ON DELETE SET NULL,  -- فاضي = كل الفصول
+  done       BOOLEAN NOT NULL DEFAULT FALSE,
+  note       TEXT NOT NULL DEFAULT '',
+  sort       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS events_date_idx ON events (event_date);
+
+CREATE TABLE IF NOT EXISTS qureo_progress (
+  student_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  track           TEXT NOT NULL DEFAULT 'QUREO — مسار جافاسكريبت',
+  chapters_done   INTEGER NOT NULL DEFAULT 0,
+  chapters_total  INTEGER NOT NULL DEFAULT 42,
+  certificate_on  DATE,
+  status          TEXT NOT NULL DEFAULT 'جارٍ',   -- مكتمل | جارٍ | لم يبدأ
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS timetable (
+  id          SERIAL PRIMARY KEY,
+  weekday     INTEGER NOT NULL,          -- 0=الأحد 1=الاثنين 2=الثلاثاء 3=الأربعاء 4=الخميس
+  period      TEXT NOT NULL,
+  subject     TEXT NOT NULL,
+  class_label TEXT NOT NULL DEFAULT '',
+  sort        INTEGER NOT NULL DEFAULT 0
+);

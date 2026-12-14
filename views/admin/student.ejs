@@ -1,0 +1,65 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1><%= student.name %></h1>
+  <p><span class="code"><%= student.code %></span> · <%= student.class_name || 'من غير فصل' %> · <%= student.active ? 'حساب شغال' : 'حساب موقوف' %></p>
+</div>
+
+<div class="card">
+  <div class="card-title">تقدّم QUREO</div>
+  <form class="form" method="post" action="/admin/students/<%= student.id %>/qureo">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field"><label for="track">المسار</label><input id="track" name="track" type="text" value="<%= qureo ? qureo.track : 'QUREO — مسار جافاسكريبت' %>"></div>
+    <div class="form-row">
+      <div class="field"><label for="done">فصول مكتملة</label><input id="done" name="chapters_done" type="number" min="0" value="<%= qureo ? qureo.chapters_done : 0 %>"></div>
+      <div class="field"><label for="total">إجمالي الفصول</label><input id="total" name="chapters_total" type="number" min="1" value="<%= qureo ? qureo.chapters_total : 42 %>"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="certificate_on">تاريخ الشهادة</label><input id="certificate_on" name="certificate_on" type="date" value="<%= qureo && qureo.certificate_on ? U.isoDay(qureo.certificate_on) : '' %>"></div>
+      <div class="field">
+        <label for="status">الحالة</label>
+        <select id="status" name="status">
+          <% ['مكتمل','جارٍ','لم يبدأ'].forEach((st) => { %>
+            <option value="<%= st %>" <%= qureo && qureo.status === st ? 'selected' : '' %>><%= st %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">حفظ</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">درجاته</div>
+  <% if (!grades.length) { %><div class="empty">مفيش درجات مرصودة لسه.</div><% } else { %>
+    <div class="rows">
+      <% grades.forEach((g) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= g.title %></div>
+            <div class="row-detail"><%= g.exam_date ? U.fmtShort(g.exam_date) : '—' %></div>
+          </div>
+          <div class="row-value">
+            <div><%= U.fmtScore(g.score, g.max_score) %></div>
+            <div class="actions"><a class="btn small" href="/admin/exams/<%= g.exam_id %>/grades">تعديل</a></div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-title">الحساب</div>
+  <form method="post" action="/admin/students/<%= student.id %>/password" data-confirm="توليد كلمة سر جديدة للطالب؟">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn" type="submit">توليد كلمة سر جديدة</button>
+  </form>
+  <form method="post" action="/admin/students/<%= student.id %>/toggle" style="margin-top:10px" data-confirm="تغيير حالة الحساب؟">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn ghost" type="submit"><%= student.active ? 'إيقاف الحساب' : 'تشغيل الحساب' %></button>
+  </form>
+  <p class="hint" style="margin-top:10px">كلمة السر الأولية بتظهر في «كشف الحسابات»، وبتتمسح أول ما الطالب يدخل ويغيّرها.</p>
+</div>
+
+<div class="form-actions" style="margin-bottom:20px"><a class="btn ghost" href="/admin/students">رجوع للقائمة</a></div>
+<%- include('../partials/foot') %>

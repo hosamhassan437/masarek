@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="<%= theme %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4efec">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="<%= appName %>">
+  <title><%= title %> — <%= appName %></title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
+<body>
+<% if (!bare) { %>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name"><%= appName %></span>
+    <span class="brand-sub"><% if (user && user.role === 'teacher') { %>لوحة المعلم<% } else if (user) { %><%= user.name %><% } else { %>منصة طلاب الثانوي<% } %></span>
+  </div>
+  <div class="topbar-actions">
+    <% if (user) { %>
+      <a class="icon-btn" href="/password">كلمة السر</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="icon-btn" type="submit">خروج</button>
+      </form>
+    <% } %>
+  </div>
+</header>
+<% } %>
+<% if (!bare && user && user.role === 'teacher') { %>
+  <nav class="topnav" aria-label="أقسام لوحة المعلم">
+    <% const teacherNav = [['/admin','الرئيسية'],['/admin/students','الطلاب'],['/admin/exams','الامتحانات'],['/admin/dates','المواعيد'],['/admin/courses','المنهج'],['/admin/accounts','كشف الحسابات']]; %>
+    <% teacherNav.forEach(([href, label]) => { %>
+      <a href="<%= href %>" <%= (currentPath === href || (href !== '/admin' && currentPath.startsWith(href))) ? 'aria-current="page"' : '' %>><%= label %></a>
+    <% }) %>
+  </nav>
+<% } %>
+<main class="page <%= user && user.role === 'student' ? 'with-tabs' : '' %>">
+<% if (ok) { %><div class="alert ok"><%= ok %></div><% } %>
+<% if (err) { %><div class="alert err"><%= err %></div><% } %>

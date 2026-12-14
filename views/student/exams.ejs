@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>الامتحانات</h1>
+  <p>امتحانات <%= user.class_name || 'فصلك' %> ودرجاتك اللي اتسجلت.</p>
+</div>
+<div class="card">
+  <% if (!exams.length) { %>
+    <div class="empty">مفيش امتحانات مسجّلة لفصلك.</div>
+  <% } else { %>
+    <div class="rows">
+      <% exams.forEach((ex) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= ex.title %></div>
+            <div class="row-detail">
+              <%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد اليوم بعد' %>
+              <% if (ex.details) { %> · <%= ex.details %><% } %>
+            </div>
+          </div>
+          <div class="row-value">
+            <% if (ex.score !== null && ex.score !== undefined) { %>
+              <span class="is-strong"><%= U.fmtScore(ex.score, ex.max_score) %></span>
+            <% } else if (ex.status === 'تم') { %>
+              <span class="chip">لم تُرصد بعد</span>
+            <% } else { %>
+              <span class="chip <%= ex.status === 'لم يُحدد' ? '' : 'warn' %>"><%= ex.status %></span>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<div class="card card-note">
+  درجة الامتحان بتظهر هنا أول ما المستر يرصدها. لو الدرجة مش ظاهرة بعد الامتحان، اسأل المستر.
+</div>
+<%- include('../partials/foot') %>

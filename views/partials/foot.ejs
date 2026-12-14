@@ -1,0 +1,16 @@
+</main>
+<% if (user && user.role === 'student') { %>
+  <nav class="tabbar" aria-label="صفحات المنصة">
+    <% const tabs = [['/','الرئيسية'],['/curriculum','المنهج'],['/dates','المواعيد'],['/exams','الامتحانات'],['/progress','التقدم']]; %>
+    <% tabs.forEach(([href, label]) => { %>
+      <a href="<%= href %>" <%= (href === '/' ? currentPath === '/' : currentPath === href) ? 'aria-current="page"' : '' %>>
+        <span class="dot"></span><span><%= label %></span>
+      </a>
+    <% }) %>
+  </nav>
+<% } %>
+<% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
+<% if (!bare) { %><div class="foot"><%= appName %> — منصة طلاب الثانوي</div><% } %>
+<script src="/app.js" defer></script>
+</body>
+</html>

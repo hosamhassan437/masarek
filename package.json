@@ -1,0 +1,21 @@
+{
+  "name": "masarek",
+  "version": "1.0.0",
+  "private": true,
+  "description": "مسارك — منصة طلاب الثانوي (نسخة السيرفر: حسابات، درجات، تقدم QUREO)",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed:demo": "node scripts/seed-demo.js"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17"
+  }
+}

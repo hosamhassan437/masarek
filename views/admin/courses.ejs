@@ -1,0 +1,57 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>المنهج</h1>
+  <p>مواد كل فصل ومرجعها وحالتها.</p>
+</div>
+
+<% classes.forEach((c) => { %>
+  <div class="card">
+    <div class="card-title"><%= c.name %> · <%= c.students %> طالبًا</div>
+    <div class="rows">
+      <% courses.filter((x) => x.class_id === c.id).forEach((x) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= x.subject %></div>
+            <div class="row-detail"><%= x.source %><%= x.size ? ' · ' + x.size : '' %></div>
+          </div>
+          <div class="row-value" style="display:flex;gap:6px;align-items:center">
+            <form method="post" action="/admin/courses/<%= x.id %>/status">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <select name="status" onchange="this.form.submit()" style="min-height:36px;padding:4px 8px;font-size:13px">
+                <% ['مكتمل','جارٍ','لم يبدأ'].forEach((st) => { %><option value="<%= st %>" <%= x.status === st ? 'selected' : '' %>><%= st %></option><% }) %>
+              </select>
+            </form>
+            <form method="post" action="/admin/courses/<%= x.id %>/delete" data-confirm="حذف المادة؟">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn small danger" type="submit">حذف</button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+<% }) %>
+
+<details class="card">
+  <summary style="cursor:pointer;font-weight:600">إضافة مادة</summary>
+  <form class="form" method="post" action="/admin/courses" style="margin-top:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-row">
+      <div class="field">
+        <label for="class_id">الفصل</label>
+        <select id="class_id" name="class_id" required><% classes.forEach((c) => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select>
+      </div>
+      <div class="field"><label for="subject">المادة</label><input id="subject" name="subject" type="text" required></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="source">المرجع</label><input id="source" name="source" type="text" placeholder="منصة QUREO"></div>
+      <div class="field"><label for="size">الحجم</label><input id="size" name="size" type="text" placeholder="42 فصلًا"></div>
+    </div>
+    <div class="field">
+      <label for="status">الحالة</label>
+      <select id="status" name="status"><option value="جارٍ">جارٍ</option><option value="مكتمل">مكتمل</option><option value="لم يبدأ">لم يبدأ</option></select>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">إضافة</button></div>
+  </form>
+</details>
+<%- include('../partials/foot') %>

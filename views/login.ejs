@@ -1,0 +1,26 @@
+<%- include('partials/head', { hideTopbar: true }) %>
+<div class="login-wrap">
+  <div class="login-head">
+    <span class="brand-name"><%= appName %></span>
+    <p>منهجك ومواعيدك وامتحاناتك وتقدّمك في QUREO، في مكان واحد.</p>
+  </div>
+  <% if (typeof error !== 'undefined' && error) { %><div class="alert err"><%= error %></div><% } %>
+  <div class="card">
+    <form class="form" method="post" action="/login" autocomplete="on">
+      <div class="field">
+        <label for="code">كود الطالب</label>
+        <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters" autocomplete="username" value="<%= code %>" placeholder="S1-01" required>
+      </div>
+      <div class="field">
+        <label for="password">كلمة السر</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn primary" type="submit">دخول</button>
+    </form>
+  </div>
+  <div class="card card-note">
+    الكود وكلمة السر بياخدهم الطالب من المستر. أول دخول بيطلب تغيير كلمة السر.
+    <br>المعلم بيدخل بكوده الخاص ويشوف كل الطلاب والدرجات.
+  </div>
+</div>
+<%- include('partials/foot') %>

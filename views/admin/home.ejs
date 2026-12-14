@@ -1,0 +1,65 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>لوحة المعلم</h1>
+  <p>كل الطلاب والدرجات والمواعيد في مكان واحد.</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">الطلاب</div><div class="stat-value"><%= stats.students %></div></div>
+  <div class="stat"><div class="stat-label">الفصول</div><div class="stat-value"><%= stats.classes %></div></div>
+  <div class="stat"><div class="stat-label">شهادات QUREO</div><div class="stat-value"><%= stats.certificates %></div></div>
+  <div class="stat"><div class="stat-label">درجات مرصودة</div><div class="stat-value"><%= stats.grades %></div></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="card-title">الفصول</div>
+  <div class="rows">
+    <% classes.forEach((c) => { %>
+      <div class="row">
+        <div class="row-main">
+          <div class="row-name"><%= c.name %></div>
+          <div class="row-detail"><%= c.grade %></div>
+        </div>
+        <div class="row-value"><%= c.students %> طالبًا</div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">أقرب المواعيد</div>
+  <% if (!upcoming.length) { %><div class="empty">مفيش مواعيد قادمة.</div><% } else { %>
+    <div class="rows">
+      <% upcoming.forEach((ev) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= ev.title %></div>
+            <div class="row-detail"><%= ev.class_name || 'كل الفصول' %> · <%= ev.kind %></div>
+          </div>
+          <div class="row-value"><%= U.fmtShort(ev.event_date) %></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+  <div class="form-actions" style="margin-top:12px"><a class="btn small" href="/admin/dates">إدارة المواعيد</a></div>
+</div>
+
+<div class="card">
+  <div class="card-title">الامتحانات ورصد الدرجات</div>
+  <div class="rows">
+    <% pending.forEach((ex) => { %>
+      <div class="row">
+        <div class="row-main">
+          <div class="row-name"><%= ex.title %></div>
+          <div class="row-detail"><%= ex.class_name %> · <%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد' %> · رصد <%= ex.graded %> من <%= ex.total %></div>
+        </div>
+        <div class="row-value"><a class="btn small" href="/admin/exams/<%= ex.id %>/grades">رصد</a></div>
+      </div>
+    <% }) %>
+  </div>
+  <div class="form-actions" style="margin-top:12px">
+    <a class="btn small" href="/admin/exams">إدارة الامتحانات</a>
+    <a class="btn small" href="/admin/students">قائمة الطلاب</a>
+  </div>
+</div>
+<%- include('../partials/foot') %>

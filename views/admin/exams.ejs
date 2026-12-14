@@ -1,0 +1,71 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>الامتحانات</h1>
+  <p>أضف امتحان، وارصد الدرجات لكل فصل.</p>
+</div>
+
+<div class="card">
+  <% if (!exams.length) { %>
+    <div class="empty">مفيش امتحانات.</div>
+  <% } else { %>
+    <div class="rows">
+      <% exams.forEach((ex) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= ex.title %></div>
+            <div class="row-detail">
+              <%= ex.class_name %>
+              · <%= ex.exam_date ? U.fmtShort(ex.exam_date) : 'لم يُحدد' %>
+              · رصد <%= ex.graded %> من <%= ex.total %>
+            </div>
+            <% if (ex.subject || ex.details) { %><div class="tiny"><%= ex.subject %><%= ex.details ? ' · ' + ex.details : '' %></div><% } %>
+            <div class="actions">
+              <a class="btn small" href="/admin/exams/<%= ex.id %>/grades">رصد الدرجات</a>
+              <form method="post" action="/admin/exams/<%= ex.id %>/delete" data-confirm="حذف الامتحان وكل درجاته؟">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn small danger" type="submit">حذف</button>
+              </form>
+            </div>
+          </div>
+          <div class="row-value"><span class="chip <%= ex.status === 'تم' ? 'ok' : 'warn' %>"><%= ex.status %></span></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<details class="card" open>
+  <summary class="summary">إضافة امتحان</summary>
+  <form class="form" method="post" action="/admin/exams" style="margin-top:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field"><label for="title">عنوان الامتحان</label><input id="title" name="title" type="text" placeholder="امتحان شهر يناير" required></div>
+    <div class="form-row">
+      <div class="field">
+        <label for="class_id">الفصل</label>
+        <select id="class_id" name="class_id" required>
+          <% classes.forEach((c) => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+        </select>
+      </div>
+      <div class="field"><label for="subject">المادة</label><input id="subject" name="subject" type="text" placeholder="البرمجة والذكاء الاصطناعي"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="exam_date">التاريخ</label><input id="exam_date" name="exam_date" type="date"></div>
+      <div class="field"><label for="starts_at">الساعة</label><input id="starts_at" name="starts_at" type="time"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="duration_min">المدة (دقيقة)</label><input id="duration_min" name="duration_min" type="number" min="1" placeholder="30"></div>
+      <div class="field"><label for="max_score">الدرجة النهائية</label><input id="max_score" name="max_score" type="number" min="1" value="30"></div>
+    </div>
+    <div class="field">
+      <label for="status">الحالة</label>
+      <select id="status" name="status">
+        <option value="لم يُحدد">لم يُحدد</option>
+        <option value="قريبًا">قريبًا</option>
+        <option value="تم">تم</option>
+      </select>
+    </div>
+    <div class="field"><label for="details">تفاصيل تظهر للطالب</label><input id="details" name="details" type="text" placeholder="30 سؤالًا في 30 دقيقة"></div>
+    <div class="form-actions"><button class="btn primary" type="submit">إضافة</button></div>
+  </form>
+</details>
+<%- include('../partials/foot') %>

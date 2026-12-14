@@ -1,0 +1,47 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>المواعيد</h1>
+  <p>جلسات المشروع البحثي والتسليم النهائي، وجدول الحصص الأسبوعي.</p>
+</div>
+
+<div class="card">
+  <div class="card-title">مواعيد فصلك</div>
+  <% if (!events.length) { %>
+    <div class="empty">مفيش مواعيد مسجّلة.</div>
+  <% } else { %>
+    <div class="rows">
+      <% events.forEach((ev) => { const d = U.daysUntil(ev.event_date); %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= ev.title %></div>
+            <div class="row-detail">
+              <%= U.fmtDayName(ev.event_date) %> <%= U.fmtDate(ev.event_date) %>
+              <% if (ev.done) { %> · تمت<% } else if (d !== null && d >= 0) { %> · باقي <%= d %> يوم<% } %>
+              <% if (ev.note) { %> · <%= ev.note %><% } %>
+            </div>
+          </div>
+          <div class="row-value"><span class="chip <%= ev.done ? 'ok' : 'warn' %>"><%= ev.done ? 'تم' : 'قادم' %></span></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-title">جدول حصص المستر الأسبوعي</div>
+  <% const byDay = {}; lessons.forEach((l) => { (byDay[l.weekday] = byDay[l.weekday] || []).push(l); }); %>
+  <div class="days">
+    <% WEEKDAYS.forEach((name, idx) => { if (!byDay[idx]) return; %>
+      <div class="day">
+        <p class="day-name"><%= name %></p>
+        <ul class="day-list">
+          <% byDay[idx].forEach((l) => { %>
+            <li><span class="lesson-subject"><%= l.subject %></span><span><%= l.period %><%= l.class_label ? ' · ' + l.class_label : '' %></span></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% }) %>
+  </div>
+  <p class="hint" style="margin-top:12px">رقم الحصة من بداية اليوم الدراسي.</p>
+</div>
+<%- include('../partials/foot') %>

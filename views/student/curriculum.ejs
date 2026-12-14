@@ -1,0 +1,33 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>خريطة المنهج</h1>
+  <p>مواد <%= user.class_name || 'فصلك' %>، ومرجع كل مادة وحجمها وحالتها.</p>
+</div>
+<div class="card">
+  <div class="card-title"><%= user.class_name || 'فصلك' %></div>
+  <% if (!courses.length) { %>
+    <div class="empty">مفيش مواد مسجّلة.</div>
+  <% } else { %>
+    <div class="rows">
+      <% courses.forEach((c) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= c.subject %></div>
+            <div class="row-detail"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></div>
+          </div>
+          <div class="row-value"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : 'warn' %>"><%= c.status %></span></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<div class="card">
+  <div class="card-title">مسار البرمجة والذكاء الاصطناعي</div>
+  <div class="progress-head">
+    <span class="progress-name"><%= qureo ? qureo.track : 'QUREO — مسار جافاسكريبت' %></span>
+    <span class="progress-value"><%= qureo ? `${qureo.chapters_done} / ${qureo.chapters_total}` : '—' %></span>
+  </div>
+  <div class="bar"><span style="width: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
+  <p class="progress-note">42 فصلًا في 5 وحدات على منصة QUREO.<% if (qureo && qureo.certificate_on) { %> شهادتك صادرة <%= U.fmtDate(qureo.certificate_on) %>.<% } %></p>
+</div>
+<%- include('../partials/foot') %>

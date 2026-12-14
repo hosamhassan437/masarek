@@ -1,0 +1,70 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>الطلاب</h1>
+  <p><%= students.length %> طالب في القائمة الحالية.</p>
+</div>
+
+<div class="card">
+  <form class="form" method="get" action="/admin/students">
+    <div class="form-row">
+      <div class="field">
+        <label for="q">بحث بالاسم أو الكود</label>
+        <input id="q" name="q" type="text" value="<%= q %>" placeholder="مثال: مريم أو S1-05">
+      </div>
+      <div class="field">
+        <label for="class">الفصل</label>
+        <select id="class" name="class">
+          <option value="">كل الفصول</option>
+          <% classes.forEach((c) => { %>
+            <option value="<%= c.id %>" <%= classId === c.id ? 'selected' : '' %>><%= c.name %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn primary small" type="submit">بحث</button>
+      <a class="btn ghost small" href="/admin/students">مسح</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <% if (!students.length) { %>
+    <div class="empty">مفيش نتائج.</div>
+  <% } else { %>
+    <div class="rows">
+      <% students.forEach((s) => { %>
+        <a class="row row-link" href="/admin/students/<%= s.id %>">
+          <div class="row-main">
+            <div class="row-name"><%= s.name %><% if (!s.active) { %> <span class="chip">موقوف</span><% } %></div>
+            <div class="row-detail">
+              <span class="code"><%= s.code %></span> · <%= s.class_name || 'من غير فصل' %>
+              <% if (s.chapters_done !== null) { %> · QUREO <%= s.chapters_done %>/<%= s.chapters_total %><% } %>
+              <% if (s.avg_score !== null && s.avg_score !== undefined) { %> · متوسط <%= s.avg_score %><% } %>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<details class="card">
+  <summary class="summary">إضافة طالب جديد</summary>
+  <form class="form" method="post" action="/admin/students" style="margin-top:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-row">
+      <div class="field"><label for="name">الاسم</label><input id="name" name="name" type="text" required></div>
+      <div class="field"><label for="code">الكود</label><input id="code" name="code" type="text" placeholder="S1-34" required></div>
+    </div>
+    <div class="field">
+      <label for="class_id">الفصل</label>
+      <select id="class_id" name="class_id" required>
+        <% classes.forEach((c) => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+      </select>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">إضافة</button></div>
+    <p class="hint">هيتولّد كود دخول وكلمة سر أولية، وتظهر لك مرة واحدة في كشف الحسابات.</p>
+  </form>
+</details>
+<%- include('../partials/foot') %>

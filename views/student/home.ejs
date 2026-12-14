@@ -1,0 +1,99 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>أهلًا، <%= user.name %></h1>
+  <p><%= user.class_name || 'من غير فصل' %> · كودك <span class="code"><%= user.code %></span></p>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-label">تقدّمك في QUREO</div>
+    <div class="stat-value"><%= qureo ? `${qureo.chapters_done} / ${qureo.chapters_total}` : '—' %></div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">شهادة QUREO</div>
+    <div class="stat-value"><%= qureo && qureo.certificate_on ? U.fmtShort(qureo.certificate_on) : 'لم تصدر' %></div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">أقرب موعد</div>
+    <div class="stat-value"><%= upcoming.length ? U.fmtShort(upcoming[0].event_date) : '—' %></div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">متوسط درجاتك</div>
+    <div class="stat-value"><%= avg === null ? '—' : (Math.round(avg * 10) / 10) %></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="progress-head">
+    <span class="progress-name"><%= qureo ? qureo.track : 'QUREO' %></span>
+    <span class="progress-value"><%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%</span>
+  </div>
+  <div class="bar"><span style="width: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
+  <p class="progress-note">
+    <% if (qureo && qureo.certificate_on) { %>
+      أتمّيت المسار — الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %>.
+    <% } else if (qureo) { %>
+      الحالة: <%= qureo.status %> — باقي <%= Math.max(0, qureo.chapters_total - qureo.chapters_done) %> فصل.
+    <% } else { %>
+      لسه مفيش تقدّم مسجّل. المستر هيسجّله هنا.
+    <% } %>
+  </p>
+</div>
+
+<div class="card">
+  <div class="card-title">أقرب المواعيد</div>
+  <% if (!upcoming.length) { %>
+    <div class="empty">مفيش مواعيد قادمة مسجّلة.</div>
+  <% } else { %>
+    <div class="rows">
+      <% upcoming.forEach((ev) => { const d = U.daysUntil(ev.event_date); %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= ev.title %></div>
+            <div class="row-detail"><%= ev.kind %><% if (d !== null) { %> · باقي <%= d %> يوم<% } %></div>
+          </div>
+          <div class="row-value"><%= U.fmtShort(ev.event_date) %></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+  <div class="form-actions" style="margin-top:12px"><a class="btn small" href="/dates">كل المواعيد</a></div>
+</div>
+
+<div class="card">
+  <div class="card-title">الامتحانات</div>
+  <% const shown = exams.slice(0, 3); %>
+  <% if (!shown.length) { %>
+    <div class="empty">مفيش امتحانات مسجّلة لفصلك.</div>
+  <% } else { %>
+    <div class="rows">
+      <% shown.forEach((ex) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><%= ex.title %></div>
+            <div class="row-detail"><%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد اليوم بعد' %></div>
+          </div>
+          <div class="row-value"><span class="chip <%= ex.status === 'تم' ? 'ok' : (ex.status === 'لم يُحدد' ? '' : 'warn') %>"><%= ex.status %></span></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+  <div class="form-actions" style="margin-top:12px"><a class="btn small" href="/exams">كل الامتحانات ودرجاتي</a></div>
+</div>
+
+<div class="card">
+  <div class="card-title">حالة المنهج</div>
+  <div class="rows">
+    <% courses.forEach((c) => { %>
+      <div class="row">
+        <div class="row-main">
+          <div class="row-name"><%= c.subject %></div>
+          <div class="row-detail"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></div>
+        </div>
+        <div class="row-value"><%= c.status %></div>
+      </div>
+    <% }) %>
+  </div>
+  <div class="form-actions" style="margin-top:12px"><a class="btn small" href="/curriculum">خريطة المنهج</a></div>
+</div>
+<%- include('../partials/foot') %>

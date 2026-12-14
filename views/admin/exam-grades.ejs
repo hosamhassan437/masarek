@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>رصد الدرجات</h1>
+  <p><%= exam.title %> · <%= exam.class_name %> · الدرجة النهائية <%= exam.max_score %></p>
+</div>
+
+<form method="post" action="/admin/exams/<%= exam.id %>/grades">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="card">
+    <% if (!rows.length) { %>
+      <div class="empty">مفيش طلاب في الفصل ده.</div>
+    <% } else { %>
+      <div class="rows">
+        <% rows.forEach((r) => { %>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-name"><%= r.name %></div>
+              <div class="row-detail"><span class="code"><%= r.code %></span></div>
+            </div>
+            <div class="score-box">
+              <input name="score_<%= r.id %>" type="number" step="0.5" min="0" max="<%= exam.max_score %>"
+                     value="<%= r.score === null || r.score === undefined ? '' : Number(r.score) %>"
+                     inputmode="decimal" aria-label="درجة <%= r.name %>">
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+  <p class="hint" style="margin:0 0 12px">سيب الخانة فاضية لو الطالب ما امتحنش — الدرجة تتمسح.</p>
+  <div class="savebar">
+    <button class="btn primary" type="submit">حفظ الدرجات</button>
+    <a class="btn ghost" href="/admin/exams">رجوع</a>
+  </div>
+</form>
+<%- include('../partials/foot') %>
