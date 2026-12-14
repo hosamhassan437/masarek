@@ -79,6 +79,17 @@ function toCsv(rows) {
   return '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
+/**
+ * نص فيه أرقام متصلة بشرطة (زي «الفصول 1-4») بيتقلب في العربي، فبنعزل الجزء
+ * الرقمي في span اتجاهه LTR. بيرجّع HTML آمن (بيعمل escape الأول).
+ */
+function bidiNumbers(text) {
+  const safe = String(text == null ? '' : text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return safe.replace(/(\d+(?:\s*[-–—]\s*\d+)+)/g, '<span dir="ltr">$1</span>');
+}
+
 module.exports = {
-  TZ, isoDay, fmtDate, fmtShort, fmtDayName, todayIso, daysUntil, num, pct, fmtScore, toCsv,
+  TZ, isoDay, fmtDate, fmtShort, fmtDayName, todayIso, daysUntil, num, pct, fmtScore, toCsv, bidiNumbers,
 };

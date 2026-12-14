@@ -40,7 +40,7 @@
       <% rows.forEach((b, i) => { %>
         <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i %>">
           <div class="msk2-row-main">
-            <h3 class="msk2-h3"><%= b.title %></h3>
+            <h3 class="msk2-h3"><%- U.bidiNumbers(b.title) %></h3>
             <p class="msk2-note"><%= b.class_name %> · PDF · <%= (b.byte_size / (1024 * 1024)).toFixed(1) %> ميجا<% if (b.updated_at) { %> · <%= U.fmtDate(b.updated_at) %><% } %></p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
