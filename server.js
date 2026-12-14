@@ -238,8 +238,9 @@ app.get('/certificate/download', studentOnly, async (req, res, next) => {
     const file = await certificates.fileForStudent(req.user.id);
     if (file) {
       const ext = file.mime_type === 'application/pdf' ? 'pdf' : (file.mime_type === 'image/jpeg' ? 'jpg' : 'png');
+      const safeName = String(req.user.name || code).replace(/[\\/:*?"<>|]+/g, ' ').trim() || code;
       const ascii = 'masarak-certificate-' + code + '.' + ext;
-      const arabic = 'شهادة-مسارك-' + code + '.' + ext;
+      const arabic = safeName + '.' + ext;
       res.setHeader('Content-Type', file.mime_type || 'image/png');
       res.setHeader('Content-Disposition', 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + encodeURIComponent(arabic));
       res.setHeader('Content-Length', String(file.image_data.length));
