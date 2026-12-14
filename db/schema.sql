@@ -182,3 +182,19 @@ CREATE TABLE IF NOT EXISTS assistant_messages (
 );
 CREATE INDEX IF NOT EXISTS assistant_messages_student_idx ON assistant_messages (student_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS assistant_messages_day_idx ON assistant_messages (created_at) WHERE role = 'user';
+
+-- الكتب المدرسية: ملف PDF لكل فصل، محفوظ في القاعدة (خطة Render المجانية مالهاش قرص دائم)
+CREATE TABLE IF NOT EXISTS books (
+  id          SERIAL PRIMARY KEY,
+  class_id    INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  filename    TEXT NOT NULL,
+  mime_type   TEXT NOT NULL DEFAULT 'application/pdf',
+  byte_size   INTEGER NOT NULL DEFAULT 0,
+  sha256      TEXT NOT NULL DEFAULT '',
+  sort        INTEGER NOT NULL DEFAULT 0,
+  data        BYTEA NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS books_class_idx ON books (class_id, sort, id);

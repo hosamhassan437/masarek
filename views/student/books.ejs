@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الكتب', title: 'كتبك', note: rows.length + ' كتاب' }) %>
+  <% if (!rows.length) { %>
+    <div class="msk2-card">
+      <p class="msk2-note" style="margin:0">كتب فصلك لسه مش مرفوعة. أول ما تنزل هتلاقيها هنا على طول.</p>
+    </div>
+  <% } else { %>
+    <div class="msk2-list">
+      <% rows.forEach((b, i) => { %>
+        <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i %>">
+          <div class="msk2-row-main">
+            <h3 class="msk2-h3"><%= b.title %></h3>
+            <p class="msk2-note">PDF · <%= (b.byte_size / (1024 * 1024)).toFixed(1) %> ميجا<% if (b.updated_at) { %> · آخر تحديث <%= U.fmtDate(b.updated_at) %><% } %></p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px" href="/books/<%= b.id %>/file" target="_blank" rel="noopener">اقرأ</a>
+            <a class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 14px" href="/books/<%= b.id %>/file" download>نزّل الكتاب</a>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

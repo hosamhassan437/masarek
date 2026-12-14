@@ -1,0 +1,100 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الكتب', title: 'كتب الصفوف', note: rows.length + ' كتاب' }) %>
+
+  <div class="msk2-card">
+    <h3 class="msk2-h3" style="margin:0 0 8px">رفع كتاب</h3>
+    <p class="msk2-note" style="margin:0 0 12px">اختار الصف واسم الكتاب والملف (PDF لحد <%= maxMb %> ميجا). لو رفعت كتاب بنفس الاسم في نفس الصف، الملف القديم بيستبدل بالجديد على طول.</p>
+    <form id="book-form" class="form" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-row">
+        <div class="field">
+          <label for="book-class">الصف</label>
+          <select id="book-class" name="class_id" required>
+            <% classes.forEach((c) => { %>
+              <option value="<%= c.id %>"><%= c.name %><%= c.grade ? ' — ' + c.grade : '' %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="book-title">اسم الكتاب</label>
+          <input id="book-title" name="title" type="text" maxlength="200" required placeholder="مثال: الثقافة المالية — الصف الثاني بكالوريا">
+        </div>
+        <div class="field">
+          <label for="book-file">الملف (PDF)</label>
+          <input id="book-file" name="file" type="file" accept="application/pdf,.pdf" required>
+          <span class="hint">لحد <%= maxMb %> ميجا.</span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit" id="book-submit">ارفع الكتاب</button>
+        <span class="hint" id="book-status"></span>
+      </div>
+    </form>
+  </div>
+
+  <% if (!rows.length) { %>
+    <div class="msk2-card"><p class="msk2-note" style="margin:0">مفيش كتب مرفوعة لسه.</p></div>
+  <% } else { %>
+    <div class="msk2-list">
+      <% rows.forEach((b, i) => { %>
+        <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i %>">
+          <div class="msk2-row-main">
+            <h3 class="msk2-h3"><%= b.title %></h3>
+            <p class="msk2-note"><%= b.class_name %> · PDF · <%= (b.byte_size / (1024 * 1024)).toFixed(1) %> ميجا<% if (b.updated_at) { %> · <%= U.fmtDate(b.updated_at) %><% } %></p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px" href="/books/<%= b.id %>/file" target="_blank" rel="noopener">افتح</a>
+            <form method="post" action="/admin/books/<%= b.id %>/delete" data-confirm="تحذف الكتاب ده؟">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 12px;color:#a3231f" type="submit">حذف</button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<script>
+(() => {
+  const form = document.getElementById('book-form');
+  if (!form) return;
+  const status = document.getElementById('book-status');
+  const submit = document.getElementById('book-submit');
+  const csrf = form.querySelector('input[name="_csrf"]').value;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = document.getElementById('book-file').files[0];
+    const title = document.getElementById('book-title').value.trim();
+    const classId = document.getElementById('book-class').value;
+    if (!file || !title) { status.textContent = 'اختار الصف والاسم والملف.'; return; }
+    if (file.size > <%= maxMb %> * 1024 * 1024) { status.textContent = 'الملف أكبر من الحد.'; return; }
+
+    submit.disabled = true;
+    status.textContent = 'بيرفع… (' + (file.size / (1024 * 1024)).toFixed(1) + ' ميجا)';
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const base64 = String(reader.result).split(',')[1] || '';
+        const res = await fetch('/admin/books', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ _csrf: csrf, class_id: classId, title, filename: file.name, data: base64 }),
+        });
+        if (res.redirected || res.ok) { window.location.href = '/admin/books?ok=' + encodeURIComponent('اتحفظ الكتاب: ' + title); return; }
+        status.textContent = 'الرفع فشل. جرّب تاني.';
+      } catch (err) {
+        status.textContent = 'الرفع فشل: ' + err.message;
+      } finally {
+        submit.disabled = false;
+      }
+    };
+    reader.onerror = () => { status.textContent = 'مقدرتش أقرا الملف.'; submit.disabled = false; };
+    reader.readAsDataURL(file);
+  });
+})();
+</script>
+<%- include('../partials/foot') %>

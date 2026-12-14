@@ -14,6 +14,7 @@ const certificate = require('./src/certificate');
 const certificates = require('./src/certificates');
 const certIssue = require('./src/cert-issue');
 const assistant = require('./src/assistant');
+const books = require('./src/books');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -322,6 +323,64 @@ app.get('/certificate.pdf', studentOnly, async (req, res, next) => {
     res.setHeader('Content-Length', String(pdf.length));
     res.setHeader('Cache-Control', 'no-store');
     res.end(pdf);
+  } catch (err) { next(err); }
+});
+
+/* ============================ الكتب ============================ */
+
+// صفحة كتب الطالب: كتب فصله بس
+app.get('/books', studentOnly, async (req, res, next) => {
+  try {
+    const rows = await books.listForClass(req.user.class_id);
+    res.render('student/books', { title: 'الكتب', rows });
+  } catch (err) { next(err); }
+});
+
+// تحميل/فتح الكتاب — بيتأكد إن الكتاب تبع فصل الطالب
+app.get('/books/:id/file', studentOnly, async (req, res, next) => {
+  try {
+    const row = await books.fileForStudent(Number(req.params.id), req.user.class_id);
+    if (!row) return res.status(404).send('الكتاب مش موجود.');
+    const safe = String(row.filename || 'book.pdf').replace(/["\\\r\n]/g, '');
+    res.setHeader('Content-Type', row.mime_type || 'application/pdf');
+    res.setHeader('Content-Length', row.data.length);
+    res.setHeader('Content-Disposition', `inline; filename="book-${row.id}.pdf"; filename*=UTF-8''${encodeURIComponent(safe)}`);
+    res.setHeader('Cache-Control', 'private, max-age=600');
+    return res.end(row.data);
+  } catch (err) { next(err); }
+});
+
+// المعلم: إدارة الكتب
+app.get('/admin/books', teacherOnly, async (req, res, next) => {
+  try {
+    const rows = await books.listAll();
+    const classes = await db.all('SELECT id, name, grade FROM classes ORDER BY sort, id');
+    res.render('admin/books', { title: 'الكتب', rows, classes, maxMb: Math.round(books.MAX_BYTES / (1024 * 1024)) });
+  } catch (err) { next(err); }
+});
+
+// رفع/استبدال كتاب — الملف بييجي base64 في JSON عشان من غير مكتبات multipart
+app.post('/admin/books', teacherOnly, express.json({ limit: '16mb' }), auth.checkCsrf, async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const classId = Number(body.class_id) || 0;
+    const title = String(body.title || '').trim();
+    const filename = String(body.filename || 'book.pdf');
+    const raw = String(body.data || '');
+    const buffer = Buffer.from(raw, 'base64');
+    try {
+      await books.saveForClass({ classId, title, filename, buffer });
+    } catch (err) {
+      return res.redirect('/admin/books?err=' + encodeURIComponent(err.message));
+    }
+    return res.redirect('/admin/books?ok=' + encodeURIComponent('اتحفظ الكتاب: ' + title));
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/books/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    await books.remove(Number(req.params.id));
+    res.redirect('/admin/books?ok=' + encodeURIComponent('اتمسح الكتاب.'));
   } catch (err) { next(err); }
 });
 
