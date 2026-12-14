@@ -102,13 +102,19 @@ app.post('/login', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-app.post('/logout', auth.checkCsrf, async (req, res, next) => {
+// الخروج لازم ينجح دايمًا: من غير CSRF، وبيمسح الكوكي حتى لو الجلسة مش موجودة
+async function doLogout(req, res) {
   try {
-    await auth.destroySession(req.sid);
-    res.setHeader('Set-Cookie', `${auth.COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
-    res.redirect('/login');
-  } catch (err) { next(err); }
-});
+    if (req.sid) await auth.destroySession(req.sid);
+  } catch (err) {
+    console.error('[logout] destroy failed:', err.message);
+  }
+  res.setHeader('Set-Cookie', `${auth.COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.redirect(303, '/login');
+}
+app.post('/logout', doLogout);
+app.get('/logout', doLogout);
 
 app.get('/password', (req, res) => {
   if (!req.user) return res.redirect('/login');

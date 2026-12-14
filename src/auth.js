@@ -112,12 +112,59 @@ async function attachUser(req, res, next) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * حماية CSRF من غير ما تبقى طريق مسدود:
+ * - مفيش جلسة خالص → تحويل على تسجيل الدخول.
+ * - التوكن قديم → بنعيد نفس الفورم بالتوكن الجديد مع نفس بيانات المستخدم
+ *   (إعادة إرسال تلقائية مرة واحدة بس).
+ * - لو فشلت المحاولة التانية → تحويل راجع للصفحة برسالة واضحة، مش صفحة خطأ.
+ */
 function checkCsrf(req, res, next) {
   const sent = req.body && req.body._csrf;
-  if (!req.sid || !sent || sent !== csrfFor(req.sid)) {
-    return res.status(403).send('الطلب انتهت صلاحيته. حدّث الصفحة وجرّب تاني.');
+  const expected = req.sid ? csrfFor(req.sid) : '';
+  if (expected && sent && sent === expected) return next();
+
+  if (!req.sid) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(303, '/login');
   }
-  return next();
+
+  const retried = !!(req.body && req.body._csrf_retry);
+  if (retried || req.method !== 'POST') {
+    const back = req.get('referer') || '/';
+    return res.redirect(303, back.split('#')[0] + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('الصفحة اتحدّثت، جرّب تاني.'));
+  }
+
+  const fields = Object.entries(req.body || {})
+    .filter(([key]) => key !== '_csrf' && key !== '_csrf_retry')
+    .map(([key, value]) => {
+      const values = Array.isArray(value) ? value : [value];
+      return values
+        .map((v) => `<input type="hidden" name="${escapeHtml(key)}" value="${escapeHtml(v)}">`)
+        .join('');
+    })
+    .join('');
+
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).send(`<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>لحظة…</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:system-ui,sans-serif;background:#f7fbff;color:#0f2b46;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}div{text-align:center;font-size:15px}</style>
+</head><body><div>بنجهّز الطلب تاني…</div>
+<form id="f" method="post" action="${escapeHtml(req.originalUrl || '/')}">${fields}
+<input type="hidden" name="_csrf" value="${escapeHtml(expected)}">
+<input type="hidden" name="_csrf_retry" value="1">
+</form>
+<script>document.getElementById('f').submit();</script>
+</body></html>`);
 }
 
 function requireRole(role) {

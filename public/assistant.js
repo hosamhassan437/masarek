@@ -137,9 +137,8 @@
       } else {
         const past = await loadHistory();
         if (past.length) {
-          bubble('assistant', 'أهلًا تاني يا ' + firstName + '! كمل من حيث ما وقفنا:');
+          // محادثة قديمة: نعرض اللي فات بس، من غير أي تحية جديدة
           past.forEach((m) => bubble(m.role, m.content));
-          showChips(true);
         } else {
           greet();
         }
