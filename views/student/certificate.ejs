@@ -1,0 +1,45 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>شهادتي</h1>
+  <p>شهادة إتمام مسار البرمجة والذكاء الاصطناعي — حمّلها على جهازك بضغطة واحدة.</p>
+</div>
+
+<% if (qureo && qureo.certificate_on) { %>
+  <section class="msk2-section msk2-section--first">
+    <div class="msk2-cert" data-reveal>
+      <img class="msk2-cert-logo" src="/img/logo-hero-transparent.png" alt="مسارك" width="1000" height="600" decoding="async">
+      <p class="msk2-cert-eyebrow">شهادة إتمام</p>
+      <p class="msk2-cert-lead">تُمنح هذه الشهادة إلى الطالب</p>
+      <h2 class="msk2-cert-name" dir="rtl"><%= user.name %></h2>
+      <p class="msk2-cert-body">لإتمامه بنجاح مسار البرمجة والذكاء الاصطناعي على منصة QUREO</p>
+      <p class="msk2-cert-meta">
+        بإجمالي <%= qureo.chapters_done %> فصلًا مكتملًا من أصل <%= qureo.chapters_total %> فصلًا
+      </p>
+      <p class="msk2-cert-date">صادرة في <%= U.fmtDate(qureo.certificate_on) %></p>
+      <div class="msk2-cert-foot">
+        <span class="msk2-cert-sign">
+          <strong>مستر حسام حسن</strong>
+          <small dir="ltr">Mr. Hosam Hassan Abdelhafeez</small>
+        </span>
+        <span class="msk2-cert-code" dir="ltr"><%= user.code %></span>
+      </div>
+    </div>
+
+    <a class="msk2-btn msk2-btn--primary msk2-btn--download" href="/certificate.pdf" download="masarak-certificate-<%= user.code %>.pdf">
+      <%- include('../partials/icon', { name: 'download', size: 18 }) %>
+      حمّل الشهادة (PDF)
+    </a>
+    <p class="hint" style="margin-top:10px;text-align:center">
+      الضغط على الزرار بينزّل الملف على جهازك على طول — على الموبايل هتلاقيه في «التنزيلات» أو في «الملفات».
+    </p>
+    <p class="hint" style="margin-top:4px;text-align:center">
+      كود الطالب: <strong dir="ltr"><%= user.code %></strong> · لو الملف مش عايز ينزل، جرّب متصفح Chrome أو Safari.
+    </p>
+  </section>
+<% } else { %>
+  <div class="card" data-reveal>
+    <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'award', size: 16 }) %></span>الشهادة لسه مش صادرة</div>
+    <p class="hint">شهادتك هتظهر هنا أول ما تخلّص فصول مسار QUREO. كمّل الفصول وبعدها ارجع للصفحة دي.</p>
+  </div>
+<% } %>
+<%- include('../partials/foot') %>

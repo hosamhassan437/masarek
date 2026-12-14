@@ -4,7 +4,9 @@
   "private": true,
   "description": "مسارك — منصة طلاب الثانوي (نسخة السيرفر: حسابات، درجات، تقدم QUREO)",
   "main": "server.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
@@ -13,6 +15,7 @@
   "dependencies": {
     "ejs": "^3.1.10",
     "express": "^4.21.2",
+    "pdfkit": "^0.21.0",
     "pg": "^8.13.1"
   },
   "devDependencies": {

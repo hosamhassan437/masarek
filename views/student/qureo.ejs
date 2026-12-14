@@ -16,6 +16,12 @@
   <p class="msk2-note">
     <% if (qureo && qureo.certificate_on) { %>الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %>.<% } else { %>التقدّم بيتحدّث هنا بعد ما تحل على منصة QUREO.<% } %>
   </p>
+  <% if (qureo && qureo.certificate_on) { %>
+    <a class="msk2-btn msk2-btn--primary msk2-btn--download" href="/certificate.pdf" download="masarak-certificate-<%= user.code %>.pdf">
+      <%- include('../partials/icon', { name: 'download', size: 18 }) %>
+      حمّل شهادتك (PDF)
+    </a>
+  <% } %>
 </div>
 
 <div class="card" data-reveal>

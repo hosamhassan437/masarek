@@ -10,6 +10,7 @@ const subjects = require('./src/subjects');
 const qureoSync = require('./src/qureo-sync');
 const secrets = require('./src/secrets');
 const csv = require('./src/csv');
+const certificate = require('./src/certificate');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -201,6 +202,43 @@ app.get('/qureo', studentOnly, async (req, res, next) => {
     if (!subjects.isEnabled(enabled, 'qureo')) return res.status(404).send('المادة دي مش مفعّلة لفصلك.');
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
     res.render('student/qureo', { title: 'QUREO', qureo });
+  } catch (err) { next(err); }
+});
+
+app.get('/certificate', studentOnly, async (req, res, next) => {
+  try {
+    const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
+    res.render('student/certificate', { title: 'شهادتي', qureo });
+  } catch (err) { next(err); }
+});
+
+/**
+ * تحميل الشهادة كملف PDF.
+ * الملف بيتولّد هنا على السيرفر من بيانات الطالب المحفوظة عندنا، فمفيش أي
+ * تسجيل دخول على QUREO ومفيش أي ملف خارجي ممكن يفشل أو يتغيّر.
+ */
+app.get('/certificate.pdf', studentOnly, async (req, res, next) => {
+  try {
+    const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
+    if (!qureo || !qureo.certificate_on) return res.status(404).send('لسه مفيش شهادة صادرة لحسابك.');
+    const pdf = await certificate.buildCertificate({
+      name: req.user.name,
+      code: req.user.code,
+      done: qureo.chapters_done,
+      total: qureo.chapters_total,
+      dateText: U.fmtDate(qureo.certificate_on),
+      site: (req.get('host') || 'masarek.onrender.com').replace(/^www\./, ''),
+    });
+    const asciiName = 'masarak-certificate-' + String(req.user.code || 'student').replace(/[^A-Za-z0-9_-]/g, '') + '.pdf';
+    const arabicName = 'شهادة-مسارك-' + String(req.user.code || '') + '.pdf';
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="' + asciiName + '"; filename*=UTF-8\'\'' + encodeURIComponent(arabicName)
+    );
+    res.setHeader('Content-Length', String(pdf.length));
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(pdf);
   } catch (err) { next(err); }
 });
 

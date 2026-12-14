@@ -42,6 +42,21 @@
   </div>
 </div>
 
+<% if (qureo && qureo.certificate_on) { %>
+<section class="msk2-section">
+  <div class="msk2-card msk2-cert-cta" data-reveal>
+    <div class="msk2-row-main">
+      <h3 class="msk2-h3">شهادتك جاهزة</h3>
+      <p class="msk2-note">شهادة إتمام مسار QUREO صادرة <%= U.fmtDate(qureo.certificate_on) %> — تقدر تنزّلها على جهازك.</p>
+    </div>
+    <a class="msk2-btn msk2-btn--primary" href="/certificate.pdf" download="masarak-certificate-<%= user.code %>.pdf">
+      <%- include('../partials/icon', { name: 'download', size: 16 }) %>
+      تحميل الشهادة
+    </a>
+  </div>
+</section>
+<% } %>
+
 <% if (cards && cards.length) { %>
 <section class="msk2-section">
   <%- include('../partials/section', { eyebrow: '// تقدّمك', title: 'تقدّمك في كل مادة', note: cards.length + ' مواد' }) %>
