@@ -1,39 +1,41 @@
 <%- include('../partials/head') %>
-<div class="page-head">
-  <h1>كشف الحسابات</h1>
-  <p>كود كل طالب وكلمة السر الحالية. اطبع الكشف ووزّعه على الطلاب.</p>
-</div>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// كشف الحسابات', title: 'أكواد الطلاب وكلمات السر', note: current ? current.name : 'اختار الصف' }) %>
 
-<div class="form-actions no-print" style="margin-bottom:14px">
-  <button class="msk2-btn msk2-btn--primary" type="button" onclick="window.print()">طباعة</button>
-  <a class="msk2-btn msk2-btn--ghost" href="/admin/accounts.csv">تنزيل CSV</a>
-</div>
+  <div class="msk2-classpick">
+    <% classes.forEach((c, i) => { %>
+      <a class="msk2-classbtn <%= current && current.id === c.id ? 'is-active' : '' %>" href="/admin/accounts?class=<%= c.id %>" data-reveal style="--i:<%= i %>">
+        <span class="msk2-classbtn-icon"><%- include('../partials/icon', { name: 'users', size: 22 }) %></span>
+        <span class="msk2-classbtn-body">
+          <strong><%= c.name %></strong>
+          <small><%= c.students %> طالبًا · افتح الكشف</small>
+        </span>
+        <span class="msk2-classbtn-arrow" aria-hidden="true">&#8592;</span>
+      </a>
+    <% }) %>
+  </div>
 
-<div class="card no-print">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'key', size: 16 }) %></span>تغيير كلمة السر لكل الطلاب</div>
-  <form class="form" method="post" action="/admin/students/password-all" data-confirm="تغيير كلمة السر لكل الطلاب؟">
-    <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <div class="field">
-      <label for="pw-all">كلمة السر الجديدة (لكل الطلاب)</label>
-      <input id="pw-all" name="password" type="text" minlength="6" required autocomplete="off">
-      <span class="hint">6 حروف أو أرقام على الأقل. بتتطبق على الـ95 طالب مرة واحدة.</span>
+  <% if (current) { %>
+    <div class="form-actions no-print" style="margin:6px 0 14px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="msk2-btn msk2-btn--primary" style="min-height:42px;font-size:13px" href="/admin/accounts.pdf?class=<%= current.id %>">نزّل الكشف PDF</a>
+      <button class="msk2-btn msk2-btn--ghost" style="min-height:42px;font-size:13px" type="button" onclick="window.print()">طباعة</button>
+      <span class="hint" style="align-self:center"><%= rows.length %> طالب في <%= current.name %></span>
     </div>
-    <div class="form-actions">
-      <button class="btn primary" type="submit">تطبيق على كل الطلاب</button>
-    </div>
-  </form>
-</div>
 
-<div class="msk2-list">
-  <% rows.forEach((r, i) => { %>
-    <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i > 8 ? 8 : i %>">
-      <div class="msk2-row-main">
-        <h3 class="msk2-h3"><%= r.name %><% if (!r.active) { %> <span class="msk2-chip msk2-chip--soon">موقوف</span><% } %></h3>
-        <p class="msk2-note"><span class="code"><%= r.code %></span> · <%= r.class_name || '—' %></p>
-      </div>
-      <span class="pw"><%= r.initial_password || '—' %></span>
+    <div class="msk2-list">
+      <% rows.forEach((r, i) => { %>
+        <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i > 8 ? 8 : i %>">
+          <div class="msk2-row-main">
+            <h3 class="msk2-h3"><%= r.name %><% if (!r.active) { %> <span class="msk2-chip msk2-chip--soon">موقوف</span><% } %></h3>
+            <p class="msk2-note"><span class="code"><%= r.code %></span> · <%= r.class_name || '—' %></p>
+          </div>
+          <span class="pw"><%= r.initial_password || '—' %></span>
+        </div>
+      <% }) %>
     </div>
-  <% }) %>
-</div>
-<p class="hint no-print" style="margin-top:12px">لو خانة كلمة السر فاضية، يبقى الطالب مالوش كلمة سر مسجّلة — افتح صفحته وحدّد له واحدة.</p>
+    <p class="hint no-print" style="margin-top:12px">لو خانة كلمة السر فاضية، يبقى الطالب مالوش كلمة سر مسجّلة — افتح صفحته وحدّد له واحدة.</p>
+  <% } else { %>
+    <div class="msk2-card"><p class="msk2-note" style="margin:0">اختار الصف فوق عشان تشوف أكواد وكلمات سر طلبته بس.</p></div>
+  <% } %>
+</section>
 <%- include('../partials/foot') %>

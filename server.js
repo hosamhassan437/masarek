@@ -15,6 +15,7 @@ const certificates = require('./src/certificates');
 const certIssue = require('./src/cert-issue');
 const assistant = require('./src/assistant');
 const books = require('./src/books');
+const accountsPdf = require('./src/accounts-pdf');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -1136,12 +1137,47 @@ app.post('/admin/courses/:id/delete', teacherOnly, auth.checkCsrf, async (req, r
 
 app.get('/admin/accounts', teacherOnly, async (req, res, next) => {
   try {
-    const rows = await db.all(
-      `SELECT u.id, u.code, u.name, u.active, u.initial_password, u.must_change_password, c.name AS class_name
-         FROM users u LEFT JOIN classes c ON c.id = u.class_id
-        WHERE u.role = 'student' ORDER BY c.sort NULLS LAST, u.code`
+    const classes = await db.all(
+      `SELECT c.id, c.name, c.grade,
+              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.class_id = c.id) AS students
+         FROM classes c ORDER BY c.sort, c.id`
     );
-    res.render('admin/accounts', { title: 'كشف الحسابات', rows });
+    const classId = Number(req.query.class) || 0;
+    const current = classes.find((c) => c.id === classId) || null;
+    let rows = [];
+    if (current) {
+      rows = await db.all(
+        `SELECT u.id, u.code, u.name, u.active, u.initial_password, c.name AS class_name
+           FROM users u JOIN classes c ON c.id = u.class_id
+          WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
+        [current.id]
+      );
+    }
+    res.render('admin/accounts', { title: 'كشف الحسابات', rows, classes, current });
+  } catch (err) { next(err); }
+});
+
+// كشف الحسابات PDF لكل صف
+app.get('/admin/accounts.pdf', teacherOnly, async (req, res, next) => {
+  try {
+    const classId = Number(req.query.class) || 0;
+    const cls = classId ? await db.one('SELECT id, name FROM classes WHERE id = $1', [classId]) : null;
+    if (!cls) return res.status(400).send('اختار الصف الأول.');
+    const rows = await db.all(
+      `SELECT u.name, u.code, u.initial_password FROM users u
+        WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
+      [cls.id]
+    );
+    const pdf = await accountsPdf.buildPdf({
+      className: cls.name,
+      rows: rows.map((r) => ({ name: r.name, code: r.code, password: r.initial_password || '' })),
+    });
+    const safeName = 'كشف-حسابات-' + String(cls.name).replace(/\s+/g, '-') + '.pdf';
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Length', pdf.length);
+    res.setHeader('Content-Disposition', `attachment; filename="accounts-${cls.id}.pdf"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end(pdf);
   } catch (err) { next(err); }
 });
 
