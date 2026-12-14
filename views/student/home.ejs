@@ -8,7 +8,7 @@
   nameEn: user.code,
   chips: [
     { icon: 'chart', text: (qureo ? qureo.chapters_done + '/' + qureo.chapters_total : '—') + ' فصل' },
-    { icon: 'award', text: qureo && qureo.certificate_on ? 'شهادة ' + U.fmtShort(qureo.certificate_on) : 'الشهادة لسه' },
+    { icon: 'award', text: qureo && qureo.certificate_on ? 'شهادة QUREO ' + U.fmtShort(qureo.certificate_on) : 'شهادة QUREO لسه' },
     { icon: 'clock', text: upcoming.length ? U.fmtShort(upcoming[0].event_date) : 'مفيش موعد' }
   ],
   codeRows: [
