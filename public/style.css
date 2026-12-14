@@ -88,7 +88,8 @@ body { background: #fff; }
 /* نافذة الكود */
 
 .msk2-hero-code { position: relative; z-index: 2; padding: 0 14px 16px; }
-.msk2-hero-logo { display: block; width: clamp(190px, 46%, 320px); height: auto; margin: 0 0 14px; border-radius: 16px; box-shadow: 0 18px 34px -26px rgb(0 0 0 / 0.9); }
+.msk2-hero-logo { display: block; height: 380px; width: auto; max-width: 100%; object-fit: contain; margin: 0 auto 10px; border: 0; border-radius: 0; box-shadow: none; background: none; }
+@media (max-width: 760px) { .msk2-hero-logo { height: 200px; margin-bottom: 6px; } }
 
 .msk2-code { border: 1px solid rgb(255 255 255 / 0.1); border-radius: 14px; background: rgb(4 14 24 / 0.55); overflow: hidden; }
 .msk2-code-bar { display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
