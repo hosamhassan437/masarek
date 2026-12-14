@@ -114,6 +114,22 @@ body { background: #fff; }
 .msk2-code .n { color: #e8c58a; }
 .msk2-code .s { color: #8cd6b8; }
 
+/* ---------- اختيار الصف ---------- */
+
+.msk2-section--first { margin-top: 16px; }
+.msk2-classpick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 560px) { .msk2-classpick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.msk2-classbtn { display: flex; align-items: center; gap: 12px; padding: 15px 14px; border: 1px solid var(--k-line); border-radius: 18px; background: linear-gradient(150deg, #ffffff, #f5faff); box-shadow: var(--k-shadow); color: var(--ds-ink); text-decoration: none; transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease; }
+.msk2-classbtn:hover { transform: translateY(-2px); box-shadow: var(--k-shadow-lg); border-color: rgb(47 93 138 / 0.3); background: linear-gradient(150deg, #ffffff, #eef6fd); }
+.msk2-classbtn:active { transform: translateY(0) scale(0.99); box-shadow: var(--k-shadow); }
+.msk2-classbtn:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 2px; }
+.msk2-classbtn-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; color: #fff; background: linear-gradient(150deg, #3f74a8, #14375a); box-shadow: 0 12px 22px -16px rgb(11 31 51 / 0.9); }
+.msk2-classbtn-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.msk2-classbtn-body strong { font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em; }
+.msk2-classbtn-body small { font-size: 11.5px; color: var(--ds-ink-2); }
+.msk2-classbtn-arrow { margin-inline-start: auto; flex: none; font-size: 17px; font-weight: 700; color: var(--k-blue); transition: transform 0.2s ease; }
+.msk2-classbtn:hover .msk2-classbtn-arrow { transform: translateX(-3px); }
+
 /* ---------- كروت الإحصاء ---------- */
 
 .msk2-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
@@ -418,6 +434,11 @@ p:last-child { margin-bottom: 0; }
 .btn.danger { color: #a03b2e; border-color: rgb(160 59 46 / 0.28); }
 .btn:active { transform: translateY(0) scale(0.985); }
 .btn:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 2px; }
+.btn:hover { transform: translateY(-1px); box-shadow: var(--k-shadow-lg); border-color: rgb(47 93 138 / 0.26); }
+.btn.danger:hover { background: #fdf2f0; border-color: rgb(160 59 46 / 0.42); color: #8d3125; }
+.btn:disabled, .msk2-btn:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+select.msk2-input, .msk2-select { cursor: pointer; transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; }
+select.msk2-input:hover, .msk2-select:hover { border-color: rgb(47 93 138 / 0.34); background: #fff; }
 
 /* نماذج */
 .form { display: flex; flex-direction: column; gap: 12px; }

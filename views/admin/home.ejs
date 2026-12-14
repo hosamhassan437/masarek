@@ -17,6 +17,22 @@
   ]
 }) %>
 
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// اختار الصف', title: 'طلبة كل صف', note: classes.length + ' فصول' }) %>
+  <div class="msk2-classpick">
+    <% classes.forEach((c, i) => { %>
+      <a class="msk2-classbtn" href="/admin/students?class=<%= c.id %>" data-reveal style="--i:<%= i %>">
+        <span class="msk2-classbtn-icon"><%- include('../partials/icon', { name: 'users', size: 22 }) %></span>
+        <span class="msk2-classbtn-body">
+          <strong><%= c.name %></strong>
+          <small><%= c.students %> طالبًا · افتح القائمة</small>
+        </span>
+        <span class="msk2-classbtn-arrow" aria-hidden="true">&#8592;</span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+
 <div class="msk2-stats">
   <div class="msk2-stat" data-reveal style="--i:0">
     <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'users', size: 18 }) %></span>
