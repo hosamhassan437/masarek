@@ -36,7 +36,8 @@ body { background: #fff; }
 
 .msk2-appbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--k-line); }
 .msk2-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.msk2-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 38px; height: 38px; border-radius: 13px; color: #fff; background: linear-gradient(140deg, #3f74a8, #0b1f33); box-shadow: 0 8px 18px -12px rgb(11 31 51 / 0.9); }
+.msk2-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: #fff; background: transparent; box-shadow: none; overflow: hidden; }
+.msk2-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .msk2-brand-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
 .msk2-brand-text strong { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .msk2-brand-text small { color: var(--ds-ink-2); font-size: 11.5px; }
@@ -80,6 +81,8 @@ body { background: #fff; }
 /* نافذة الكود */
 
 .msk2-hero-code { position: relative; z-index: 2; padding: 0 14px 16px; }
+.msk2-hero-logo { display: block; width: clamp(190px, 46%, 320px); height: auto; margin: 0 0 14px; border-radius: 16px; box-shadow: 0 18px 34px -26px rgb(0 0 0 / 0.9); }
+
 .msk2-code { border: 1px solid rgb(255 255 255 / 0.1); border-radius: 14px; background: rgb(4 14 24 / 0.55); overflow: hidden; }
 .msk2-code-bar { display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
 .msk2-code-bar span { width: 7px; height: 7px; border-radius: 50%; background: rgb(143 184 221 / 0.45); }

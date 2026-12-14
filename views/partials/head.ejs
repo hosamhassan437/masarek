@@ -7,7 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="<%= appName %>">
   <title><%= title %> — <%= appName %></title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
@@ -17,7 +19,7 @@
 <div class="wrap" style="padding-bottom:0">
   <div class="msk2-appbar">
     <div class="msk2-brand">
-      <span class="msk2-logo"><%- include('icon', { name: 'layers', size: 20 }) %></span>
+      <span class="msk2-logo"><img src="/img/logo-icon-96.png" alt="" width="40" height="40" decoding="async"></span>
       <span class="msk2-brand-text">
         <strong><%= appName %></strong>
         <small><% if (user && user.role === 'teacher') { %>لوحة المعلم<% } else if (user) { %><%= user.name %><% } else { %>منصة طلاب الثانوي<% } %></small>
