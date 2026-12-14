@@ -42,8 +42,13 @@ body { background: #fff; }
 .msk2-logo--full img { width: auto; height: 40px; max-width: 42vw; object-fit: contain; }
 .msk2-logo--mark { display: none; }
 @media (max-width: 480px) {
-  .msk2-logo--full { display: none; }
-  .msk2-logo--mark { display: inline-flex; }
+  .msk2-logo--full { display: none !important; }
+  .msk2-logo--mark { display: inline-flex; width: 32px; height: 32px; margin-inline-start: 12px; flex: none; }
+  .msk2-logo--mark img { width: 32px; height: 32px; }
+  .msk2-appbar { gap: 8px; }
+  .msk2-brand { gap: 8px; }
+  .msk2-brand-text { min-width: 0; overflow: hidden; }
+  .msk2-brand-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .msk2-brand-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
 .msk2-brand-text strong { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
