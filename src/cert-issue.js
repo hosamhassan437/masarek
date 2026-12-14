@@ -50,6 +50,12 @@ async function subjectNameForClass(classId) {
   return SUBJECT_NAMES[await subjectKeyForClass(classId)];
 }
 
+/** عنوان الشهادة كامل حسب مادة الفصل («شهادة الثقافة المالية» / «شهادة مسار البرمجة…»). */
+async function titleForClass(classId) {
+  const key = await subjectKeyForClass(classId);
+  return key === 'finance' ? 'شهادة ' + SUBJECT_NAMES.finance : 'شهادة مسار ' + SUBJECT_NAMES.programming;
+}
+
 /**
  * بيولّد شهادة الطالب ويحفظها (استبدال، مش تكرار).
  * @param {{id:number,name:string,code:string,class_id:number|null,class_name?:string}} student
@@ -74,4 +80,4 @@ async function issueForStudent(student) {
   return { row, subjectKey, subjectName: SUBJECT_NAMES[subjectKey], grade };
 }
 
-module.exports = { issueForStudent, subjectNameForClass, subjectKeyForClass, gradeOf, isMale, SUBJECT_NAMES };
+module.exports = { issueForStudent, subjectNameForClass, titleForClass, subjectKeyForClass, gradeOf, isMale, SUBJECT_NAMES };

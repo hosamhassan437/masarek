@@ -157,8 +157,10 @@ app.get('/', async (req, res, next) => {
     const courses = subjects.filterCourses(allCourses, enabled);
     const cards = await subjects.progressCards(req.user.id, classId);
     const nextExam = exams.find((e) => e.exam_date && U.isoDay(e.exam_date) >= U.todayIso()) || exams.find((e) => !e.exam_date) || null;
+    const cert = await certificates.metaForStudent(req.user.id);
+    const certSubject = await certIssue.subjectNameForClass(classId);
     res.render('student/home', {
-      title: 'الرئيسية', qureo, upcoming, exams, grades, courses, nextExam, cards,
+      title: 'الرئيسية', qureo, upcoming, exams, grades, courses, nextExam, cards, cert, certSubject,
       qureoOn: subjects.isEnabled(enabled, 'qureo'),
       avg: grades.length ? grades.reduce((s, g) => s + Number(g.score), 0) / grades.length : null,
     });
@@ -211,7 +213,8 @@ app.get('/certificate', studentOnly, async (req, res, next) => {
   try {
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
     const cert = await certificates.metaForStudent(req.user.id);
-    res.render('student/certificate', { title: 'شهادتي', qureo, cert });
+    const certTitle = await certIssue.titleForClass(req.user.class_id);
+    res.render('student/certificate', { title: 'شهادتي', qureo, cert, certTitle });
   } catch (err) { next(err); }
 });
 

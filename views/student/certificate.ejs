@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <div class="page-head">
   <h1>شهادتي</h1>
-  <p>شهادة إتمام مسار البرمجة والذكاء الاصطناعي — نزّلها على جهازك بضغطة واحدة.</p>
+  <p><%= certTitle %> — نزّلها على جهازك بضغطة واحدة.</p>
 </div>
 
 <% if (cert) { %>
@@ -56,7 +56,7 @@
 <% } else { %>
   <div class="card" data-reveal>
     <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'award', size: 16 }) %></span>الشهادة لسه مش صادرة</div>
-    <p class="hint">شهادتك هتظهر هنا أول ما تخلّص فصول مسار QUREO. كمّل الفصول وبعدها ارجع للصفحة دي.</p>
+    <p class="hint">شهادتك هتظهر هنا أول ما تصدر. المعلم هو اللي بيصدرها من لوحة المعلم.</p>
   </div>
 <% } %>
 <%- include('../partials/foot') %>
