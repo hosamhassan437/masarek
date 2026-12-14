@@ -46,6 +46,13 @@ async function createPg(url) {
     connectionTimeoutMillis: 10000,
   });
   pool.on('error', (err) => console.error('[db] pool error', err.message));
+  // Neon pooler ساعات بيفتح الجلسة من غير search_path، وده بيخلي أي استعلام
+  // بجدول غير مؤهل يفشل بـ relation does not exist. نثبّتها على public لكل اتصال.
+  pool.on('connect', (client) => {
+    client.query("SET search_path TO public").catch((err) => {
+      console.error('[db] تعذّر ضبط search_path:', err.message);
+    });
+  });
   return {
     driver: 'postgres',
     pool,
@@ -80,7 +87,14 @@ async function init() {
     }
   }
   const schema = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
-  await impl.exec(schema);
+  try {
+    await impl.exec(schema);
+  } catch (err) {
+    // من غير كده الاتصال بيفضل متخزن نص-متظبط وكل الطلبات بعدها بتفشل بأخطاء غامضة
+    impl = null;
+    console.error('[db] تعذّر تجهيز المخطط:', err.message);
+    throw err;
+  }
   return impl;
 }
 

@@ -199,16 +199,3 @@ CREATE TABLE IF NOT EXISTS books (
 );
 CREATE INDEX IF NOT EXISTS books_class_idx ON books (class_id, sort, id);
 
--- سجل النسخ الاحتياطية: آخر نسخة ناجحة، حجمها، وسبب الفشل لو فشلت
-CREATE TABLE IF NOT EXISTS backup_runs (
-  id           SERIAL PRIMARY KEY,
-  started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  finished_at  TIMESTAMPTZ,
-  status       TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running','ok','failed')),
-  reason       TEXT NOT NULL DEFAULT 'auto',
-  file_name    TEXT,
-  bytes        BIGINT,
-  tables_count INTEGER,
-  rows_count   INTEGER,
-  error        TEXT
-);

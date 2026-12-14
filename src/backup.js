@@ -24,6 +24,29 @@ const DIR = 'dumps';
 
 const enabled = () => !!(TOKEN && REPO);
 
+const RUNS = 'public.backup_runs';
+let tableReady = null;
+
+/** الجدول بيتعمل من هنا مش من schema.sql، ومؤهل بـ public. عشان مايعتمدش على search_path. */
+function ensureTable() {
+  if (!tableReady) {
+    tableReady = db.exec(`
+      CREATE TABLE IF NOT EXISTS public.backup_runs (
+        id           SERIAL PRIMARY KEY,
+        started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        finished_at  TIMESTAMPTZ,
+        status       TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running','ok','failed')),
+        reason       TEXT NOT NULL DEFAULT 'auto',
+        file_name    TEXT,
+        bytes        BIGINT,
+        tables_count INTEGER,
+        rows_count   INTEGER,
+        error        TEXT
+      )`).catch((err) => { tableReady = null; throw err; });
+  }
+  return tableReady;
+}
+
 function qi(name) { return '"' + String(name).replace(/"/g, '""') + '"'; }
 
 function castFor(udt) {
@@ -111,14 +134,14 @@ async function buildDump(log = () => {}) {
     log(`${table}: ${rows.length} صف`);
 
     parts.push(`-- ${table} (${rows.length} صف)`);
-    for (const r of rows) parts.push(`INSERT INTO ${qi(table)} (${names}) VALUES (${r.v});`);
+    for (const r of rows) parts.push(`INSERT INTO public.${qi(table)} (${names}) VALUES (${r.v});`);
 
     // إعادة ضبط الـ sequence بتاع الـ id
     const serial = cols.filter((c) => String(c.column_default || '').startsWith('nextval'));
     for (const c of serial) {
-      const seq = `pg_get_serial_sequence('${table.replace(/'/g, "''")}', '${String(c.column_name).replace(/'/g, "''")}')`;
+      const seq = `pg_get_serial_sequence('public.${table.replace(/'/g, "''")}', '${String(c.column_name).replace(/'/g, "''")}')`;
       parts.push(
-        `SELECT setval(${seq}, GREATEST(COALESCE((SELECT max(${qi(c.column_name)}) FROM ${qi(table)}), 0), 1), COALESCE((SELECT max(${qi(c.column_name)}) FROM ${qi(table)}), 0) > 0);`
+        `SELECT setval(${seq}, GREATEST(COALESCE((SELECT max(${qi(c.column_name)}) FROM public.${qi(table)}), 0), 1), COALESCE((SELECT max(${qi(c.column_name)}) FROM public.${qi(table)}), 0) > 0);`
       );
     }
     parts.push('');
@@ -190,7 +213,8 @@ function stamp() {
 
 async function lastRun() {
   try {
-    return await db.one('SELECT * FROM backup_runs ORDER BY id DESC LIMIT 1');
+    await ensureTable();
+    return await db.one(`SELECT * FROM ${RUNS} ORDER BY id DESC LIMIT 1`);
   } catch (err) {
     return null;
   }
@@ -199,8 +223,9 @@ async function lastRun() {
 /** التفريغ + الرفع + تسجيل النتيجة. */
 async function runBackup(reason = 'auto') {
   if (!enabled()) throw new Error('النسخ الاحتياطي مش مضبوط: BACKUP_GH_TOKEN / BACKUP_GH_REPO ناقصين.');
+  await ensureTable();
   const started = await db.one(
-    `INSERT INTO backup_runs (status, reason) VALUES ('running', $1) RETURNING id`, [reason]
+    `INSERT INTO ${RUNS} (status, reason) VALUES ('running', $1) RETURNING id`, [reason]
   );
   const id = started.id;
   try {
@@ -210,14 +235,14 @@ async function runBackup(reason = 'auto') {
     const pushed = await pushToGitHub(fileName, buf, `نسخة احتياطية: ${tables} جدول · ${rows} صف · ${(buf.length / 1048576).toFixed(1)} ميجا`);
     const pruned = await pruneGitHub();
     await db.query(
-      `UPDATE backup_runs SET finished_at = now(), status = 'ok', file_name = $2,
+      `UPDATE ${RUNS} SET finished_at = now(), status = 'ok', file_name = $2,
               bytes = $3, tables_count = $4, rows_count = $5 WHERE id = $1`,
       [id, fileName, buf.length, tables, rows]
     );
     return { ok: true, fileName, bytes: buf.length, tables, rows, path: pushed.path, pruned };
   } catch (err) {
     await db.query(
-      `UPDATE backup_runs SET finished_at = now(), status = 'failed', error = $2 WHERE id = $1`,
+      `UPDATE ${RUNS} SET finished_at = now(), status = 'failed', error = $2 WHERE id = $1`,
       [id, String(err.message || err).slice(0, 500)]
     ).catch(() => {});
     throw err;
