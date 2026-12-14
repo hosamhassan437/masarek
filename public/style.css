@@ -613,3 +613,6 @@ img, svg, video { max-width: 100%; }
   .msk2-big { font-size: 22px; }
   .msk2-hero-name { font-size: 21px; }
 }
+
+/* شعار هيرو الطالب: مقاس مضبوط على الشاشات الكبيرة بدل 380px */
+@media (min-width: 761px) { .msk2-hero--home .msk2-hero-logo--sm { height: 168px; } }
