@@ -129,8 +129,75 @@ function csrfFrom(html) {
   r = await req(admin, 'GET', '/admin/dates');
   check('date listed', r.text.includes('موعد تجريبي للاختبار'));
 
+  // تحديث أسماء الطلاب من قائمة
+  r = await req(admin, 'GET', '/admin/students/names');
+  check('names page opens', r.status === 200 && r.text.includes('معاينة التغييرات'), r.status);
+  const secondClass = /<option value="(\d+)"[^>]*>ثانية ثانوي/.exec(r.text);
+  const secondId = secondClass ? secondClass[1] : '2';
+  const ncsrf = csrfFrom(r.text);
+  const stamp = String(Date.now()).slice(-6);
+  const listText = `S2-01 اسم اختبار أول ${stamp}\nS2-02 اسم اختبار تاني ${stamp}`;
+  r = await req(admin, 'POST', '/admin/students/names', { _csrf: ncsrf, class_id: secondId, names: listText, mode: 'preview' });
+  check('names preview shows changes', r.text.includes('اسم اختبار أول ' + stamp) && r.text.includes('هيتغيّر'), 'preview missing');
+  r = await req(admin, 'GET', '/admin/students?q=S2-01');
+  check('names preview does not save', !r.text.includes(stamp), 'preview leaked into db');
+  r = await req(admin, 'POST', '/admin/students/names', { _csrf: ncsrf, class_id: secondId, names: listText, mode: 'apply' });
+  check('names apply redirects', r.status === 302, r.status);
+  r = await req(admin, 'GET', '/admin/students?q=S2-01');
+  check('names applied to db', r.text.includes(stamp), 'not saved');
+  r = await req(admin, 'GET', '/admin/students/names?class=' + secondId);
+  check('names page lists codes', r.text.includes('S2-62'), 'codes missing');
+
+  r = await req(admin, 'POST', '/admin/students/names', { _csrf: ncsrf, class_id: secondId, names: 'S2-03\nS2-04', mode: 'preview' });
+  check('names bare code ignored', r.text.includes('من غير اسم'), 'no problem reported');
+  r = await req(admin, 'POST', '/admin/students/names', { _csrf: ncsrf, class_id: secondId, names: 'اسم ترتيب أول\nاسم ترتيب تاني', mode: 'preview' });
+  check('names positional by order', r.text.includes('S2-01') && r.text.includes('اسم ترتيب أول') && r.text.includes('اسم ترتيب تاني'), 'positional mapping missing');
+
   r = await req(admin, 'GET', '/admin/courses');
   check('courses page', r.status === 200 && r.text.includes('الثقافة المالية'), r.status);
+  /* ------- مواد كل فصل (إعداد في القاعدة) ------- */
+  const s2row = rows.find((x) => x[0] === 'S2-01');
+  const s1stu = jar();
+  await req(s1stu, 'POST', '/login', { code: studentCode, password: studentPw });
+  let r1 = await req(s1stu, 'GET', '/');
+  check('S1 home hides financial literacy', !r1.text.includes('الثقافة المالية') && !r1.text.includes('SPRIX'), 'finance visible');
+  r1 = await req(s1stu, 'GET', '/curriculum');
+  check('S1 curriculum hides financial literacy', !r1.text.includes('الثقافة المالية') && !r1.text.includes('SPRIX'), 'finance visible');
+  r1 = await req(s1stu, 'GET', '/progress');
+  check('S1 progress shows QUREO only', r1.text.includes('QUREO') && !r1.text.includes('الثقافة المالية'), 'bad cards');
+
+  const s2stu = jar();
+  if (s2row) await req(s2stu, 'POST', '/login', { code: s2row[0], password: s2row[2] });
+  r1 = await req(s2stu, 'GET', '/');
+  check('S2 home shows both subject cards', r1.text.includes('البرمجة والذكاء الاصطناعي') && r1.text.includes('الثقافة المالية') && r1.text.includes('SPRIX'), 'missing subject card');
+
+  r1 = await req(admin, 'GET', '/admin/courses');
+  check('admin subjects config shown', r1.text.includes('مواد كل فصل (إعداد)') && r1.text.includes('name="enabled"'), 'no config');
+  const subCsrf = csrfFrom(r1.text);
+
+  r1 = await req(admin, 'GET', '/admin/students?q=S2-01');
+  const sid = /\/admin\/students\/(\d+)"/.exec(r1.text);
+  if (sid) {
+    r1 = await req(admin, 'GET', `/admin/students/${sid[1]}`);
+    check('admin student page has SPRIX progress form', r1.text.includes('تقدّم الثقافة المالية'), 'no form');
+    const pc = csrfFrom(r1.text);
+    r1 = await req(admin, 'POST', `/admin/students/${sid[1]}/subject/sprix`, { _csrf: pc, done: '12', total: '135', status: 'جارٍ', note: 'SPRIX' });
+    check('subject progress saved', r1.status === 302, r1.status);
+    r1 = await req(s2stu, 'GET', '/');
+    check('S2 sees SPRIX progress 12/135', r1.text.includes('135') && /12\s*<small>\/135/.test(r1.text), 'progress missing');
+  }
+
+  r1 = await req(admin, 'POST', '/admin/courses/subjects', { _csrf: subCsrf, class_id: secondId, enabled: 'qureo' });
+  check('subject toggle saved', r1.status === 302, r1.status);
+  r1 = await req(s2stu, 'GET', '/');
+  check('S2 loses financial literacy when disabled', !r1.text.includes('الثقافة المالية'), 'still visible');
+  r1 = await req(s2stu, 'GET', '/curriculum');
+  check('S2 curriculum loses finance course too', !r1.text.includes('الثقافة المالية'), 'still visible');
+  r1 = await req(admin, 'POST', '/admin/courses/subjects', { _csrf: subCsrf, class_id: secondId, enabled: 'qureo,sprix' });
+  check('subject toggle back on', r1.status === 302, r1.status);
+  r1 = await req(s2stu, 'GET', '/');
+  check('finance back after re-enable', r1.text.includes('الثقافة المالية'), 'not back');
+
   r = await req(admin, 'GET', '/admin/accounts.csv');
   check('csv export', r.status === 200 && r.text.includes('S1-01'));
   r = await req(admin, 'POST', '/admin/dates', { title: 'بدون توكن', event_date: '2027-04-10' });

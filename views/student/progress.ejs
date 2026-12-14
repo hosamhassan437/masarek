@@ -1,22 +1,29 @@
 <%- include('../partials/head') %>
 <div class="page-head">
   <h1>تقدّمي</h1>
-  <p>تقدّمك في QUREO ومواد فصلك ودرجاتك.</p>
+  <p>تقدّمك في مواد فصلك ودرجاتك.</p>
 </div>
 
-<div class="msk2-card msk2-progress-card" data-reveal>
-  <div class="msk2-progress-top">
-    <div>
-      <h3 class="msk2-h3"><%= qureo ? qureo.track : 'QUREO' %></h3>
-      <p class="msk2-note">الفصول المكتملة · <%= qureo ? qureo.status : 'لم يبدأ' %></p>
-    </div>
-    <div class="msk2-big"><%= qureo ? qureo.chapters_done : 0 %><small>/<%= qureo ? qureo.chapters_total : 42 %></small></div>
+<% if (cards && cards.length) { %>
+  <div class="msk2-list">
+    <% cards.forEach((c, i) => { %>
+      <div class="msk2-card msk2-progress-card" data-reveal style="--i:<%= i %>">
+        <div class="msk2-progress-top">
+          <div>
+            <h3 class="msk2-h3"><%= c.name %></h3>
+            <p class="msk2-note"><%= c.platform %><%= c.note ? ' · ' + c.note : '' %> · <%= c.status %></p>
+          </div>
+          <div class="msk2-big"><%= c.done %><small>/<%= c.total %></small></div>
+        </div>
+        <div class="msk2-track"><span class="msk2-fill" style="--w: <%= U.pct(c.done, c.total) %>%"></span></div>
+        <p class="msk2-note">
+          <%= c.done %> <%= c.unitLabel %> من <%= c.total %>
+          <% if (c.certificate_on) { %> · الشهادة صادرة <%= U.fmtDate(c.certificate_on) %><% } else { %> · بيتحدّث بعد ما تحل على <%= c.platform || 'المنصة' %><% } %>
+        </p>
+      </div>
+    <% }) %>
   </div>
-  <div class="msk2-track"><span class="msk2-fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
-  <p class="msk2-note">
-    <% if (qureo && qureo.certificate_on) { %>الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %>.<% } else { %>التقدّم بيتحدّث هنا بعد ما تحل على QUREO.<% } %>
-  </p>
-</div>
+<% } %>
 
 <section class="msk2-section">
   <%- include('../partials/section', { eyebrow: '// المواد', title: 'مواد فصلك' }) %>

@@ -28,6 +28,31 @@
   </form>
 </div>
 
+<% (extraSubjects || []).forEach((sj) => { %>
+<div class="card">
+  <div class="card-title">تقدّم <%= sj.name %></div>
+  <form class="form" method="post" action="/admin/students/<%= student.id %>/subject/<%= sj.key %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-row">
+      <div class="field"><label for="done-<%= sj.key %>">المكتمل (<%= sj.unitLabel %>)</label><input id="done-<%= sj.key %>" name="done" type="number" min="0" value="<%= sj.done %>"></div>
+      <div class="field"><label for="total-<%= sj.key %>">الإجمالي (<%= sj.unitLabel %>)</label><input id="total-<%= sj.key %>" name="total" type="number" min="0" value="<%= sj.total %>"></div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="status-<%= sj.key %>">الحالة</label>
+        <select id="status-<%= sj.key %>" name="status">
+          <% ['مكتمل','جارٍ','لم يبدأ'].forEach((st) => { %>
+            <option value="<%= st %>" <%= sj.status === st ? 'selected' : '' %>><%= st %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="field"><label for="note-<%= sj.key %>">ملاحظة</label><input id="note-<%= sj.key %>" name="note" type="text" value="<%= sj.note || '' %>" placeholder="<%= sj.platform %>"></div>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">حفظ</button></div>
+  </form>
+</div>
+<% }) %>
+
 <div class="card">
   <div class="card-title">درجاته</div>
   <% if (!grades.length) { %><div class="empty">مفيش درجات مرصودة لسه.</div><% } else { %>

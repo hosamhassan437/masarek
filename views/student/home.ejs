@@ -17,6 +17,7 @@
 }) %>
 
 <div class="msk2-stats">
+  <% if (qureoOn) { %>
   <div class="msk2-stat" data-reveal style="--i:0">
     <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'chart', size: 18 }) %></span>
     <span class="msk2-stat-value"><%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%</span>
@@ -27,6 +28,7 @@
     <span class="msk2-stat-value"><%= qureo ? qureo.chapters_done : 0 %></span>
     <span class="msk2-stat-label">فصل مكتمل من <%= qureo ? qureo.chapters_total : 42 %></span>
   </div>
+  <% } %>
   <div class="msk2-stat" data-reveal style="--i:2">
     <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'clipboard', size: 18 }) %></span>
     <span class="msk2-stat-value"><%= avg === null ? '—' : (Math.round(avg * 10) / 10) %></span>
@@ -38,6 +40,30 @@
     <span class="msk2-stat-label">أقرب موعد</span>
   </div>
 </div>
+
+<% if (cards && cards.length) { %>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// تقدّمك', title: 'تقدّمك في كل مادة', note: cards.length + ' مواد' }) %>
+  <div class="msk2-list">
+    <% cards.forEach((c, i) => { %>
+      <div class="msk2-card msk2-progress-card" data-reveal style="--i:<%= i %>">
+        <div class="msk2-progress-top">
+          <div>
+            <h3 class="msk2-h3"><%= c.name %></h3>
+            <p class="msk2-note"><%= c.platform %><%= c.note ? ' · ' + c.note : '' %></p>
+          </div>
+          <div class="msk2-big"><%= c.done %><small>/<%= c.total %></small></div>
+        </div>
+        <div class="msk2-track"><span class="msk2-fill" style="--w: <%= U.pct(c.done, c.total) %>%"></span></div>
+        <p class="msk2-note">
+          <%= c.done %> <%= c.unitLabel %> من <%= c.total %> · <%= c.status %>
+          <% if (c.certificate_on) { %> · شهادتك صادرة <%= U.fmtDate(c.certificate_on) %><% } %>
+        </p>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
 
 <section class="msk2-section">
   <%- include('../partials/section', { eyebrow: '// المواد', title: 'موادك', note: courses.length + ' مواد' }) %>

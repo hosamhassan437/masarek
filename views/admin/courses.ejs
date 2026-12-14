@@ -4,6 +4,25 @@
   <p>مواد كل فصل ومرجعها وحالتها.</p>
 </div>
 
+<div class="card">
+  <div class="card-title">مواد كل فصل (إعداد)</div>
+  <p class="hint" style="margin:0 0 12px">اللي بيتشيّك هنا بيظهر للطالب في صفحاته وكروت التقدّم. شيل العلامة عشان المادة تختفي من الفصل ده.</p>
+  <% classes.forEach((c) => { %>
+    <form method="post" action="/admin/courses/subjects" style="margin-bottom:14px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="class_id" value="<%= c.id %>">
+      <div style="font-weight:600;margin-bottom:6px"><%= c.name %></div>
+      <% (subjectsByClass[c.id] || []).forEach((sj) => { %>
+        <label style="display:flex;align-items:center;gap:8px;padding:4px 0">
+          <input type="checkbox" name="enabled" value="<%= sj.subject_key %>" <%= sj.enabled ? 'checked' : '' %>>
+          <span><%= sj.name %> <span class="hint"><%= sj.platform %></span></span>
+        </label>
+      <% }) %>
+      <button class="btn small" type="submit" style="margin-top:6px">حفظ مواد <%= c.name %></button>
+    </form>
+  <% }) %>
+</div>
+
 <% classes.forEach((c) => { %>
   <div class="card">
     <div class="card-title"><%= c.name %> · <%= c.students %> طالبًا</div>

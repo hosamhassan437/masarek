@@ -102,3 +102,30 @@ CREATE TABLE IF NOT EXISTS timetable (
 -- (أو نستخدمها لحظة الدخول بس وتمسح بعدها).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS qureo_username TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS qureo_password TEXT;
+
+-- مواد كل فصل: إعداد في القاعدة (مش hardcoded) — بيتظبط من صفحة «المنهج» في لوحة المعلم.
+CREATE TABLE IF NOT EXISTS class_subjects (
+  id           SERIAL PRIMARY KEY,
+  class_id     INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  subject_key  TEXT NOT NULL,                 -- qureo | sprix | ...
+  name         TEXT NOT NULL,
+  platform     TEXT NOT NULL DEFAULT '',
+  unit_label   TEXT NOT NULL DEFAULT 'فصل',
+  units_total  INTEGER NOT NULL DEFAULT 0,
+  enabled      BOOLEAN NOT NULL DEFAULT TRUE,
+  sort         INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (class_id, subject_key)
+);
+CREATE INDEX IF NOT EXISTS class_subjects_class_idx ON class_subjects (class_id);
+
+-- تقدّم الطالب في أي مادة مش QUREO (QUREO ليه جدول qureo_progress زي ما هو).
+CREATE TABLE IF NOT EXISTS subject_progress (
+  student_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject_key  TEXT NOT NULL,
+  done         INTEGER NOT NULL DEFAULT 0,
+  total        INTEGER NOT NULL DEFAULT 0,
+  status       TEXT NOT NULL DEFAULT 'لم يبدأ',
+  note         TEXT NOT NULL DEFAULT '',
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (student_id, subject_key)
+);

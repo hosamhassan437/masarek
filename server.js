@@ -5,6 +5,8 @@ const db = require('./src/db');
 const auth = require('./src/auth');
 const U = require('./src/util');
 const D = require('./src/data');
+const names = require('./src/names');
+const subjects = require('./src/subjects');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -144,10 +146,14 @@ app.get('/', async (req, res, next) => {
       `SELECT g.score, e.max_score, e.title, e.exam_date FROM grades g JOIN exams e ON e.id = g.exam_id
         WHERE g.student_id = $1 AND g.score IS NOT NULL ORDER BY e.exam_date DESC NULLS LAST`, [req.user.id]
     );
-    const courses = await db.all('SELECT * FROM courses WHERE class_id = $1 ORDER BY sort, id', [classId]);
+    const enabled = await subjects.enabledForClass(classId);
+    const allCourses = await db.all('SELECT * FROM courses WHERE class_id = $1 ORDER BY sort, id', [classId]);
+    const courses = subjects.filterCourses(allCourses, enabled);
+    const cards = await subjects.progressCards(req.user.id, classId);
     const nextExam = exams.find((e) => e.exam_date && U.isoDay(e.exam_date) >= U.todayIso()) || exams.find((e) => !e.exam_date) || null;
     res.render('student/home', {
-      title: 'الرئيسية', qureo, upcoming, exams, grades, courses, nextExam,
+      title: 'الرئيسية', qureo, upcoming, exams, grades, courses, nextExam, cards,
+      qureoOn: subjects.isEnabled(enabled, 'qureo'),
       avg: grades.length ? grades.reduce((s, g) => s + Number(g.score), 0) / grades.length : null,
     });
   } catch (err) { next(err); }
@@ -155,9 +161,12 @@ app.get('/', async (req, res, next) => {
 
 app.get('/curriculum', studentOnly, async (req, res, next) => {
   try {
-    const courses = await db.all('SELECT * FROM courses WHERE class_id = $1 ORDER BY sort, id', [req.user.class_id]);
+    const enabled = await subjects.enabledForClass(req.user.class_id);
+    const allCourses = await db.all('SELECT * FROM courses WHERE class_id = $1 ORDER BY sort, id', [req.user.class_id]);
+    const courses = subjects.filterCourses(allCourses, enabled);
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
-    res.render('student/curriculum', { title: 'المنهج', courses, qureo });
+    const cards = await subjects.progressCards(req.user.id, req.user.class_id);
+    res.render('student/curriculum', { title: 'المنهج', courses, qureo, cards, qureoOn: subjects.isEnabled(enabled, 'qureo') });
   } catch (err) { next(err); }
 });
 
@@ -185,6 +194,8 @@ app.get('/exams', studentOnly, async (req, res, next) => {
 
 app.get('/qureo', studentOnly, async (req, res, next) => {
   try {
+    const enabled = await subjects.enabledForClass(req.user.class_id);
+    if (!subjects.isEnabled(enabled, 'qureo')) return res.status(404).send('المادة دي مش مفعّلة لفصلك.');
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
     res.render('student/qureo', { title: 'QUREO', qureo });
   } catch (err) { next(err); }
@@ -193,12 +204,15 @@ app.get('/qureo', studentOnly, async (req, res, next) => {
 app.get('/progress', studentOnly, async (req, res, next) => {
   try {
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
-    const courses = await db.all('SELECT * FROM courses WHERE class_id = $1 ORDER BY sort, id', [req.user.class_id]);
+    const enabled = await subjects.enabledForClass(req.user.class_id);
+    const allCourses = await db.all('SELECT * FROM courses WHERE class_id = $1 ORDER BY sort, id', [req.user.class_id]);
+    const courses = subjects.filterCourses(allCourses, enabled);
+    const cards = await subjects.progressCards(req.user.id, req.user.class_id);
     const grades = await db.all(
       `SELECT g.score, e.max_score, e.title, e.exam_date FROM grades g JOIN exams e ON e.id = g.exam_id
         WHERE g.student_id = $1 AND g.score IS NOT NULL ORDER BY e.exam_date DESC NULLS LAST`, [req.user.id]
     );
-    res.render('student/progress', { title: 'التقدم', qureo, courses, grades });
+    res.render('student/progress', { title: 'التقدم', qureo, courses, grades, cards });
   } catch (err) { next(err); }
 });
 
@@ -277,6 +291,81 @@ app.post('/admin/students', teacherOnly, auth.checkCsrf, async (req, res, next) 
   } catch (err) { next(err); }
 });
 
+async function studentCounts() {
+  const rows = await db.all(
+    `SELECT class_id, count(*)::int AS n FROM users WHERE role = 'student' GROUP BY class_id`, []);
+  const map = {};
+  rows.forEach((r) => { map[r.class_id] = r.n; });
+  return map;
+}
+
+app.get('/admin/students/names', teacherOnly, async (req, res, next) => {
+  try {
+    const classId = Number(req.query.class) || null;
+    const classes = await db.all('SELECT * FROM classes ORDER BY sort, id');
+    const counts = await studentCounts();
+    const target = classId || (classes[0] ? classes[0].id : null);
+    const rows = target
+      ? await db.all(
+          `SELECT u.id, u.code, u.name FROM users u
+            WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`, [target])
+      : [];
+    res.render('admin/names', {
+      title: 'تحديث الأسماء', classes, classId: target, rows, counts,
+      preview: null, problems: [], unknown: [], changedCount: 0,
+      text: '', err2: req.query.err || '',
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/students/names', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || null;
+    const text = String(req.body.names || '');
+    const apply = String(req.body.mode || 'preview') === 'apply';
+    const classes = await db.all('SELECT * FROM classes ORDER BY sort, id');
+    const counts = await studentCounts();
+    if (!classId) return res.redirect('/admin/students/names?err=' + encodeURIComponent('اختار الفصل الأول.'));
+
+    const rows = await db.all(
+      `SELECT u.id, u.code, u.name FROM users u WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
+      [classId]);
+    const codes = rows.map((r) => r.code);
+    const byCode = new Map(rows.map((r) => [r.code, r]));
+    const parsed = names.parseNameList(text, codes);
+
+    const preview = parsed.updates.map((u) => {
+      const current = byCode.get(u.code);
+      return {
+        code: u.code,
+        name: u.name,
+        source: u.source,
+        current: current ? current.name : null,
+        known: !!current,
+        changed: !!current && current.name !== u.name,
+      };
+    });
+    const unknown = preview.filter((p) => !p.known).map((p) => p.code);
+    const changed = preview.filter((p) => p.changed);
+
+    if (!apply) {
+      return res.render('admin/names', {
+        title: 'تحديث الأسماء', classes, classId, rows, counts,
+        preview, problems: parsed.problems, unknown, changedCount: changed.length,
+        text, err2: '',
+      });
+    }
+
+    let updated = 0;
+    for (const p of preview) {
+      if (!p.known) continue;
+      await db.query("UPDATE users SET name = $2 WHERE code = $1 AND role = 'student'", [p.code, p.name]);
+      updated += 1;
+    }
+    res.redirect('/admin/students/names?class=' + classId + '&ok=' + encodeURIComponent('اتحدّث اسم ' + updated + ' طالب.'));
+  } catch (err) { next(err); }
+});
+
 app.get('/admin/students/:id', teacherOnly, async (req, res, next) => {
   try {
     const student = await db.one(
@@ -290,7 +379,29 @@ app.get('/admin/students/:id', teacherOnly, async (req, res, next) => {
         WHERE g.student_id = $1 ORDER BY (e.exam_date IS NULL), e.exam_date DESC`, [student.id]
     );
     const exams = await db.all('SELECT * FROM exams WHERE class_id = $1 ORDER BY (exam_date IS NULL), exam_date', [student.class_id]);
-    res.render('admin/student', { title: student.name, student, qureo, grades, exams });
+    const cards = student.class_id ? await subjects.progressCards(student.id, student.class_id) : [];
+    const extraSubjects = cards.filter((c) => c.key !== 'qureo');
+    res.render('admin/student', { title: student.name, student, qureo, grades, exams, extraSubjects });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/students/:id/subject/:key', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const key = String(req.params.key || '');
+    const student = await db.one("SELECT id, class_id FROM users WHERE id = $1 AND role = 'student'", [id]);
+    if (!student) return res.status(404).send('الطالب مش موجود.');
+    const enabled = student.class_id ? await subjects.enabledForClass(student.class_id) : [];
+    if (!subjects.isEnabled(enabled, key)) {
+      return res.redirect('/admin/students/' + id + '?err=' + encodeURIComponent('المادة دي مش مفعّلة للفصل.'));
+    }
+    await subjects.saveProgress(id, key, {
+      done: req.body.done,
+      total: req.body.total,
+      status: req.body.status,
+      note: req.body.note,
+    });
+    res.redirect('/admin/students/' + id + '?ok=' + encodeURIComponent('اتحدّث تقدّم المادة.'));
   } catch (err) { next(err); }
 });
 
@@ -365,6 +476,8 @@ app.post('/admin/students/:id/toggle', teacherOnly, auth.checkCsrf, async (req, 
     res.redirect(`/admin/students/${id}?ok=` + encodeURIComponent('اتغيّرت حالة الحساب.'));
   } catch (err) { next(err); }
 });
+
+/* ===================== تحديث أسماء الطلاب ===================== */
 
 app.get('/admin/exams', teacherOnly, async (req, res, next) => {
   try {
@@ -499,7 +612,20 @@ app.get('/admin/courses', teacherOnly, async (req, res, next) => {
          FROM classes c ORDER BY c.sort, c.id`
     );
     const courses = await db.all('SELECT * FROM courses ORDER BY class_id, sort, id');
-    res.render('admin/courses', { title: 'المنهج', classes, courses });
+    const subjectsByClass = {};
+    for (const c of classes) subjectsByClass[c.id] = await subjects.listForClass(c.id);
+    res.render('admin/courses', { title: 'المنهج', classes, courses, subjectsByClass });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/courses/subjects', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id);
+    if (!classId) return res.redirect('/admin/courses?err=' + encodeURIComponent('اختار الفصل.'));
+    const rows = await subjects.listForClass(classId);
+    const on = new Set([].concat(req.body.enabled || []).flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean));
+    for (const row of rows) await subjects.setEnabled(classId, row.subject_key, on.has(row.subject_key));
+    res.redirect('/admin/courses?ok=' + encodeURIComponent('اتظبطت مواد الفصل.'));
   } catch (err) { next(err); }
 });
 
@@ -571,6 +697,7 @@ async function prepareDatabase(attempts = 5) {
     try {
       await db.init();
       await seedIfEmpty();
+      await subjects.ensureDefaults();
       return;
     } catch (err) {
       const last = i === attempts;

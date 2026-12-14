@@ -1,0 +1,85 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>تحديث الأسماء</h1>
+  <p>الصق قائمة الأسماء وهنعرضلك التغييرات قبل الحفظ — مفيش حاجة بتتحفظ غير لما تأكد.</p>
+</div>
+
+<% if (typeof err2 !== 'undefined' && err2) { %><div class="alert err"><%= err2 %></div><% } %>
+
+<div class="card">
+  <form class="form" method="post" action="/admin/students/names">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field">
+      <label for="class_id">الفصل</label>
+      <select id="class_id" name="class_id" required onchange="location.href='/admin/students/names?class=' + this.value">
+        <% classes.forEach((c) => { %>
+          <option value="<%= c.id %>" <%= classId === c.id ? 'selected' : '' %>><%= c.name %> (<%= counts && counts[c.id] != null ? counts[c.id] : 0 %> حساب)</option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="names">قائمة الأسماء</label>
+      <textarea id="names" name="names" rows="12" placeholder="S2-01 أحمد محمد علي&#10;S2-02 مريم حسن&#10;&#10;أو أسماء لوحدها في كل سطر — هتتوزّع بالترتيب على S2-01، S2-02، ..."><%= text %></textarea>
+      <span class="hint">كل سطر: الكود ثم الاسم (مسافة أو فاصلة أو تاب). لو كتبت الاسم لوحده، بيتوزّع بالترتيب على أكواد الفصل.</span>
+    </div>
+    <div class="form-actions">
+      <button class="btn primary" type="submit" name="mode" value="preview">معاينة التغييرات</button>
+      <a class="btn ghost" href="/admin/students">رجوع للطلاب</a>
+    </div>
+  </form>
+</div>
+
+<% if (unknown && unknown.length) { %>
+  <div class="alert err">أكواد مش موجودة في الفصل ده: <span class="code"><%= unknown.join(', ') %></span></div>
+<% } %>
+
+<% if (problems && problems.length) { %>
+  <div class="alert note"><% problems.forEach((p) => { %><div><%= p %></div><% }) %></div>
+<% } %>
+
+<% if (preview && preview.length) { %>
+  <div class="card">
+    <div class="card-title">معاينة: <%= changedCount %> اسم هيتغيّر من <%= preview.length %> في القائمة</div>
+    <div class="rows">
+      <% preview.forEach((p) => { %>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-name"><span class="code"><%= p.code %></span> <%= p.name %></div>
+            <div class="row-detail">
+              <% if (!p.known) { %><span class="chip warn">كود مش موجود</span>
+              <% } else if (p.changed) { %>الحالي: <%= p.current %> · <%= p.source %>
+              <% } else { %>مطابق للحالي<% } %>
+            </div>
+          </div>
+          <div class="row-value"><%= p.changed ? 'هيتغيّر' : '' %></div>
+        </div>
+      <% }) %>
+    </div>
+    <% if (changedCount > 0) { %>
+      <form method="post" action="/admin/students/names" style="margin-top:14px" data-confirm="تأكيد تحديث أسماء <%= changedCount %> طالب؟">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="class_id" value="<%= classId %>">
+        <textarea name="names" style="display:none"><%= text %></textarea>
+        <input type="hidden" name="mode" value="apply">
+        <button class="btn primary" type="submit">تأكيد وحفظ الأسماء</button>
+      </form>
+    <% } else { %>
+      <div class="alert ok" style="margin-top:14px">مفيش تغييرات — الأسماء دي مطابقة للموجود بالفعل.</div>
+    <% } %>
+  </div>
+<% } %>
+
+<div class="card">
+  <div class="card-title">أكواد الفصل الحالية (<%= rows.length %>)</div>
+  <div class="rows">
+    <% rows.forEach((r) => { %>
+      <div class="row">
+        <div class="row-main">
+          <div class="row-name"><span class="code"><%= r.code %></span></div>
+          <div class="row-detail"><%= r.name %></div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+<%- include('../partials/foot') %>
