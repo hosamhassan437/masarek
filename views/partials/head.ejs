@@ -10,7 +10,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/style.css?v=20261215c">
+  <link rel="stylesheet" href="/style.css?v=20261215d">
 </head>
 <% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
 <body>
@@ -38,13 +38,32 @@
   <% if (user) { %>
     <% const navItems = user.role === 'teacher'
         ? [['/admin','الرئيسية','home'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/accounts','كشف الحسابات','key']]
-        : [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor'],['/certificate','شهادتي','award'],['/progress','التقدم','chart']]; %>
+        : (() => {
+            const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
+            if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
+            items.push(['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
+            return items;
+          })(); %>
     <nav class="msk2-tabs" aria-label="أقسام المنصة">
       <% navItems.forEach(([href, label, icon]) => { const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
+        <% if (href === '/finance') { %>
+          <% if (typeof finlitUrl !== 'undefined' && finlitUrl) { %>
+            <a href="<%= finlitUrl %>" target="_blank" rel="noopener">
+              <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+              <span class="msk2-tab-label"><%= label %></span>
+            </a>
+          <% } else { %>
+            <a class="msk2-tab--off" aria-disabled="true" title="منصة الثقافة المالية لسه مش متوصلة">
+              <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+              <span class="msk2-tab-label"><%= label %><small>لسه مش متاح</small></span>
+            </a>
+          <% } %>
+        <% } else { %>
         <a href="<%= href %>" <%= active ? 'aria-current="page"' : '' %>>
           <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
           <span class="msk2-tab-label"><%= label %></span>
         </a>
+        <% } %>
       <% }) %>
     </nav>
   <% } %>

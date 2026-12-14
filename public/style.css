@@ -684,3 +684,7 @@ img, svg, video { max-width: 100%; }
   .fikr-fab-text small { display: none; }
   .fikr-teaser { inset-block-end: 76px; inset-inline-start: 14px; }
 }
+
+/* تبويب الثقافة المالية وهو مش متوصّل: باين إنه مش متاح، ومش لينك مكسور */
+.msk2-tabs a.msk2-tab--off { opacity: 0.55; cursor: default; pointer-events: none; }
+.msk2-tabs a.msk2-tab--off .msk2-tab-label small { display: block; font-size: 9.5px; font-weight: 600; opacity: 0.85; }

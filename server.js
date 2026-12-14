@@ -34,6 +34,21 @@ function subjectVisual(subject) {
   return { img: null, tone: 'blue', icon: 'book' };
 }
 
+// كاش بسيط: هل الفصل بتاعه فيه مادة الثقافة المالية؟ (بيتغير نادرًا)
+const financeClassCache = new Map();
+async function isFinanceClass(classId) {
+  if (!classId) return false;
+  if (financeClassCache.has(classId)) return financeClassCache.get(classId);
+  let value = false;
+  try {
+    value = (await certIssue.subjectKeyForClass(classId)) === 'finance';
+  } catch (err) {
+    return false;
+  }
+  financeClassCache.set(classId, value);
+  return value;
+}
+
 app.use((req, res, next) => {
   res.locals.U = U;
   res.locals.subjectVisual = subjectVisual;
@@ -52,6 +67,14 @@ app.use((req, res, next) => {
   res.locals.ok = req.query.ok || '';
   res.locals.err = req.query.err || '';
   res.locals.assistantReady = assistant.ready();
+  // رابط منصة الثقافة المالية (بيتظبط من متغير بيئة، من غير أي تغيير في الكود)
+  res.locals.finlitUrl = String(process.env.FINLIT_URL || '').trim();
+  res.locals.isFinanceClass = false;
+  if (req.user && req.user.role === 'student' && req.user.class_id) {
+    return isFinanceClass(req.user.class_id)
+      .then((ok) => { res.locals.isFinanceClass = ok; next(); })
+      .catch(() => next());
+  }
   next();
 });
 
@@ -299,6 +322,16 @@ app.get('/certificate.pdf', studentOnly, async (req, res, next) => {
     res.setHeader('Content-Length', String(pdf.length));
     res.setHeader('Cache-Control', 'no-store');
     res.end(pdf);
+  } catch (err) { next(err); }
+});
+
+// تبويب الثقافة المالية: بيفتح منصة الثقافة المالية في تاب جديد
+app.get('/finance', studentOnly, async (req, res, next) => {
+  try {
+    const url = String(process.env.FINLIT_URL || '').trim();
+    res.setHeader('Cache-Control', 'no-store');
+    if (url) return res.redirect(302, url);
+    return res.render('student/finance', { title: 'الثقافة المالية', finlitUrl: '' });
   } catch (err) { next(err); }
 });
 
