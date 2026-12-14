@@ -91,6 +91,44 @@ const teacherOnly = auth.requireRole('teacher');
 
 /* ============================ الصحة ============================ */
 
+/* ============================ الظهور في جوجل ============================ */
+
+// robots.txt: الصفحات العامة بس مسموحة، وكل حاجة ورا تسجيل الدخول ممنوعة
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send([
+    'User-agent: *',
+    'Allow: /$',
+    'Allow: /login',
+    'Disallow: /admin',
+    'Disallow: /books',
+    'Disallow: /certificate',
+    'Disallow: /progress',
+    'Disallow: /exams',
+    'Disallow: /dates',
+    'Disallow: /curriculum',
+    'Disallow: /qureo',
+    'Disallow: /assistant',
+    'Disallow: /api/',
+    'Disallow: /password',
+    '',
+    'Sitemap: ' + (process.env.PUBLIC_BASE_URL || 'https://masarek.onrender.com') + '/sitemap.xml',
+    '',
+  ].join('\n'));
+});
+
+// sitemap.xml: الصفحات العامة اللي مسموح لجوجل يفهرسها
+app.get('/sitemap.xml', (req, res) => {
+  const base = String(process.env.PUBLIC_BASE_URL || 'https://masarek.onrender.com').replace(/\/+$/, '');
+  const urls = [base + '/', base + '/login'];
+  const today = new Date().toISOString().slice(0, 10);
+  res.type('application/xml').send(
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${u.endsWith('/login') ? '0.6' : '1.0'}</priority></url>`).join('\n') +
+    '\n</urlset>\n'
+  );
+});
+
 app.get('/healthz', async (req, res) => {
   try {
     await db.one('SELECT 1 AS ok');
