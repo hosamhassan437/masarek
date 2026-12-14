@@ -11,6 +11,7 @@ const qureoSync = require('./src/qureo-sync');
 const secrets = require('./src/secrets');
 const csv = require('./src/csv');
 const certificate = require('./src/certificate');
+const certificates = require('./src/certificates');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -208,15 +209,64 @@ app.get('/qureo', studentOnly, async (req, res, next) => {
 app.get('/certificate', studentOnly, async (req, res, next) => {
   try {
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
-    res.render('student/certificate', { title: 'شهادتي', qureo });
+    const cert = await certificates.metaForStudent(req.user.id);
+    res.render('student/certificate', { title: 'شهادتي', qureo, cert });
+  } catch (err) { next(err); }
+});
+
+/** الشهادة المحفوظة كصورة — بتتعرض جوه الصفحة (inline). */
+app.get('/certificate/image', studentOnly, async (req, res, next) => {
+  try {
+    const file = await certificates.fileForStudent(req.user.id);
+    if (!file) return res.status(404).send('مفيش صورة شهادة محفوظة لحسابك.');
+    res.setHeader('Content-Type', file.mime_type || 'image/png');
+    res.setHeader('Content-Length', String(file.image_data.length));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.end(file.image_data);
   } catch (err) { next(err); }
 });
 
 /**
- * تحميل الشهادة كملف PDF.
- * الملف بيتولّد هنا على السيرفر من بيانات الطالب المحفوظة عندنا، فمفيش أي
- * تسجيل دخول على QUREO ومفيش أي ملف خارجي ممكن يفشل أو يتغيّر.
+ * تحميل الشهادة كملف على الجهاز.
+ * لو فيه صورة شهادة محفوظة للطالب بنزّلها هي (تصميم الشهادة المعتمد).
+ * لو مفيش، بنولّد PDF من بيانات التقدّم المحفوظة عندنا.
+ * في الحالتين: الملف من دومين المنصة، مفيش أي تسجيل دخول على QUREO.
  */
+app.get('/certificate/download', studentOnly, async (req, res, next) => {
+  try {
+    const code = String(req.user.code || 'student').replace(/[^A-Za-z0-9_-]/g, '');
+    const file = await certificates.fileForStudent(req.user.id);
+    if (file) {
+      const ext = file.mime_type === 'application/pdf' ? 'pdf' : (file.mime_type === 'image/jpeg' ? 'jpg' : 'png');
+      const ascii = 'masarak-certificate-' + code + '.' + ext;
+      const arabic = 'شهادة-مسارك-' + code + '.' + ext;
+      res.setHeader('Content-Type', file.mime_type || 'image/png');
+      res.setHeader('Content-Disposition', 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + encodeURIComponent(arabic));
+      res.setHeader('Content-Length', String(file.image_data.length));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(file.image_data);
+    }
+    const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
+    if (!qureo || !qureo.certificate_on) return res.status(404).send('لسه مفيش شهادة صادرة لحسابك.');
+    const pdf = await certificate.buildCertificate({
+      name: req.user.name,
+      code: req.user.code,
+      done: qureo.chapters_done,
+      total: qureo.chapters_total,
+      dateText: U.fmtDate(qureo.certificate_on),
+      site: (req.get('host') || 'masarek.onrender.com').replace(/^www\./, ''),
+    });
+    const asciiName = 'masarak-certificate-' + code + '.pdf';
+    const arabicName = 'شهادة-مسارك-' + code + '.pdf';
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="' + asciiName + '"; filename*=UTF-8\'\'' + encodeURIComponent(arabicName));
+    res.setHeader('Content-Length', String(pdf.length));
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(pdf);
+  } catch (err) { next(err); }
+});
+
+/** نسخة PDF دايماً (بتتولّد من بيانات التقدّم) — مسار احتياطي. */
 app.get('/certificate.pdf', studentOnly, async (req, res, next) => {
   try {
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
@@ -232,10 +282,7 @@ app.get('/certificate.pdf', studentOnly, async (req, res, next) => {
     const asciiName = 'masarak-certificate-' + String(req.user.code || 'student').replace(/[^A-Za-z0-9_-]/g, '') + '.pdf';
     const arabicName = 'شهادة-مسارك-' + String(req.user.code || '') + '.pdf';
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      'attachment; filename="' + asciiName + '"; filename*=UTF-8\'\'' + encodeURIComponent(arabicName)
-    );
+    res.setHeader('Content-Disposition', 'attachment; filename="' + asciiName + '"; filename*=UTF-8\'\'' + encodeURIComponent(arabicName));
     res.setHeader('Content-Length', String(pdf.length));
     res.setHeader('Cache-Control', 'no-store');
     res.end(pdf);
@@ -422,7 +469,28 @@ app.get('/admin/students/:id', teacherOnly, async (req, res, next) => {
     const exams = await db.all('SELECT * FROM exams WHERE class_id = $1 ORDER BY (exam_date IS NULL), exam_date', [student.class_id]);
     const cards = student.class_id ? await subjects.progressCards(student.id, student.class_id) : [];
     const extraSubjects = cards.filter((c) => c.key !== 'qureo');
-    res.render('admin/student', { title: student.name, student, qureo, grades, exams, extraSubjects });
+    const cert = await certificates.metaForStudent(student.id);
+    res.render('admin/student', { title: student.name, student, qureo, grades, exams, extraSubjects, cert });
+  } catch (err) { next(err); }
+});
+
+app.get('/admin/students/:id/certificate', teacherOnly, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const student = await db.one("SELECT id, code FROM users WHERE id = $1 AND role = 'student'", [id]);
+    if (!student) return res.status(404).send('الطالب مش موجود.');
+    const file = await certificates.fileForStudent(id);
+    if (!file) return res.status(404).send('مفيش صورة شهادة محفوظة للطالب ده.');
+    const ext = file.mime_type === 'application/pdf' ? 'pdf' : (file.mime_type === 'image/jpeg' ? 'jpg' : 'png');
+    const inline = String(req.query.download || '') !== '1';
+    res.setHeader('Content-Type', file.mime_type || 'image/png');
+    res.setHeader(
+      'Content-Disposition',
+      (inline ? 'inline' : 'attachment') + '; filename="masarak-certificate-' + student.code + '.' + ext + '"'
+    );
+    res.setHeader('Content-Length', String(file.image_data.length));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.end(file.image_data);
   } catch (err) { next(err); }
 });
 

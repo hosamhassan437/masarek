@@ -49,7 +49,7 @@
       <h3 class="msk2-h3">شهادتك جاهزة</h3>
       <p class="msk2-note">شهادة إتمام مسار QUREO صادرة <%= U.fmtDate(qureo.certificate_on) %> — تقدر تنزّلها على جهازك.</p>
     </div>
-    <a class="msk2-btn msk2-btn--primary" href="/certificate.pdf" download="masarak-certificate-<%= user.code %>.pdf">
+    <a class="msk2-btn msk2-btn--primary" href="/certificate/download" download="masarak-certificate-<%= user.code %>.pdf">
       <%- include('../partials/icon', { name: 'download', size: 16 }) %>
       تحميل الشهادة
     </a>

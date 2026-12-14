@@ -155,3 +155,17 @@ CREATE TABLE IF NOT EXISTS qureo_sync_runs (
   stopped      TEXT NOT NULL DEFAULT '',        -- سبب التوقف لو حصل
   report       JSONB NOT NULL DEFAULT '[]'::jsonb
 );
+
+-- شهادة الطالب كصورة محفوظة عندنا (ملف واحد لكل طالب)، بتتقدّم من غير أي اعتماد على QUREO.
+CREATE TABLE IF NOT EXISTS certificates (
+  student_id  INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  filename    TEXT NOT NULL DEFAULT '',
+  mime_type   TEXT NOT NULL DEFAULT 'image/png',
+  byte_size   INTEGER NOT NULL DEFAULT 0,
+  sha256      TEXT NOT NULL DEFAULT '',
+  source      TEXT NOT NULL DEFAULT 'import',
+  uploaded_by TEXT NOT NULL DEFAULT '',
+  image_data  BYTEA NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

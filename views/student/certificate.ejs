@@ -1,10 +1,27 @@
 <%- include('../partials/head') %>
 <div class="page-head">
   <h1>شهادتي</h1>
-  <p>شهادة إتمام مسار البرمجة والذكاء الاصطناعي — حمّلها على جهازك بضغطة واحدة.</p>
+  <p>شهادة إتمام مسار البرمجة والذكاء الاصطناعي — نزّلها على جهازك بضغطة واحدة.</p>
 </div>
 
-<% if (qureo && qureo.certificate_on) { %>
+<% if (cert) { %>
+  <section class="msk2-section msk2-section--first">
+    <div class="msk2-cert-shot" data-reveal>
+      <img src="/certificate/image" alt="شهادة <%= user.name %>">
+    </div>
+    <a class="msk2-btn msk2-btn--primary msk2-btn--download" href="/certificate/download" download="masarak-certificate-<%= user.code %>.png">
+      <%- include('../partials/icon', { name: 'download', size: 18 }) %>
+      حمّل الشهادة
+    </a>
+    <p class="hint" style="margin-top:10px;text-align:center">
+      الضغط على الزرار بينزّل صورة الشهادة على جهازك على طول — على الموبايل هتلاقيها في «التنزيلات» أو في «الصور».
+    </p>
+    <p class="hint" style="margin-top:4px;text-align:center">
+      كود الطالب: <strong dir="ltr"><%= user.code %></strong>
+      <% if (cert.updated_at) { %> · آخر تحديث <%= U.fmtDate(cert.updated_at) %><% } %>
+    </p>
+  </section>
+<% } else if (qureo && qureo.certificate_on) { %>
   <section class="msk2-section msk2-section--first">
     <div class="msk2-cert" data-reveal>
       <img class="msk2-cert-logo" src="/img/logo-hero-transparent.png" alt="مسارك" width="1000" height="600" decoding="async">
@@ -25,7 +42,7 @@
       </div>
     </div>
 
-    <a class="msk2-btn msk2-btn--primary msk2-btn--download" href="/certificate.pdf" download="masarak-certificate-<%= user.code %>.pdf">
+    <a class="msk2-btn msk2-btn--primary msk2-btn--download" href="/certificate/download" download="masarak-certificate-<%= user.code %>.pdf">
       <%- include('../partials/icon', { name: 'download', size: 18 }) %>
       حمّل الشهادة (PDF)
     </a>
@@ -33,7 +50,7 @@
       الضغط على الزرار بينزّل الملف على جهازك على طول — على الموبايل هتلاقيه في «التنزيلات» أو في «الملفات».
     </p>
     <p class="hint" style="margin-top:4px;text-align:center">
-      كود الطالب: <strong dir="ltr"><%= user.code %></strong> · لو الملف مش عايز ينزل، جرّب متصفح Chrome أو Safari.
+      كود الطالب: <strong dir="ltr"><%= user.code %></strong>
     </p>
   </section>
 <% } else { %>

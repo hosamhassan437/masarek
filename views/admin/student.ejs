@@ -28,6 +28,22 @@
   </form>
 </div>
 
+<div class="card">
+  <div class="card-title">صورة الشهادة</div>
+  <% if (cert) { %>
+    <p class="hint">
+      فيه صورة شهادة محفوظة للطالب (<span dir="ltr"><%= cert.filename %></span> ·
+      <%= Math.round((cert.byte_size || 0) / 1024) %> ك.ب<% if (cert.updated_at) { %> · آخر تحديث <%= U.fmtDate(cert.updated_at) %><% } %>).
+    </p>
+    <div class="msk2-cert-shot" style="max-width:520px;margin:12px 0">
+      <img src="/admin/students/<%= student.id %>/certificate" alt="شهادة <%= student.name %>">
+    </div>
+    <a class="btn" href="/admin/students/<%= student.id %>/certificate?download=1">تحميل الصورة</a>
+  <% } else { %>
+    <p class="hint">مفيش صورة شهادة محفوظة للطالب ده لحد دلوقتي. الطالب حالياً بيشوف شهادة PDF بتتولّد من بيانات تقدّمه.</p>
+  <% } %>
+</div>
+
 <% (extraSubjects || []).forEach((sj) => { %>
 <div class="card">
   <div class="card-title">تقدّم <%= sj.name %></div>
