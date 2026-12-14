@@ -34,25 +34,25 @@ body { background: #fff; }
 
 /* ---------- الشريط العلوي ---------- */
 
-.msk2-appbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--k-line); }
+.msk2-appbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--k-line); }
 .msk2-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .msk2-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: #fff; background: transparent; box-shadow: none; overflow: hidden; }
 .msk2-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.msk2-logo--full { width: auto; height: 40px; border-radius: 0; background: none; overflow: visible; }
-.msk2-logo--full img { width: auto; height: 40px; max-width: 42vw; object-fit: contain; }
+.msk2-logo--full { width: auto; height: 54px; border-radius: 0; background: none; overflow: visible; }
+.msk2-logo--full img { width: auto; height: 54px; max-width: 46vw; object-fit: contain; }
 .msk2-logo--mark { display: none; }
 @media (max-width: 480px) {
   .msk2-logo--full { display: none !important; }
-  .msk2-logo--mark { display: inline-flex; width: 32px; height: 32px; margin-inline-start: 12px; flex: none; }
-  .msk2-logo--mark img { width: 32px; height: 32px; }
+  .msk2-logo--mark { display: inline-flex; width: 40px; height: 40px; margin-inline-start: 10px; flex: none; }
+  .msk2-logo--mark img { width: 40px; height: 40px; }
   .msk2-appbar { gap: 8px; }
   .msk2-brand { gap: 8px; }
   .msk2-brand-text { min-width: 0; overflow: hidden; }
   .msk2-brand-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .msk2-brand-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
-.msk2-brand-text strong { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-.msk2-brand-text small { color: var(--ds-ink-2); font-size: 11.5px; }
+.msk2-brand-text strong { font-size: 17.5px; font-weight: 700; letter-spacing: -0.01em; }
+.msk2-brand-text small { color: var(--ds-ink-2); font-size: 12.5px; }
 .msk2-exit { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 11px; border: 1px solid var(--k-line); border-radius: 11px; background: #fff; color: var(--ds-ink-2); font: inherit; font-size: 12px; cursor: pointer; transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.16s ease; }
 .msk2-exit:hover { background: var(--k-tint); color: var(--k-blue); border-color: rgb(47 93 138 / 0.24); }
 .msk2-exit:active { transform: scale(0.97); }
@@ -61,12 +61,13 @@ body { background: #fff; }
 
 .msk2-tabs { display: flex; gap: 4px; margin: 12px 0 2px; padding: 5px; border: 1px solid var(--k-line); border-radius: 16px; background: #fbfdff; box-shadow: var(--k-shadow); overflow-x: auto; scrollbar-width: none; }
 .msk2-tabs::-webkit-scrollbar { display: none; }
-.msk2-tabs a { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 54px; padding: 6px 2px; border-radius: 12px; color: var(--ds-ink-2); text-decoration: none; font-size: clamp(10px, 2.9vw, 12px); font-weight: 600; transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease; }
+.msk2-tabs a { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 60px; padding: 7px 2px; border-radius: 12px; color: var(--ds-ink-2); text-decoration: none; font-size: clamp(11.5px, 3.1vw, 13.5px); font-weight: 600; transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease; }
 .msk2-tabs a:hover { background: var(--k-tint); color: var(--k-blue); }
 .msk2-tabs a:active { transform: scale(0.97); }
 .msk2-tabs a[aria-current="page"] { color: #fff; background: linear-gradient(140deg, #3f74a8, #14375a); box-shadow: 0 10px 20px -14px rgb(11 31 51 / 0.95); }
 .msk2-tabs a[aria-current="page"]:hover { color: #fff; background: linear-gradient(140deg, #3f74a8, #14375a); }
 .msk2-tab-icon { display: inline-flex; }
+.msk2-tab-icon svg { width: 20px; height: 20px; }
 .msk2-tab-label { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- الهيرو ---------- */
@@ -351,7 +352,7 @@ body { background: #fff; }
     .msk2-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .msk2-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .msk2-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 4px; }
-    .msk2-tabs a { flex: 1 1 auto; min-width: 0; flex-direction: row; gap: 7px; font-size: 12.5px; padding: 6px 10px; }
+    .msk2-tabs a { flex: 1 1 auto; min-width: 0; flex-direction: row; gap: 8px; font-size: 14px; padding: 8px 12px; }
     .msk2-login { padding: 20px; }
     .msk2-hero-body { padding: 28px 24px 6px; }
     .msk2-hero--login .msk2-hero-body { padding-bottom: 70px; }
