@@ -1,4 +1,4 @@
-/* «فكر» — ويدجت المساعد الدراسي على صفحات الطالب */
+/* «فكر» — مساعد الدراسة: لانشر + ويدجت محادثة (RTL، خفيف، من غير مكتبات) */
 (() => {
   const box = document.getElementById('fikr');
   const fab = document.getElementById('fikr-fab');
@@ -10,8 +10,14 @@
   const send = document.getElementById('fikr-send');
   const note = document.getElementById('fikr-note');
   const closeBtn = document.getElementById('fikr-close');
+  const statusEl = document.getElementById('fikr-status');
+  const chips = document.getElementById('fikr-chips');
+  const teaser = document.getElementById('fikr-teaser');
+  const teaserBtn = document.getElementById('fikr-teaser-btn');
+
   const csrf = box.getAttribute('data-csrf') || '';
   const ready = box.getAttribute('data-ready') === '1';
+  const firstName = box.getAttribute('data-first') || 'يا بطل';
 
   const HINT = '١٥ رسالة في اليوم — اسأل في المنهج وأنا معاك.';
   const SAY = {
@@ -29,6 +35,14 @@
   let busy = false;
 
   const scroll = () => { body.scrollTop = body.scrollHeight; };
+
+  const clock = () => {
+    try {
+      return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (err) {
+      return '';
+    }
+  };
 
   // الكود بيتعرض LTR في بلوك منفصل، والنص العربي يفضل RTL
   const fill = (el, text) => {
@@ -55,49 +69,88 @@
     });
   };
 
-  const bubble = (role, text) => {
+  const bubble = (role, text, opts) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'fikr-line ' + (role === 'user' ? 'fikr-line--me' : 'fikr-line--bot');
     const el = document.createElement('div');
     el.className = 'fikr-msg ' + (role === 'user' ? 'fikr-msg--me' : 'fikr-msg--bot');
-    fill(el, text);
-    body.appendChild(el);
+    if (opts && opts.typing) {
+      el.classList.add('fikr-msg--typing');
+      el.innerHTML = '<span></span><span></span><span></span>';
+    } else {
+      fill(el, text);
+    }
+    const time = document.createElement('time');
+    time.className = 'fikr-time';
+    time.textContent = clock();
+    wrap.appendChild(el);
+    wrap.appendChild(time);
+    body.appendChild(wrap);
     scroll();
-    return el;
+    return wrap;
+  };
+
+  const setStatus = (text) => {
+    if (!statusEl) return;
+    statusEl.textContent = text;
   };
 
   const setNote = (text) => { note.textContent = text || HINT; };
 
+  const showChips = (on) => {
+    if (!chips) return;
+    chips.hidden = !on;
+    if (on) scroll();
+  };
+
+  const loadHistory = async () => {
+    try {
+      const res = await fetch('/assistant/history', { headers: { Accept: 'application/json' } });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data.messages) ? data.messages : [];
+    } catch (err) {
+      return [];
+    }
+  };
+
+  const greet = () => {
+    bubble('assistant', 'أهلًا يا ' + firstName + '! أنا «فكر» — مساعدك في المنصة. تحب نبدأ بإيه؟');
+    showChips(true);
+  };
+
   const open = async () => {
     box.hidden = false;
     fab.classList.add('is-hidden');
+    if (teaser) teaser.hidden = true;
     opened = true;
+    box.classList.add('is-open');
+
     if (!loaded) {
       loaded = true;
-      if (!body.childElementCount) {
-        bubble('assistant', 'أهلًا! أنا «فكر». اسألني في أي حاجة واقفة معاك في المنهج، وأنا أشرحهالك خطوة خطوة.');
-      }
       if (!ready) {
+        setStatus('مش متاح دلوقتي');
+        bubble('assistant', 'أهلًا يا ' + firstName + '! أنا «فكر».');
         bubble('assistant', SAY.not_configured);
         input.disabled = true;
         send.disabled = true;
       } else {
-        try {
-          const res = await fetch('/assistant/history', { headers: { Accept: 'application/json' } });
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.messages) && data.messages.length) {
-              body.innerHTML = '';
-              bubble('assistant', 'أهلًا تاني! كمل من حيث ما وقفنا.');
-              data.messages.forEach((m) => bubble(m.role, m.content));
-            }
-          }
-        } catch (err) { /* المحادثة القديمة مش أساسية */ }
+        const past = await loadHistory();
+        if (past.length) {
+          bubble('assistant', 'أهلًا تاني يا ' + firstName + '! كمل من حيث ما وقفنا:');
+          past.forEach((m) => bubble(m.role, m.content));
+          showChips(true);
+        } else {
+          greet();
+        }
       }
     }
-    setTimeout(() => { if (!input.disabled) input.focus(); }, 120);
+    setTimeout(() => { if (!input.disabled) input.focus(); }, 140);
   };
 
   const close = () => {
     box.hidden = true;
+    box.classList.remove('is-open');
     fab.classList.remove('is-hidden');
     opened = false;
   };
@@ -111,29 +164,30 @@
     input.style.height = Math.min(96, input.scrollHeight) + 'px';
   });
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  const ask = async (question) => {
     if (busy) return;
-    const question = input.value.trim();
-    if (!question) { setNote(SAY.empty); return; }
-
+    if (!ready) {
+      bubble('assistant', SAY.not_configured);
+      return;
+    }
     busy = true;
     send.disabled = true;
+    showChips(false);
     bubble('user', question);
     input.value = '';
     input.style.height = 'auto';
+    setStatus('بيكتب…');
     setNote('فكر بيفكر…');
-    const thinking = bubble('assistant', '…');
-    thinking.classList.add('fikr-msg--thinking');
+    const typing = bubble('assistant', '', { typing: true });
 
     try {
       const res = await fetch('/assistant/ask', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'x-csrf-token': csrf },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ question, _csrf: csrf }),
       });
       const data = await res.json().catch(() => ({}));
-      thinking.remove();
+      typing.remove();
       if (data.answer) {
         bubble('assistant', data.answer);
         setNote(typeof data.remaining === 'number'
@@ -144,13 +198,42 @@
         setNote(HINT);
       }
     } catch (err) {
-      thinking.remove();
+      typing.remove();
       bubble('assistant', SAY.network);
       setNote(HINT);
     } finally {
+      setStatus(ready ? 'متصل' : 'مش متاح دلوقتي');
       busy = false;
       send.disabled = false;
       if (!input.disabled) input.focus();
     }
+  };
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const question = input.value.trim();
+    if (!question) { setNote(SAY.empty); return; }
+    ask(question);
   });
+
+  if (chips) {
+    chips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.fikr-chip');
+      if (!chip) return;
+      ask(chip.textContent.trim());
+    });
+  }
+
+  if (teaserBtn) teaserBtn.addEventListener('click', () => { if (opened) close(); else open(); });
+
+  // تنبيه خفيف أول زيارة في الجلسة بس — من غير ما يزعجه
+  try {
+    if (!sessionStorage.getItem('fikr_seen') && ready && teaser) {
+      setTimeout(() => {
+        if (!opened) teaser.hidden = false;
+        setTimeout(() => { teaser.hidden = true; }, 9000);
+      }, 3500);
+      sessionStorage.setItem('fikr_seen', '1');
+    }
+  } catch (err) { /* التخزين مقفول: مفيش تنبيه، عادي */ }
 })();

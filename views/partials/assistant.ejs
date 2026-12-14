@@ -1,11 +1,23 @@
 <% if (typeof user !== 'undefined' && user && user.role === 'student') { %>
-<div class="fikr" id="fikr" hidden data-ready="<%= assistantReady ? '1' : '0' %>" data-csrf="<%= csrf %>" role="dialog" aria-modal="false" aria-label="فكر — مساعد الدراسة">
+<% const fikrFirst = String(user.name || '').trim().split(/\s+/)[0] || 'يا بطل'; %>
+<div class="fikr" id="fikr" hidden data-ready="<%= assistantReady ? '1' : '0' %>" data-csrf="<%= csrf %>" data-first="<%= fikrFirst %>" role="dialog" aria-label="فكر — مساعد الدراسة">
   <div class="fikr-head">
-    <span class="fikr-badge">فكر</span>
-    <span class="fikr-sub">مساعدك في الدراسة</span>
+    <span class="fikr-avatar" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z"/><path d="M18.6 16.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>
+    </span>
+    <span class="fikr-id">
+      <strong>فكر</strong>
+      <small id="fikr-status"><%= assistantReady ? 'متصل' : 'مش متاح دلوقتي' %></small>
+    </span>
     <button type="button" class="fikr-close" id="fikr-close" aria-label="إغلاق">&times;</button>
   </div>
   <div class="fikr-body" id="fikr-body" aria-live="polite"></div>
+  <div class="fikr-chips" id="fikr-chips" hidden>
+    <button type="button" class="fikr-chip">اشرحلي درس صعب</button>
+    <button type="button" class="fikr-chip">امتحنّي في اللي درسته</button>
+    <button type="button" class="fikr-chip">إيه اللي واقف معايا؟</button>
+    <button type="button" class="fikr-chip">راجعلي قبل الامتحان</button>
+  </div>
   <form class="fikr-form" id="fikr-form" autocomplete="off">
     <textarea id="fikr-input" rows="1" maxlength="800" placeholder="اكتب سؤالك هنا…" aria-label="سؤالك"></textarea>
     <button type="submit" id="fikr-send" aria-label="إرسال">إرسال</button>
@@ -13,8 +25,13 @@
   <p class="fikr-note" id="fikr-note">١٥ رسالة في اليوم — اسأل في المنهج وأنا معاك.</p>
 </div>
 <button type="button" class="fikr-fab" id="fikr-fab" aria-label="افتح فكر — مساعد الدراسة">
-  <span class="fikr-fab-dot" aria-hidden="true"></span>
-  <span>فكر</span>
+  <span class="fikr-fab-mark" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9z"/><path d="M18.6 16.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>
+  </span>
+  <span class="fikr-fab-text"><strong>فكر</strong><small>مساعد الدراسة</small></span>
 </button>
-<script src="/assistant.js?v=20261215a" defer></script>
+<div class="fikr-teaser" id="fikr-teaser" hidden>
+  <button type="button" id="fikr-teaser-btn">محتاج مساعدة في الدرس؟ اسألني 👋</button>
+</div>
+<script src="/assistant.js?v=20261215b" defer></script>
 <% } %>
