@@ -148,7 +148,7 @@ function csrfFrom(html) {
   check('password changed', r.status === 302, r.status);
   r = await req(stu, 'GET', '/');
   check('student home', r.status === 200 && r.text.includes('أهلًا'), r.status);
-  for (const path of ['/curriculum', '/dates', '/exams', '/progress']) {
+  for (const path of ['/curriculum', '/dates', '/exams', '/progress', '/qureo']) {
     r = await req(stu, 'GET', path);
     check(`student ${path}`, r.status === 200, r.status);
   }
@@ -156,6 +156,8 @@ function csrfFrom(html) {
   check('student sees own grade', r.text.includes('17.5'), 'grade missing');
   r = await req(stu, 'GET', '/progress');
   check('student progress shows grade', r.text.includes('17.5'), 'grade missing');
+  r = await req(stu, 'GET', '/qureo');
+  check('qureo tab links to portal (no iframe)', r.text.includes('me-portal.qureo.education/login') && r.text.includes('افتح منصة QUREO') && !r.text.includes('<iframe'), 'bad qureo tab');
   r = await req(stu, 'GET', '/admin');
   check('student blocked from admin', r.status === 403, r.status);
   r = await req(stu, 'GET', '/admin/students');

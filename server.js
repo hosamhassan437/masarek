@@ -185,6 +185,13 @@ app.get('/exams', studentOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+app.get('/qureo', studentOnly, async (req, res, next) => {
+  try {
+    const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
+    res.render('student/qureo', { title: 'QUREO', qureo });
+  } catch (err) { next(err); }
+});
+
 app.get('/progress', studentOnly, async (req, res, next) => {
   try {
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);

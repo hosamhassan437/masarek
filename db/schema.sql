@@ -96,3 +96,9 @@ CREATE TABLE IF NOT EXISTS timetable (
   class_label TEXT NOT NULL DEFAULT '',
   sort        INTEGER NOT NULL DEFAULT 0
 );
+
+-- اختياري: حساب الطالب على منصة QUREO (بيتضاف لو الجدول موجود بالفعل).
+-- تحذير: qureo_password بيتخزن كنص. ما تحطش فيه أي كلمة سر قبل ما نتفق على تشفيرها
+-- (أو نستخدمها لحظة الدخول بس وتمسح بعدها).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS qureo_username TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS qureo_password TEXT;
