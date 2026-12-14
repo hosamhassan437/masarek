@@ -124,7 +124,6 @@ function requireRole(role) {
   return (req, res, next) => {
     if (!req.user) return res.redirect('/login');
     if (req.user.role !== role) return res.status(403).send('الصفحة دي مش متاحة لحسابك.');
-    if (req.user.must_change_password && req.path !== '/password') return res.redirect('/password');
     return next();
   };
 }

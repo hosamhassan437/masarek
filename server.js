@@ -87,9 +87,6 @@ app.post('/login', async (req, res, next) => {
     }
     auth.clearFailures(key);
     const token = await auth.createSession(user.id);
-    if (user.initial_password) {
-      await db.query('UPDATE users SET initial_password = NULL WHERE id = $1', [user.id]);
-    }
     res.setHeader('Set-Cookie', `${auth.COOKIE}=${token}; ${auth.cookieOptions()}`);
     res.redirect(user.role === 'teacher' ? '/admin' : '/');
   } catch (err) { next(err); }
@@ -105,12 +102,14 @@ app.post('/logout', auth.checkCsrf, async (req, res, next) => {
 
 app.get('/password', (req, res) => {
   if (!req.user) return res.redirect('/login');
+  if (req.user.role !== 'teacher') return res.redirect('/');
   res.render('password', { title: 'تغيير كلمة السر' });
 });
 
 app.post('/password', auth.checkCsrf, async (req, res, next) => {
   try {
     if (!req.user) return res.redirect('/login');
+    if (req.user.role !== 'teacher') return res.redirect('/');
     const current = String(req.body.current || '');
     const next1 = String(req.body.password || '');
     const next2 = String(req.body.password2 || '');
@@ -130,7 +129,6 @@ app.post('/password', auth.checkCsrf, async (req, res, next) => {
 app.get('/', async (req, res, next) => {
   if (!req.user) return res.redirect('/login');
   if (req.user.role === 'teacher') return res.redirect('/admin');
-  if (req.user.must_change_password) return res.redirect('/password');
   try {
     const classId = req.user.class_id;
     const qureo = await db.one('SELECT * FROM qureo_progress WHERE student_id = $1', [req.user.id]);
@@ -319,10 +317,44 @@ app.post('/admin/students/:id/password', teacherOnly, auth.checkCsrf, async (req
     const id = Number(req.params.id);
     const password = auth.randomPassword(8);
     await db.query(
-      'UPDATE users SET password_hash = $2, initial_password = $3, must_change_password = TRUE WHERE id = $1',
+      'UPDATE users SET password_hash = $2, initial_password = $3, must_change_password = FALSE WHERE id = $1',
       [id, auth.hashPassword(password), password]
     );
     res.redirect(`/admin/students/${id}?ok=` + encodeURIComponent(`كلمة السر الجديدة: ${password} — اعرضها للطالب مرة واحدة.`));
+  } catch (err) { next(err); }
+});
+
+// المعلم بيحدد كلمة سر معينة لطالب واحد
+app.post('/admin/students/:id/password-set', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const password = String(req.body.password || '').trim();
+    if (password.length < 6) {
+      return res.redirect(`/admin/students/${id}?err=` + encodeURIComponent('كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.'));
+    }
+    await db.query(
+      'UPDATE users SET password_hash = $2, initial_password = $3, must_change_password = FALSE WHERE id = $1',
+      [id, auth.hashPassword(password), password]
+    );
+    res.redirect(`/admin/students/${id}?ok=` + encodeURIComponent('اتغيّرت كلمة سر الطالب.'));
+  } catch (err) { next(err); }
+});
+
+// المعلم بيحدد كلمة سر واحدة لكل الطلاب
+app.post('/admin/students/password-all', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const password = String(req.body.password || '').trim();
+    if (password.length < 6) {
+      return res.redirect('/admin/accounts?err=' + encodeURIComponent('كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.'));
+    }
+    const rows = await db.query("SELECT id FROM users WHERE role = 'student'");
+    for (const row of rows.rows || rows) {
+      await db.query(
+        'UPDATE users SET password_hash = $2, initial_password = $3, must_change_password = FALSE WHERE id = $1',
+        [row.id, auth.hashPassword(password), password]
+      );
+    }
+    res.redirect('/admin/accounts?ok=' + encodeURIComponent(`اتغيّرت كلمة السر لكل الطلاب (${(rows.rows || rows).length}).`));
   } catch (err) { next(err); }
 });
 

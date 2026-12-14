@@ -50,7 +50,16 @@
 
 <div class="card">
   <div class="card-title">الحساب</div>
-  <form method="post" action="/admin/students/<%= student.id %>/password" data-confirm="توليد كلمة سر جديدة للطالب؟">
+  <form method="post" action="/admin/students/<%= student.id %>/password-set" data-confirm="تحديد كلمة سر جديدة للطالب؟">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field">
+      <label for="pw-set">كلمة سر محددة للطالب</label>
+      <input id="pw-set" name="password" type="text" minlength="6" required autocomplete="off">
+      <span class="hint">6 حروف أو أرقام على الأقل.</span>
+    </div>
+    <button class="btn primary" type="submit">حفظ كلمة السر</button>
+  </form>
+  <form method="post" action="/admin/students/<%= student.id %>/password" data-confirm="توليد كلمة سر جديدة للطالب؟" style="margin-top:12px">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <button class="btn" type="submit">توليد كلمة سر جديدة</button>
   </form>
@@ -58,7 +67,7 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <button class="btn ghost" type="submit"><%= student.active ? 'إيقاف الحساب' : 'تشغيل الحساب' %></button>
   </form>
-  <p class="hint" style="margin-top:10px">كلمة السر الأولية بتظهر في «كشف الحسابات»، وبتتمسح أول ما الطالب يدخل ويغيّرها.</p>
+  <p class="hint" style="margin-top:10px">كلمة السر بتظهر في «كشف الحسابات»، والطالب بيدخل بيها ومش مطلوب منه يغيّرها.</p>
 </div>
 
 <div class="form-actions" style="margin-bottom:20px"><a class="btn ghost" href="/admin/students">رجوع للقائمة</a></div>

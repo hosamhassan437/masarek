@@ -1,12 +1,27 @@
 <%- include('../partials/head') %>
 <div class="page-head">
   <h1>كشف الحسابات</h1>
-  <p>كود كل طالب وكلمة السر الأولية. اطبع الكشف ووزّعه، وكلمة السر بتتمسح أول ما الطالب يدخل ويغيّرها.</p>
+  <p>كود كل طالب وكلمة السر الحالية. اطبع الكشف ووزّعه على الطلاب.</p>
 </div>
 
 <div class="form-actions no-print" style="margin-bottom:14px">
   <button class="btn primary" type="button" onclick="window.print()">طباعة</button>
   <a class="btn" href="/admin/accounts.csv">تنزيل CSV</a>
+</div>
+
+<div class="card no-print">
+  <div class="card-title">تغيير كلمة السر لكل الطلاب</div>
+  <form class="form" method="post" action="/admin/students/password-all" data-confirm="تغيير كلمة السر لكل الطلاب؟">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field">
+      <label for="pw-all">كلمة السر الجديدة (لكل الطلاب)</label>
+      <input id="pw-all" name="password" type="text" minlength="6" required autocomplete="off">
+      <span class="hint">6 حروف أو أرقام على الأقل. بتتطبق على الـ95 طالب مرة واحدة.</span>
+    </div>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">تطبيق على كل الطلاب</button>
+    </div>
+  </form>
 </div>
 
 <div class="card">
@@ -23,12 +38,12 @@
           <% if (r.initial_password) { %>
             <span class="pw"><%= r.initial_password %></span>
           <% } else { %>
-            <span class="tiny">اتغيّرت</span>
+            <span class="tiny">—</span>
           <% } %>
         </div>
       </div>
     <% }) %>
   </div>
 </div>
-<p class="hint no-print">لو مكتوب «اتغيّرت»، معناها الطالب دخل وغيّر كلمة السر. لو نساها، افتح صفحته وولّد كلمة سر جديدة.</p>
+<p class="hint no-print">لو خانة كلمة السر فاضية، يبقى الطالب مالوش كلمة سر مسجّلة — افتح صفحته وحدّد له واحدة.</p>
 <%- include('../partials/foot') %>

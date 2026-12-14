@@ -23,7 +23,7 @@
   </div>
   <div class="appbar-actions">
     <% if (user) { %>
-      <a class="icon-btn" href="/password">كلمة السر</a>
+      <% if (user.role === 'teacher') { %><a class="icon-btn" href="/password">كلمة السر</a><% } %>
       <form method="post" action="/logout">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="icon-btn" type="submit">خروج</button>

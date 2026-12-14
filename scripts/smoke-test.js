@@ -141,13 +141,9 @@ function csrfFrom(html) {
   r = await req(stu, 'POST', '/login', { code: studentCode, password: studentPw });
   check('student login', r.status === 302 && r.location === '/', `${r.status} ${r.location}`);
   r = await req(stu, 'GET', '/');
-  check('student forced to change password', r.status === 302 && r.location === '/password', `${r.status} ${r.location}`);
+  check('student home right after login (no forced change)', r.status === 200 && r.text.includes('أهلًا'), r.status);
   r = await req(stu, 'GET', '/password');
-  const scsrf = csrfFrom(r.text);
-  r = await req(stu, 'POST', '/password', { _csrf: scsrf, current: studentPw, password: 'abc12345', password2: 'abc12345' });
-  check('password changed', r.status === 302, r.status);
-  r = await req(stu, 'GET', '/');
-  check('student home', r.status === 200 && r.text.includes('أهلًا'), r.status);
+  check('student cannot open change-password page', r.status === 302 && r.location === '/', `${r.status} ${r.location}`);
   for (const path of ['/curriculum', '/dates', '/exams', '/progress', '/qureo']) {
     r = await req(stu, 'GET', path);
     check(`student ${path}`, r.status === 200, r.status);
@@ -168,9 +164,6 @@ function csrfFrom(html) {
     const stu2 = jar();
     r = await req(stu2, 'POST', '/login', { code: second[0], password: second[2] });
     check('second student login', r.status === 302, r.status);
-    r = await req(stu2, 'GET', '/password');
-    const c2 = csrfFrom(r.text);
-    await req(stu2, 'POST', '/password', { _csrf: c2, current: second[2], password: 'xyz98765', password2: 'xyz98765' });
     r = await req(stu2, 'GET', '/exams');
     check('other student cannot see first student grade', !r.text.includes('17.5'), 'leak');
   }
