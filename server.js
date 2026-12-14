@@ -16,6 +16,7 @@ const certIssue = require('./src/cert-issue');
 const assistant = require('./src/assistant');
 const books = require('./src/books');
 const accountsPdf = require('./src/accounts-pdf');
+const backup = require('./src/backup');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -26,6 +27,8 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
 app.use(auth.attachUser);
+// نسخة احتياطية دورية: أول زيارة بعد 20 ساعة من آخر نسخة ناجحة بتشغّل واحدة في الخلفية
+app.use((req, res, next) => { backup.maybeAutoRun(); next(); });
 // رسم ولون كل مادة (نفس هوية التصميم)
 function subjectVisual(subject) {
   const s = String(subject || '');
@@ -496,9 +499,28 @@ app.get('/admin', teacherOnly, async (req, res, next) => {
     );
     // توكن المزامنة: بيظهر للمعلم بس، وجوه صفحة مش بتتخزن في الكاش.
     const syncToken = String(process.env.SYNC_TOKEN || '').trim();
+    const lastBackup = await backup.lastRun();
+    const lastBackupWhen = lastBackup
+      ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' })
+          .format(new Date(lastBackup.finished_at || lastBackup.started_at))
+      : '';
     res.setHeader('Cache-Control', 'private, no-store');
-    res.render('admin/home', { title: 'لوحة المعلم', stats, upcoming, pending, classes, syncToken });
+    res.render('admin/home', {
+      title: 'لوحة المعلم', stats, upcoming, pending, classes, syncToken,
+      lastBackup, lastBackupWhen, backupReady: backup.enabled(), backupKeep: backup.KEEP, backupHours: backup.EVERY_HOURS,
+    });
   } catch (err) { next(err); }
+});
+
+app.post('/admin/backup', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const r = await backup.runBackup('manual');
+    res.redirect('/admin?ok=' + encodeURIComponent(
+      `اتعملت نسخة احتياطية: ${r.fileName} · ${(r.bytes / 1048576).toFixed(1)} ميجا · ${r.rows} صف`
+    ));
+  } catch (err) {
+    res.redirect('/admin?err=' + encodeURIComponent('فشلت النسخة الاحتياطية: ' + err.message));
+  }
 });
 
 app.get('/admin/students', teacherOnly, async (req, res, next) => {

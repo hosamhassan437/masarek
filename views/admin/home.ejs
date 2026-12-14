@@ -112,6 +112,31 @@
     <a class="msk2-btn msk2-btn--soft" href="/admin/students">قائمة الطلاب</a>
   </div>
 </section>
+<section class="msk2-section" id="backup-section">
+  <%- include('../partials/section', { eyebrow: '// النسخ الاحتياطي', title: 'نسخة احتياطية من قاعدة البيانات' }) %>
+  <div class="msk2-card" data-reveal>
+    <% if (!backupReady) { %>
+      <p class="msk2-note" style="margin:0">النسخ الاحتياطي مش متظبط على السيرفر. لازم تضيف <span class="code">BACKUP_GH_TOKEN</span> في إعدادات البيئة، وبعدها النسخ يشتغل لوحده.</p>
+    <% } else if (!lastBackup) { %>
+      <p class="msk2-note" style="margin:0 0 12px">لسه مفيش نسخة اتعملت. أول زيارة للوحة بتشغّل واحدة أوتوماتيك، أو اضغط الزرار.</p>
+    <% } else { %>
+      <p class="msk2-note" style="margin:0 0 12px">
+        آخر نسخة: <strong><%= lastBackup.status === 'ok' ? 'ناجحة' : (lastBackup.status === 'failed' ? 'فاشلة' : 'شغالة دلوقتي') %></strong>
+        · <%= lastBackupWhen %>
+        <% if (lastBackup.file_name) { %> · <span class="code"><%= lastBackup.file_name %></span><% } %>
+        <% if (lastBackup.bytes) { %> · <%= (Number(lastBackup.bytes) / 1048576).toFixed(1) %> ميجا<% } %>
+        <% if (lastBackup.rows_count) { %> · <%= lastBackup.rows_count %> صف<% } %>
+        <% if (lastBackup.status === 'failed' && lastBackup.error) { %><br><span style="color:#b42318">الخطأ: <%= lastBackup.error %></span><% } %>
+      </p>
+      <p class="msk2-note" style="margin:0 0 12px">بتتعمل أوتوماتيك كل ما تعدّي <%= backupHours %> ساعة من غير نسخة، وبتتحفظ في ريبو خاص بره الموقع، وبيفضل منها آخر <%= backupKeep %> نسخة.</p>
+    <% } %>
+    <form method="post" action="/admin/backup">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button type="submit" class="msk2-btn msk2-btn--soft" style="margin-top:0">اعمل نسخة احتياطية دلوقتي</button>
+    </form>
+  </div>
+</section>
+
 <section class="msk2-section" id="sync-token-section">
   <%- include('../partials/section', { eyebrow: '// المزامنة', title: 'توكن المزامنة' }) %>
   <div class="msk2-card" data-reveal>
