@@ -13,7 +13,7 @@ async function seedIfEmpty(log = console.log) {
   if (existing && existing.n > 0) return { seeded: false };
 
   const adminCode = (process.env.ADMIN_CODE || 'HOSAM').trim().toUpperCase();
-  const adminName = process.env.ADMIN_NAME || 'حسام حسن';
+  const adminName = process.env.ADMIN_NAME || 'Mr. Hosam Hassan Abdelhafeez';
   const adminPassword = process.env.ADMIN_PASSWORD || auth.randomPassword(10);
   const mustChange = !process.env.ADMIN_PASSWORD;
 

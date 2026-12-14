@@ -34,8 +34,8 @@ app.use((req, res, next) => {
   res.locals.U = U;
   res.locals.subjectVisual = subjectVisual;
   res.locals.teacher = {
-    nameAr: process.env.TEACHER_NAME_AR || 'مستر حسام حسن',
-    nameEn: process.env.TEACHER_NAME_EN || 'Mr. Hosam Hassan',
+    nameAr: process.env.TEACHER_NAME_AR || 'Mr. Hosam Hassan Abdelhafeez',
+    nameEn: process.env.TEACHER_NAME_EN || '',
   };
   res.locals.languages = [
     { key: 'js', label: 'JavaScript' },

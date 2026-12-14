@@ -11,8 +11,8 @@
   </svg>
   <div class="msk2-hero-body">
     <span class="msk2-eyebrow msk2-eyebrow--light" data-reveal style="--i:0">// منصة طلاب الثانوي</span>
-    <h1 class="msk2-hero-name" data-reveal style="--i:1"><%= teacher.nameAr %></h1>
-    <p class="msk2-hero-name-en" dir="ltr" data-reveal style="--i:2"><%= teacher.nameEn %></p>
+    <h1 class="msk2-hero-name" dir="ltr" data-reveal style="--i:1"><%= teacher.nameAr %></h1>
+    <% if (teacher.nameEn) { %><p class="msk2-hero-name-en" dir="ltr" data-reveal style="--i:2"><%= teacher.nameEn %></p><% } %>
   </div>
 </header>
 

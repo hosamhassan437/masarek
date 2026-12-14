@@ -11,10 +11,10 @@
   </svg>
   <div class="msk2-hero-body">
     <% if (typeof showLogo !== 'undefined' && showLogo) { %>
-      <img class="msk2-hero-logo" src="/img/logo-hero-transparent.png" alt="<%= appName %>" width="1000" height="600" decoding="async" data-reveal style="--i:0">
+      <img class="msk2-hero-logo<%= (typeof logoSize !== 'undefined' && logoSize === 'sm') ? ' msk2-hero-logo--sm' : '' %>" src="/img/logo-hero-transparent.png" alt="<%= appName %>" width="1000" height="600" decoding="async" data-reveal style="--i:0">
     <% } %>
     <span class="msk2-eyebrow msk2-eyebrow--light" data-reveal style="--i:0"><%= eyebrow %></span>
-    <h1 class="msk2-hero-name" data-reveal style="--i:1"><%= name %></h1>
+    <h1 class="msk2-hero-name" data-reveal style="--i:1"<%= (typeof nameDir !== 'undefined' && nameDir) ? ' dir="' + nameDir + '"' : '' %>><%= name %></h1>
     <% if (typeof nameEn !== 'undefined' && nameEn) { %><p class="msk2-hero-name-en" dir="ltr" data-reveal style="--i:2"><%= nameEn %></p><% } %>
     <% if (typeof chips !== 'undefined' && chips.length) { %>
       <div class="msk2-hero-chips" data-reveal style="--i:3">

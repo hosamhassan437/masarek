@@ -6,7 +6,7 @@
     <span class="msk2-footer-mark"><%- include('icon', { name: 'code', size: 16 }) %></span>
     <span class="msk2-footer-names">
       <strong><%= teacher.nameAr %></strong>
-      <span dir="ltr"><%= teacher.nameEn %></span>
+      <% if (teacher.nameEn) { %><span dir="ltr"><%= teacher.nameEn %></span><% } %>
     </span>
     <span class="msk2-footer-note"><%= appName %> · منصة طلاب الثانوي</span>
   </footer>
