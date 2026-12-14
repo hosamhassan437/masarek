@@ -38,6 +38,13 @@ body { background: #fff; }
 .msk2-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .msk2-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: #fff; background: transparent; box-shadow: none; overflow: hidden; }
 .msk2-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.msk2-logo--full { width: auto; height: 40px; border-radius: 0; background: none; overflow: visible; }
+.msk2-logo--full img { width: auto; height: 40px; max-width: 42vw; object-fit: contain; }
+.msk2-logo--mark { display: none; }
+@media (max-width: 480px) {
+  .msk2-logo--full { display: none; }
+  .msk2-logo--mark { display: inline-flex; }
+}
 .msk2-brand-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
 .msk2-brand-text strong { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .msk2-brand-text small { color: var(--ds-ink-2); font-size: 11.5px; }

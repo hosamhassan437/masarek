@@ -19,9 +19,9 @@
 <div class="wrap" style="padding-bottom:0">
   <div class="msk2-appbar">
     <div class="msk2-brand">
-      <span class="msk2-logo"><img src="/img/logo-icon-96.png" alt="" width="40" height="40" decoding="async"></span>
+      <span class="msk2-logo msk2-logo--full"><img src="/img/logo-header-light.png" alt="<%= appName %>" width="792" height="193" decoding="async"></span>
+      <span class="msk2-logo msk2-logo--mark"><img src="/img/logo-icon-light-96.png" alt="<%= appName %>" width="40" height="40" decoding="async"></span>
       <span class="msk2-brand-text">
-        <strong><%= appName %></strong>
         <small><% if (user && user.role === 'teacher') { %>لوحة المعلم<% } else if (user) { %><%= user.name %><% } else { %>منصة طلاب الثانوي<% } %></small>
       </span>
     </div>
