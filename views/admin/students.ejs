@@ -44,6 +44,7 @@
               <span class="code"><%= s.code %></span> · <%= s.class_name || 'من غير فصل' %>
               <% if (s.chapters_done !== null) { %> · QUREO <%= s.chapters_done %>/<%= s.chapters_total %><% } %>
               <% if (s.avg_score !== null && s.avg_score !== undefined) { %> · متوسط <%= s.avg_score %><% } %>
+              · <% if (s.cert_at) { %>شهادة صادرة <%= U.fmtDate(s.cert_at) %><% } else { %>بدون شهادة<% } %>
             </div>
           </div>
         </a>

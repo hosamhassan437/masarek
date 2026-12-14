@@ -12,6 +12,7 @@ const secrets = require('./src/secrets');
 const csv = require('./src/csv');
 const certificate = require('./src/certificate');
 const certificates = require('./src/certificates');
+const certIssue = require('./src/cert-issue');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -344,10 +345,11 @@ app.get('/admin/students', teacherOnly, async (req, res, next) => {
     if (classId) { params.push(classId); where.push(`u.class_id = $${params.length}`); }
     const students = await db.all(
       `SELECT u.id, u.code, u.name, u.active, c.name AS class_name, qp.status AS qureo_status,
-              qp.chapters_done, qp.chapters_total, qp.certificate_on,
+              qp.chapters_done, qp.chapters_total, qp.certificate_on, ce.updated_at AS cert_at,
               (SELECT round(avg(g.score)::numeric, 1) FROM grades g WHERE g.student_id = u.id AND g.score IS NOT NULL) AS avg_score
          FROM users u LEFT JOIN classes c ON c.id = u.class_id
          LEFT JOIN qureo_progress qp ON qp.student_id = u.id
+         LEFT JOIN certificates ce ON ce.student_id = u.id
         WHERE ${where.join(' AND ')} ORDER BY c.sort NULLS LAST, u.code`,
       params
     );
@@ -471,7 +473,8 @@ app.get('/admin/students/:id', teacherOnly, async (req, res, next) => {
     const cards = student.class_id ? await subjects.progressCards(student.id, student.class_id) : [];
     const extraSubjects = cards.filter((c) => c.key !== 'qureo');
     const cert = await certificates.metaForStudent(student.id);
-    res.render('admin/student', { title: student.name, student, qureo, grades, exams, extraSubjects, cert });
+    const certSubject = await certIssue.subjectNameForClass(student.class_id);
+    res.render('admin/student', { title: student.name, student, qureo, grades, exams, extraSubjects, cert, certSubject });
   } catch (err) { next(err); }
 });
 
@@ -492,6 +495,22 @@ app.get('/admin/students/:id/certificate', teacherOnly, async (req, res, next) =
     res.setHeader('Content-Length', String(file.image_data.length));
     res.setHeader('Cache-Control', 'private, no-store');
     res.end(file.image_data);
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/students/:id/certificate/issue', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const student = await db.one(
+      `SELECT u.id, u.code, u.name, u.class_id, c.name AS class_name
+         FROM users u LEFT JOIN classes c ON c.id = u.class_id
+        WHERE u.id = $1 AND u.role = 'student'`, [id]
+    );
+    if (!student) return res.status(404).send('الطالب مش موجود.');
+    const out = await certIssue.issueForStudent(student);
+    res.redirect('/admin/students/' + id + '?ok=' + encodeURIComponent(
+      'اتصدرت شهادة ' + out.subjectName + ' للطالب، ومتاحة له على صفحته للعرض والتحميل.'
+    ));
   } catch (err) { next(err); }
 });
 

@@ -29,18 +29,32 @@
 </div>
 
 <div class="card">
-  <div class="card-title">صورة الشهادة</div>
-  <% if (cert) { %>
-    <p class="hint">
-      فيه صورة شهادة محفوظة للطالب (<span dir="ltr"><%= cert.filename %></span> ·
-      <%= Math.round((cert.byte_size || 0) / 1024) %> ك.ب<% if (cert.updated_at) { %> · آخر تحديث <%= U.fmtDate(cert.updated_at) %><% } %>).
-    </p>
-    <div class="msk2-cert-shot" style="max-width:520px;margin:12px 0">
-      <img src="/admin/students/<%= student.id %>/certificate" alt="شهادة <%= student.name %>">
+  <div class="card-title">شهادة الطالب</div>
+  <p class="hint">
+    <% if (cert) { %>
+      الشهادة صادرة<% if (cert.updated_at) { %> في <b><%= U.fmtDate(cert.updated_at) %></b><% } %> ·
+      <span dir="ltr"><%= cert.filename %></span> · <%= Math.round((cert.byte_size || 0) / 1024) %> ك.ب
+    <% } else { %>
+      لسه ما اتصدرتش شهادة للطالب ده. اضغط «إصدار الشهادة» وهيظهر له على صفحته على طول.
+    <% } %>
+  </p>
+  <form method="post" action="/admin/students/<%= student.id %>/certificate/issue">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-actions" style="margin:10px 0">
+      <button class="btn primary" type="submit"><%= cert ? 'إعادة إصدار الشهادة' : 'إصدار الشهادة' %></button>
+      <% if (cert) { %>
+        <a class="btn" href="/admin/students/<%= student.id %>/certificate?download=1">تحميل الصورة</a>
+      <% } %>
     </div>
-    <a class="btn" href="/admin/students/<%= student.id %>/certificate?download=1">تحميل الصورة</a>
-  <% } else { %>
-    <p class="hint">مفيش صورة شهادة محفوظة للطالب ده لحد دلوقتي. الطالب حالياً بيشوف شهادة PDF بتتولّد من بيانات تقدّمه.</p>
+    <p class="hint">
+      الشهادة بتتولّد بالتصميم المعتمد وبمادة الفصل: <b><%= certSubject %></b>.
+      الضغط تاني بيستبدل الشهادة بنسخة جديدة من غير ما يتكرر للطالب أكتر من شهادة.
+    </p>
+  </form>
+  <% if (cert) { %>
+    <div class="msk2-cert-shot" style="max-width:520px;margin:12px 0">
+      <img src="/admin/students/<%= student.id %>/certificate?v=<%= Date.now() %>" alt="شهادة <%= student.name %>">
+    </div>
   <% } %>
 </div>
 
