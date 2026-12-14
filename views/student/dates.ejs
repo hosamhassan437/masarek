@@ -4,50 +4,65 @@
   <p>جلسات المشروع البحثي والتسليم النهائي، وجدول الحصص الأسبوعي.</p>
 </div>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'calendar', size: 16 }) %></span>مواعيد فصلك</div>
+<% const nextEvent = events.find((e) => !e.done) || events[events.length - 1]; %>
+<% if (nextEvent) { %>
+  <div class="msk2-highlight" data-reveal>
+    <span class="msk2-highlight-icon"><%- include('../partials/icon', { name: 'calendar', size: 20 }) %></span>
+    <div>
+      <p class="msk2-highlight-label">أقرب موعد لفصلك</p>
+      <p class="msk2-highlight-value"><%= U.fmtShort(nextEvent.event_date) %></p>
+      <p class="msk2-highlight-label"><%= nextEvent.title %></p>
+    </div>
+  </div>
+<% } %>
+
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// المواعيد', title: 'مواعيد فصلك', note: events.length + ' مواعيد' }) %>
   <% if (!events.length) { %>
-    <div class="empty">مفيش مواعيد مسجّلة لفصلك لحد دلوقتي.</div>
+    <div class="card"><div class="empty">مفيش مواعيد مسجّلة لفصلك لحد دلوقتي.</div></div>
   <% } else { %>
-    <div class="timeline">
-      <% events.forEach((ev) => { const d = U.daysUntil(ev.event_date); %>
-        <div class="tl-item <%= ev.done ? 'is-done' : '' %>">
-          <span class="tl-dot"><%- include('../partials/icon', { name: ev.done ? 'check' : 'clock', size: 11 }) %></span>
-          <div class="tl-body">
-            <div class="tl-top">
-              <span class="tl-name"><%= ev.title %></span>
-              <span class="tl-date"><%= U.fmtShort(ev.event_date) %></span>
+    <div class="msk2-timeline">
+      <% events.forEach((ev, i) => { const d = U.daysUntil(ev.event_date); %>
+        <div class="msk2-tl-item <%= ev.done ? 'is-done' : '' %>" data-reveal style="--i:<%= i %>">
+          <span class="msk2-tl-dot"><%- ev.done ? include('../partials/icon', { name: 'check', size: 10 }) : '' %></span>
+          <div class="msk2-tl-body">
+            <div class="msk2-tl-top">
+              <strong><%= ev.title %></strong>
+              <span class="msk2-tl-date"><%= U.fmtShort(ev.event_date) %></span>
             </div>
-            <div class="tiny">
+            <p class="msk2-note">
               <%= U.fmtDayName(ev.event_date) %>
               <% if (ev.done) { %> · تمت<% } else if (d !== null && d >= 0) { %> · باقي <%= d %> يوم<% } %>
               <% if (ev.note) { %> · <%= ev.note %><% } %>
-            </div>
+            </p>
           </div>
         </div>
       <% }) %>
     </div>
   <% } %>
-</div>
+</section>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clock', size: 16 }) %></span>جدول حصص المستر الأسبوعي</div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// الأسبوع', title: 'جدول حصص المستر' }) %>
   <% const byDay = {}; lessons.forEach((l) => { (byDay[l.weekday] = byDay[l.weekday] || []).push(l); }); %>
-  <div class="days">
+  <div class="msk2-days">
     <% WEEKDAYS.forEach((name, idx) => { if (!byDay[idx]) return; %>
-      <div class="day">
-        <div class="day-head">
-          <span class="day-name"><%= name %></span>
-          <span class="day-count"><%= byDay[idx].length %> حصص</span>
+      <div class="msk2-card msk2-day" data-reveal>
+        <div class="msk2-day-head">
+          <strong><%= name %></strong>
+          <span class="msk2-day-count"><%= byDay[idx].length %> حصص</span>
         </div>
-        <ul class="day-list">
+        <ul class="msk2-day-list">
           <% byDay[idx].forEach((l) => { %>
-            <li class="lesson"><span class="lesson-subject"><%= l.subject %></span><span class="lesson-meta"><%= l.period %><%= l.class_label ? ' · ' + l.class_label : '' %></span></li>
+            <li class="msk2-lesson">
+              <span class="msk2-lesson-subject"><%= l.subject %></span>
+              <span class="msk2-lesson-meta"><%= l.period %><%= l.class_label ? ' · ' + l.class_label : '' %></span>
+            </li>
           <% }) %>
         </ul>
       </div>
     <% }) %>
   </div>
-  <p class="hint" style="margin-top:10px">رقم الحصة من بداية اليوم الدراسي.</p>
-</div>
+  <p class="msk2-caption">رقم الحصة من بداية اليوم الدراسي.</p>
+</section>
 <%- include('../partials/foot') %>

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="<%= theme %>">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2f5d8a">
+  <meta name="theme-color" content="#0b1f33">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="<%= appName %>">
   <title><%= title %> — <%= appName %></title>
@@ -12,39 +12,42 @@
 </head>
 <% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
 <body>
+<div class="msk2-app">
 <% if (!bare) { %>
-<header class="appbar">
-  <div class="brand">
-    <span class="logo"><%- include('icon', { name: 'layers', size: 21 }) %></span>
-    <span class="brand-text">
-      <strong><%= appName %></strong>
-      <small><% if (user && user.role === 'teacher') { %>لوحة المعلم<% } else if (user) { %><%= user.name %><% } else { %>منصة طلاب الثانوي<% } %></small>
-    </span>
-  </div>
-  <div class="appbar-actions">
+<div class="wrap" style="padding-bottom:0">
+  <div class="msk2-appbar">
+    <div class="msk2-brand">
+      <span class="msk2-logo"><%- include('icon', { name: 'layers', size: 20 }) %></span>
+      <span class="msk2-brand-text">
+        <strong><%= appName %></strong>
+        <small><% if (user && user.role === 'teacher') { %>لوحة المعلم<% } else if (user) { %><%= user.name %><% } else { %>منصة طلاب الثانوي<% } %></small>
+      </span>
+    </div>
     <% if (user) { %>
-      <% if (user.role === 'teacher') { %><a class="icon-btn" href="/password">كلمة السر</a><% } %>
-      <form method="post" action="/logout">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="icon-btn" type="submit">خروج</button>
-      </form>
+      <div style="display:flex;gap:6px">
+        <% if (user.role === 'teacher') { %><a class="msk2-exit" href="/password"><%- include('icon', { name: 'key', size: 13 }) %>كلمة السر</a><% } %>
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="msk2-exit" type="submit">خروج</button>
+        </form>
+      </div>
     <% } %>
   </div>
-</header>
+  <% if (user) { %>
+    <% const navItems = user.role === 'teacher'
+        ? [['/admin','الرئيسية','home'],['/admin/students','الطلاب','users'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/accounts','كشف الحسابات','key']]
+        : [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor'],['/progress','التقدم','chart']]; %>
+    <nav class="msk2-tabs" aria-label="أقسام المنصة">
+      <% navItems.forEach(([href, label, icon]) => { const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
+        <a href="<%= href %>" <%= active ? 'aria-current="page"' : '' %>>
+          <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+          <span class="msk2-tab-label"><%= label %></span>
+        </a>
+      <% }) %>
+    </nav>
+  <% } %>
+</div>
 <% } %>
-<% if (!bare && user) { %>
-  <% const navItems = user.role === 'teacher'
-      ? [['/admin','الرئيسية','home'],['/admin/students','الطلاب','users'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/accounts','الحسابات','key']]
-      : [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor'],['/progress','التقدم','chart']]; %>
-  <nav class="tabs" aria-label="أقسام المنصة">
-    <% navItems.forEach(([href, label, icon]) => { const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
-      <a href="<%= href %>" <%= active ? 'aria-current="page"' : '' %>>
-        <%- include('icon', { name: icon, size: 18 }) %>
-        <span class="tab-label"><%= label %></span>
-      </a>
-    <% }) %>
-  </nav>
-<% } %>
-<main class="page">
+<main class="wrap">
 <% if (ok) { %><div class="alert ok"><%= ok %></div><% } %>
 <% if (err) { %><div class="alert err"><%= err %></div><% } %>

@@ -1,51 +1,61 @@
 <%- include('partials/head', { hideTopbar: true }) %>
-<div class="login-wrap">
-  <section class="hero">
-    <div class="hero-code" aria-hidden="true"><span>{</span><span>&lt;/&gt;</span><span class="gutter">01
-02
-03
-04</span></div>
-    <div class="hero-body">
-      <span class="hero-badge"><%- include('partials/icon', { name: 'spark', size: 14 }) %> منصة طلاب الثانوي</span>
-      <h1><%= appName %></h1>
-      <p>منهجك ومواعيدك وامتحاناتك وتقدّمك في QUREO، في مكان واحد.</p>
+<header class="msk2-hero msk2-hero--login">
+  <span class="msk2-hero-grid" aria-hidden="true"></span>
+  <span class="msk2-hero-brace" aria-hidden="true">{</span>
+  <span class="msk2-hero-tag" aria-hidden="true">&lt;/&gt;</span>
+  <svg class="msk2-hero-path" viewBox="0 0 260 150" aria-hidden="true" focusable="false">
+    <path d="M12 128C70 128 58 74 116 70S176 20 244 22" />
+    <circle cx="12" cy="128" r="4.5" />
+    <circle cx="116" cy="70" r="4.5" />
+    <circle cx="244" cy="22" r="4.5" />
+  </svg>
+  <div class="msk2-hero-body">
+    <span class="msk2-eyebrow msk2-eyebrow--light" data-reveal style="--i:0">// منصة طلاب الثانوي</span>
+    <h1 class="msk2-hero-name" data-reveal style="--i:1"><%= teacher.nameAr %></h1>
+    <p class="msk2-hero-name-en" dir="ltr" data-reveal style="--i:2"><%= teacher.nameEn %></p>
+  </div>
+</header>
+
+<section class="msk2-login">
+  <div class="msk2-login-head" data-reveal style="--i:0">
+    <span class="msk2-logo"><%- include('partials/icon', { name: 'layers', size: 20 }) %></span>
+    <span class="msk2-login-brand">
+      <strong><%= appName %></strong>
+      <small>تسجيل الدخول بكود الطالب</small>
+    </span>
+  </div>
+  <% if (typeof error !== 'undefined' && error) { %><div class="alert err" style="margin-top:12px"><%= error %></div><% } %>
+  <form class="msk2-form" method="post" action="/login" autocomplete="on" style="margin-top:12px">
+    <div class="msk2-field">
+      <label class="msk2-field-label" for="code">كود الطالب</label>
+      <input class="msk2-input" id="code" name="code" type="text" autocapitalize="characters" autocomplete="username" value="<%= code %>" placeholder="S1-01" required>
     </div>
-  </section>
-
-  <%- include('partials/teacher-id', { variant: 'band' }) %>
-
-  <% if (typeof error !== 'undefined' && error) { %><div class="alert err"><%= error %></div><% } %>
-
-  <div class="card login-card">
-    <form class="form" method="post" action="/login" autocomplete="on">
-      <div class="field">
-        <label for="code">كود الطالب</label>
-        <input id="code" name="code" type="text" autocapitalize="characters" autocomplete="username" value="<%= code %>" placeholder="S1-01" required>
-      </div>
-      <div class="field">
-        <label for="password">كلمة السر</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-      </div>
-      <button class="btn primary" type="submit">دخول</button>
-    </form>
-  </div>
-
-  <div class="login-foot">
-    <div class="card card-note">
-      <div class="card-title"><span class="card-icon"><%- include('partials/icon', { name: 'key', size: 16 }) %></span>إزاي تدخل</div>
-      الكود وكلمة السر بياخدهم الطالب من المستر.
-      المعلم بيدخل بكوده الخاص ويشوف كل الطلاب والدرجات.
+    <div class="msk2-field">
+      <label class="msk2-field-label" for="password">كلمة السر</label>
+      <input class="msk2-input" id="password" name="password" type="password" autocomplete="current-password" required>
     </div>
-  </div>
-</div>
-  <div class="card" style="margin-top:12px">
-    <div class="card-title"><span class="card-icon"><%- include('partials/icon', { name: 'code', size: 16 }) %></span>لغات المسار</div>
-    <%- include('partials/langs') %>
-    <p class="hint" style="margin-top:10px">JavaScript هي لغة مسار QUREO على المنصة.</p>
-  </div>
+    <button class="msk2-btn msk2-btn--primary" type="submit">دخول</button>
+  </form>
+  <p class="msk2-login-note">الكود وكلمة السر من المستر. المعلم بيدخل بكوده ويشوف كل الطلاب والدرجات.</p>
+</section>
 
-  <figure class="figure">
-    <img src="/img/path.png" alt="رسم توضيحي لمسار التعلّم">
-    <figcaption class="figure-cap">رسم توضيحي</figcaption>
-  </figure>
+<section class="msk2-section">
+  <%- include('partials/section', { eyebrow: '// اللغات', title: 'لغات المسار', note: languages.length + ' لغات' }) %>
+  <%- include('partials/langs', { variant: 'chip' }) %>
+</section>
+
+<section class="msk2-section">
+  <%- include('partials/section', { eyebrow: '// اللي جوه', title: 'المنصة بتعمل إيه' }) %>
+  <div class="msk2-features">
+    <% [['book','خريطة المنهج','كل مادة ومرجعها وحالتها'],['calendar','المواعيد والتقييمات','جلسات المشروع البحثي وجدول الحصص'],['clipboard','امتحانات الشهر','الموعد والحالة ودرجتك'],['chart','تقدّم QUREO','الفصول المكتملة والشهادة']].forEach((f, i) => { %>
+      <div class="msk2-feature" data-reveal style="--i:<%= i %>">
+        <span class="msk2-feature-icon"><%- include('partials/icon', { name: f[0], size: 18 }) %></span>
+        <div>
+          <strong><%= f[1] %></strong>
+          <p class="msk2-note"><%= f[2] %></p>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
 <%- include('partials/foot') %>

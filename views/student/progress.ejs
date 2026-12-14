@@ -4,57 +4,51 @@
   <p>تقدّمك في QUREO ومواد فصلك ودرجاتك.</p>
 </div>
 
-<div class="card">
-  <div class="progress-top">
+<div class="msk2-card msk2-progress-card" data-reveal>
+  <div class="msk2-progress-top">
     <div>
-      <div class="progress-name"><%= qureo ? qureo.track : 'QUREO' %></div>
-      <div class="tiny">الفصول المكتملة</div>
+      <h3 class="msk2-h3"><%= qureo ? qureo.track : 'QUREO' %></h3>
+      <p class="msk2-note">الفصول المكتملة · <%= qureo ? qureo.status : 'لم يبدأ' %></p>
     </div>
-    <div class="big"><%= qureo ? qureo.chapters_done : 0 %><small>/<%= qureo ? qureo.chapters_total : 42 %></small></div>
+    <div class="msk2-big"><%= qureo ? qureo.chapters_done : 0 %><small>/<%= qureo ? qureo.chapters_total : 42 %></small></div>
   </div>
-  <div class="track"><span class="fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
-  <p class="progress-note">
-    <% if (qureo && qureo.certificate_on) { %>
-      الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %> — <%= qureo.status %>.
-    <% } else if (qureo) { %>
-      الحالة: <%= qureo.status %>.
-    <% } else { %>
-      لسه مفيش تقدّم مسجّل.
-    <% } %>
+  <div class="msk2-track"><span class="msk2-fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
+  <p class="msk2-note">
+    <% if (qureo && qureo.certificate_on) { %>الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %>.<% } else { %>التقدّم بيتحدّث هنا بعد ما تحل على QUREO.<% } %>
   </p>
 </div>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'book', size: 16 }) %></span>مواد فصلك</div>
-  <div class="rows">
-    <% courses.forEach((c) => { %>
-      <div class="row">
-        <div class="row-main">
-          <div class="row-name"><%= c.subject %></div>
-          <div class="row-detail"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// المواد', title: 'مواد فصلك' }) %>
+  <div class="msk2-list">
+    <% courses.forEach((c, i) => { %>
+      <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i %>">
+        <div class="msk2-row-main">
+          <h3 class="msk2-h3"><%= c.subject %></h3>
+          <p class="msk2-note"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></p>
         </div>
-        <div class="row-value"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : (c.status === 'جارٍ' ? '' : 'warn') %>"><%= c.status %></span></div>
+        <span class="msk2-chip <%= c.status === 'مكتمل' ? 'msk2-chip--ok' : (c.status === 'جارٍ' ? 'msk2-chip--run' : 'msk2-chip--soon') %>"><%= c.status %></span>
       </div>
     <% }) %>
   </div>
-</div>
+</section>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>درجاتي</div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// الدرجات', title: 'درجاتي', note: grades.length + ' امتحان' }) %>
   <% if (!grades.length) { %>
-    <div class="empty">لسه مفيش درجات مرصودة.</div>
+    <div class="card"><div class="empty">لسه مفيش درجات مرصودة.</div></div>
   <% } else { %>
-    <div class="rows">
-      <% grades.forEach((g) => { %>
-        <div class="row">
-          <div class="row-main">
-            <div class="row-name"><%= g.title %></div>
-            <div class="row-detail"><%= g.exam_date ? U.fmtDate(g.exam_date) : '—' %></div>
+    <div class="msk2-list">
+      <% grades.forEach((g, i) => { %>
+        <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i %>">
+          <div class="msk2-row-main">
+            <h3 class="msk2-h3"><%= g.title %></h3>
+            <p class="msk2-note"><%= g.exam_date ? U.fmtDate(g.exam_date) : '—' %></p>
           </div>
-          <div class="row-value is-strong"><%= U.fmtScore(g.score, g.max_score) %></div>
+          <span class="msk2-pill"><%= U.fmtScore(g.score, g.max_score) %></span>
         </div>
       <% }) %>
     </div>
   <% } %>
-</div>
+</section>
 <%- include('../partials/foot') %>

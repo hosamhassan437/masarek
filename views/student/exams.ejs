@@ -6,33 +6,29 @@
 <% if (!exams.length) { %>
   <div class="card"><div class="empty">مفيش امتحانات مسجّلة لفصلك لحد دلوقتي.</div></div>
 <% } else { %>
-  <div class="card">
-    <div class="rows">
-      <% exams.forEach((ex) => { %>
-        <div class="row">
-          <div class="row-main">
-            <div class="row-name"><%= ex.title %></div>
-            <div class="row-detail">
-              <%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد اليوم بعد' %>
-              <% if (ex.details) { %> · <%= ex.details %><% } %>
-            </div>
-          </div>
-          <div class="row-value">
-            <% if (ex.score !== null && ex.score !== undefined) { %>
-              <span class="is-strong"><%= U.fmtScore(ex.score, ex.max_score) %></span>
-            <% } else if (ex.status === 'تم') { %>
-              <span class="chip">لم تُرصد بعد</span>
-            <% } else { %>
-              <span class="chip <%= ex.status === 'لم يُحدد' ? '' : 'warn' %>"><%= ex.status %></span>
-            <% } %>
-          </div>
+  <div class="msk2-list">
+    <% exams.forEach((ex, i) => { %>
+      <div class="msk2-card msk2-exam <%= ex.status === 'تم' ? 'is-done' : '' %>" data-reveal style="--i:<%= i %>">
+        <div class="msk2-exam-head">
+          <h3 class="msk2-h3"><%= ex.title %></h3>
+          <% if (ex.score !== null && ex.score !== undefined) { %>
+            <span class="msk2-chip msk2-chip--ok"><%= U.fmtScore(ex.score, ex.max_score) %></span>
+          <% } else if (ex.status === 'تم') { %>
+            <span class="msk2-chip msk2-chip--run">لم تُرصد بعد</span>
+          <% } else { %>
+            <span class="msk2-chip <%= ex.status === 'لم يُحدد' ? 'msk2-chip--run' : 'msk2-chip--soon' %>"><%= ex.status %></span>
+          <% } %>
         </div>
-      <% }) %>
-    </div>
+        <p class="msk2-note">
+          <span class="msk2-exam-date"><%- include('../partials/icon', { name: 'clock', size: 12 }) %><%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد اليوم بعد' %></span>
+          <% if (ex.details) { %> · <%= ex.details %><% } %>
+        </p>
+      </div>
+    <% }) %>
   </div>
 <% } %>
-<div class="card card-note">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>درجتك امتى تظهر؟</div>
-  درجة الامتحان بتظهر هنا أول ما المستر يرصدها. لو الدرجة مش ظاهرة بعد الامتحان، اسأل المستر.
+<div class="msk2-callout" data-reveal>
+  <span class="msk2-callout-icon"><%- include('../partials/icon', { name: 'clipboard', size: 17 }) %></span>
+  <p>درجة الامتحان بتظهر هنا أول ما المستر يرصدها. لو الدرجة مش ظاهرة بعد الامتحان، اسأل المستر.</p>
 </div>
 <%- include('../partials/foot') %>

@@ -4,35 +4,27 @@
   <p>مسار البرمجة والذكاء الاصطناعي — تحل الفصول من هنا.</p>
 </div>
 
-<div class="card">
-  <div class="progress-top">
+<div class="msk2-card msk2-progress-card" data-reveal>
+  <div class="msk2-progress-top">
     <div>
-      <div class="progress-name"><%= qureo ? qureo.track : 'QUREO — مسار جافاسكريبت' %></div>
-      <div class="tiny"><%= qureo ? qureo.status : 'لم يبدأ' %></div>
+      <h3 class="msk2-h3"><%= qureo ? qureo.track : 'QUREO — مسار جافاسكريبت' %></h3>
+      <p class="msk2-note"><%= qureo ? qureo.status : 'لم يبدأ' %></p>
     </div>
-    <div class="big"><%= qureo ? qureo.chapters_done : 0 %><small>/<%= qureo ? qureo.chapters_total : 42 %></small></div>
+    <div class="msk2-big"><%= qureo ? qureo.chapters_done : 0 %><small>/<%= qureo ? qureo.chapters_total : 42 %></small></div>
   </div>
-  <div class="track"><span class="fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
-  <p class="progress-note">
-    <% if (qureo && qureo.certificate_on) { %>
-      الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %>.
-    <% } else { %>
-      التقدّم بيتحدّث هنا بعد ما تحل على منصة QUREO.
-    <% } %>
+  <div class="msk2-track"><span class="msk2-fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
+  <p class="msk2-note">
+    <% if (qureo && qureo.certificate_on) { %>الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %>.<% } else { %>التقدّم بيتحدّث هنا بعد ما تحل على منصة QUREO.<% } %>
   </p>
 </div>
 
-<div class="card">
+<div class="card" data-reveal>
   <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'monitor', size: 16 }) %></span>منصة QUREO</div>
-  <a class="btn primary" style="width:100%" href="https://me-portal.qureo.education/login" target="_blank" rel="noopener noreferrer">
+  <a class="msk2-btn msk2-btn--primary" style="width:100%" href="https://me-portal.qureo.education/login" target="_blank" rel="noopener noreferrer">
     <%- include('../partials/icon', { name: 'external', size: 16 }) %>
     افتح منصة QUREO
   </a>
-  <p class="hint" style="margin-top:10px">
-    اضغط الزرار وادخل بكودك وكلمة السر بتوع QUREO.
-  </p>
-  <p class="hint" style="margin-top:4px">
-    لو نسيتهم، ارجع للمستر وهو هيديهملك.
-  </p>
+  <p class="hint" style="margin-top:10px">اضغط الزرار وادخل بكودك وكلمة السر بتوع QUREO.</p>
+  <p class="hint" style="margin-top:4px">لو نسيتهم، ارجع للمستر وهو هيديهملك.</p>
 </div>
 <%- include('../partials/foot') %>

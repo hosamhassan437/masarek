@@ -1,6 +1,18 @@
 </main>
 <% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
-<% if (!bare) { %><div class="site-foot"><%- include('teacher-id', { variant: 'footer' }) %></div><% } %>
+<% if (!bare) { %>
+<div class="wrap" style="padding-top:0">
+  <footer class="msk2-footer">
+    <span class="msk2-footer-mark"><%- include('icon', { name: 'code', size: 16 }) %></span>
+    <span class="msk2-footer-names">
+      <strong><%= teacher.nameAr %></strong>
+      <span dir="ltr"><%= teacher.nameEn %></span>
+    </span>
+    <span class="msk2-footer-note"><%= appName %> · منصة طلاب الثانوي</span>
+  </footer>
+</div>
+<% } %>
+</div>
 <script src="/app.js" defer></script>
 </body>
 </html>

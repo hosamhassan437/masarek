@@ -1,129 +1,115 @@
 <%- include('../partials/head') %>
-<section class="hero">
-  <div class="hero-code" aria-hidden="true"><span>{</span><span>&lt;/&gt;</span><span class="gutter">01
-02
-03
-04</span></div>
-  <div class="hero-body">
-    <span class="hero-badge"><%- include('../partials/icon', { name: 'spark', size: 14 }) %><%= user.class_name || 'فصلك' %></span>
-    <h1>أهلًا، <%= user.name %></h1>
-    <p>كودك <span class="code" style="color:#fff"><%= user.code %></span> — دي حالتك النهارده.</p>
+<%- include('../partials/hero', {
+  kind: 'home',
+  eyebrow: '// ' + (user.class_name || 'فصلك'),
+  name: 'أهلًا، ' + user.name,
+  nameEn: user.code,
+  chips: [
+    { icon: 'chart', text: (qureo ? qureo.chapters_done + '/' + qureo.chapters_total : '—') + ' فصل' },
+    { icon: 'award', text: qureo && qureo.certificate_on ? 'شهادة ' + U.fmtShort(qureo.certificate_on) : 'الشهادة لسه' },
+    { icon: 'clock', text: upcoming.length ? U.fmtShort(upcoming[0].event_date) : 'مفيش موعد' }
+  ],
+  codeRows: [
+    '<span class="k">const</span> <span class="v">student</span> <span class="p">=</span> <span class="s">"' + user.name + '"</span><span class="p">;</span>',
+    '<span class="k">const</span> <span class="v">progress</span> <span class="p">=</span> <span class="n">' + (qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0) + '</span><span class="p">;</span>',
+    '<span class="k">const</span> <span class="v">next</span> <span class="p">=</span> <span class="s">"' + (upcoming.length ? U.fmtShort(upcoming[0].event_date) : '—') + '"</span><span class="p">;</span>'
+  ]
+}) %>
+
+<div class="msk2-stats">
+  <div class="msk2-stat" data-reveal style="--i:0">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'chart', size: 18 }) %></span>
+    <span class="msk2-stat-value"><%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%</span>
+    <span class="msk2-stat-label">تقدّمك في QUREO</span>
   </div>
+  <div class="msk2-stat" data-reveal style="--i:1">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'book', size: 18 }) %></span>
+    <span class="msk2-stat-value"><%= qureo ? qureo.chapters_done : 0 %></span>
+    <span class="msk2-stat-label">فصل مكتمل من <%= qureo ? qureo.chapters_total : 42 %></span>
+  </div>
+  <div class="msk2-stat" data-reveal style="--i:2">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'clipboard', size: 18 }) %></span>
+    <span class="msk2-stat-value"><%= avg === null ? '—' : (Math.round(avg * 10) / 10) %></span>
+    <span class="msk2-stat-label">متوسط درجاتك</span>
+  </div>
+  <div class="msk2-stat" data-reveal style="--i:3">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'clock', size: 18 }) %></span>
+    <span class="msk2-stat-value is-text"><%= upcoming.length ? U.fmtShort(upcoming[0].event_date) : '—' %></span>
+    <span class="msk2-stat-label">أقرب موعد</span>
+  </div>
+</div>
+
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// المواد', title: 'موادك', note: courses.length + ' مواد' }) %>
+  <% if (!courses.length) { %>
+    <div class="card"><div class="empty">مفيش مواد مسجّلة.</div></div>
+  <% } else { %>
+    <div class="msk2-subjects">
+      <% courses.forEach((c, i) => { const v = subjectVisual(c.subject); %>
+        <article class="msk2-subject msk2-tone-<%= v.tone %>" data-reveal style="--i:<%= i %>">
+          <span class="msk2-subject-bar"></span>
+          <% if (v.img) { %>
+            <img class="msk2-subject-img" src="<%= v.img %>" alt="" loading="lazy">
+          <% } else { %>
+            <span class="msk2-subject-well"><%- include('../partials/icon', { name: v.icon, size: 30 }) %></span>
+          <% } %>
+          <div class="msk2-subject-body">
+            <h3 class="msk2-h3"><%= c.subject %></h3>
+            <p class="msk2-note"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></p>
+            <div class="msk2-course-foot" style="margin-top:8px"><span class="msk2-chip <%= c.status === 'مكتمل' ? 'msk2-chip--ok' : (c.status === 'جارٍ' ? 'msk2-chip--run' : 'msk2-chip--soon') %>"><%= c.status %></span></div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
 </section>
 
-<div class="stats">
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'chart', size: 16 }) %></span>
-    <span class="stat-value"><%= qureo ? `${qureo.chapters_done}/${qureo.chapters_total}` : '—' %></span>
-    <span class="stat-label">تقدّمك في QUREO</span>
-  </div>
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'award', size: 16 }) %></span>
-    <span class="stat-value is-text"><%= qureo && qureo.certificate_on ? U.fmtShort(qureo.certificate_on) : 'لم تصدر' %></span>
-    <span class="stat-label">شهادة QUREO</span>
-  </div>
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'clock', size: 16 }) %></span>
-    <span class="stat-value is-text"><%= upcoming.length ? U.fmtShort(upcoming[0].event_date) : '—' %></span>
-    <span class="stat-label">أقرب موعد</span>
-  </div>
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>
-    <span class="stat-value"><%= avg === null ? '—' : (Math.round(avg * 10) / 10) %></span>
-    <span class="stat-label">متوسط درجاتك</span>
-  </div>
-</div>
-
-<div class="card">
-  <div class="progress-top">
-    <div>
-      <div class="progress-name"><%= qureo ? qureo.track : 'QUREO' %></div>
-      <div class="tiny"><%= qureo ? qureo.status : 'لم يبدأ' %></div>
-    </div>
-    <div class="big"><%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %><small>%</small></div>
-  </div>
-  <div class="track"><span class="fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
-  <p class="progress-note">
-    <% if (qureo && qureo.certificate_on) { %>
-      أتمّيت المسار — الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %>.
-    <% } else if (qureo) { %>
-      باقي <%= Math.max(0, qureo.chapters_total - qureo.chapters_done) %> فصل على آخر المسار.
-    <% } else { %>
-      لسه مفيش تقدّم مسجّل. المستر هيسجّله هنا.
-    <% } %>
-  </p>
-</div>
-
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'book', size: 16 }) %></span>موادك</div>
-  <% if (!courses.length) { %>
-    <div class="empty">مفيش مواد مسجّلة.</div>
-  <% } else { %>
-    <div class="subjects">
-      <% courses.forEach((c) => { const v = subjectVisual(c.subject); %>
-        <div class="subject tone-<%= v.tone %>">
-          <% if (v.img) { %>
-            <img class="subject-img" src="<%= v.img %>" alt="" loading="lazy">
-          <% } else { %>
-            <div class="subject-well"><%- include('../partials/icon', { name: v.icon, size: 34 }) %></div>
-          <% } %>
-          <div class="subject-body">
-            <div class="subject-name"><%= c.subject %></div>
-            <div class="subject-note"><%= c.source %></div>
-            <div class="subject-foot"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : (c.status === 'جارٍ' ? '' : 'warn') %>"><%= c.status %></span></div>
-          </div>
-        </div>
-      <% }) %>
-    </div>
-  <% } %>
-</div>
-
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'code', size: 16 }) %></span>لغات المسار</div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// اللغات', title: 'لغات المسار', note: languages.length + ' لغات' }) %>
   <%- include('../partials/langs') %>
-  <p class="hint" style="margin-top:10px">JavaScript هي لغة مسار QUREO على المنصة.</p>
-</div>
+  <p class="msk2-caption">JavaScript هي لغة مسار QUREO على المنصة.</p>
+</section>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'calendar', size: 16 }) %></span>أقرب المواعيد</div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// المواعيد', title: 'أقرب المواعيد' }) %>
   <% if (!upcoming.length) { %>
-    <div class="empty">مفيش مواعيد قادمة مسجّلة.</div>
+    <div class="card"><div class="empty">مفيش مواعيد قادمة مسجّلة.</div></div>
   <% } else { %>
-    <div class="timeline">
-      <% upcoming.forEach((ev) => { const d = U.daysUntil(ev.event_date); %>
-        <div class="tl-item">
-          <span class="tl-dot"><%- include('../partials/icon', { name: 'clock', size: 11 }) %></span>
-          <div class="tl-body">
-            <div class="tl-top">
-              <span class="tl-name"><%= ev.title %></span>
-              <span class="tl-date"><%= U.fmtShort(ev.event_date) %></span>
+    <div class="msk2-timeline">
+      <% upcoming.forEach((ev, i) => { const d = U.daysUntil(ev.event_date); %>
+        <div class="msk2-tl-item" data-reveal style="--i:<%= i %>">
+          <span class="msk2-tl-dot"></span>
+          <div class="msk2-tl-body">
+            <div class="msk2-tl-top">
+              <strong><%= ev.title %></strong>
+              <span class="msk2-tl-date"><%= U.fmtShort(ev.event_date) %></span>
             </div>
-            <div class="tiny"><%= ev.kind %><% if (d !== null && d >= 0) { %> · باقي <%= d %> يوم<% } %></div>
+            <p class="msk2-note"><%= ev.kind %><% if (d !== null && d >= 0) { %> · باقي <%= d %> يوم<% } %></p>
           </div>
         </div>
       <% }) %>
     </div>
   <% } %>
-  <a class="btn soft small" href="/dates" style="margin-top:10px">كل المواعيد</a>
-</div>
+  <a class="msk2-btn msk2-btn--soft" href="/dates">كل المواعيد</a>
+</section>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>امتحاناتك</div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// الامتحانات', title: 'امتحاناتك' }) %>
   <% if (!exams.length) { %>
-    <div class="empty">مفيش امتحانات مسجّلة لفصلك.</div>
+    <div class="card"><div class="empty">مفيش امتحانات مسجّلة لفصلك.</div></div>
   <% } else { %>
-    <div class="rows">
-      <% exams.slice(0, 3).forEach((ex) => { %>
-        <div class="row">
-          <div class="row-main">
-            <div class="row-name"><%= ex.title %></div>
-            <div class="row-detail"><%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد اليوم بعد' %></div>
+    <div class="msk2-list">
+      <% exams.slice(0, 3).forEach((ex, i) => { %>
+        <div class="msk2-card msk2-exam" data-reveal style="--i:<%= i %>">
+          <div class="msk2-exam-head">
+            <h3 class="msk2-h3"><%= ex.title %></h3>
+            <span class="msk2-chip <%= ex.status === 'تم' ? 'msk2-chip--ok' : (ex.status === 'لم يُحدد' ? 'msk2-chip--run' : 'msk2-chip--soon') %>"><%= ex.status %></span>
           </div>
-          <div class="row-value"><span class="chip <%= ex.status === 'تم' ? 'ok' : (ex.status === 'لم يُحدد' ? '' : 'warn') %>"><%= ex.status %></span></div>
+          <p class="msk2-note"><%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد اليوم بعد' %></p>
         </div>
       <% }) %>
     </div>
   <% } %>
-  <a class="btn soft small" href="/exams" style="margin-top:10px">كل الامتحانات ودرجاتي</a>
-</div>
+  <a class="msk2-btn msk2-btn--soft" href="/exams">كل الامتحانات ودرجاتي</a>
+</section>
 <%- include('../partials/foot') %>

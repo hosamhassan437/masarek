@@ -70,17 +70,17 @@ function csrfFrom(html) {
   check('admin dashboard', r.status === 200 && r.text.includes('لوحة المعلم'), r.status);
   const csrf = csrfFrom(r.text);
   check('csrf token present', csrf.length > 10, csrf);
-  check('blue theme applied', r.text.includes('data-theme="blue"'), r.text.slice(0, 120));
+  check('design layer applied', r.text.includes('msk2-hero') && r.text.includes('msk2-tabs'), r.text.slice(0, 120));
 
   r = await req(admin, 'GET', '/admin/students');
   check('students list has S1-01', r.text.includes('S1-01'));
   check('students list has S2-62', r.text.includes('S2-62'));
 
   r = await req(admin, 'GET', '/admin/accounts');
-  const rows = r.text.split('<div class="row">').slice(1).map((block) => {
+  const rows = r.text.split('<div class="msk2-card msk2-row-card"').slice(1).map((block) => {
     const code = /<span class="code">([^<]+)</.exec(block);
     const pw = /<span class="pw">([^<]*)</.exec(block);
-    const name = /<div class="row-name">([^<]+)/.exec(block);
+    const name = /<h3 class="msk2-h3">([^<]+)/.exec(block);
     return code ? [code[1].trim(), name ? name[1].trim() : '', pw ? pw[1].trim() : ''] : null;
   }).filter(Boolean);
   check('accounts sheet parsed', rows.length === 95, rows.length);

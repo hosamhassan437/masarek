@@ -5,12 +5,12 @@
 </div>
 
 <div class="form-actions no-print" style="margin-bottom:14px">
-  <button class="btn primary" type="button" onclick="window.print()">طباعة</button>
-  <a class="btn" href="/admin/accounts.csv">تنزيل CSV</a>
+  <button class="msk2-btn msk2-btn--primary" type="button" onclick="window.print()">طباعة</button>
+  <a class="msk2-btn msk2-btn--ghost" href="/admin/accounts.csv">تنزيل CSV</a>
 </div>
 
 <div class="card no-print">
-  <div class="card-title">تغيير كلمة السر لكل الطلاب</div>
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'key', size: 16 }) %></span>تغيير كلمة السر لكل الطلاب</div>
   <form class="form" method="post" action="/admin/students/password-all" data-confirm="تغيير كلمة السر لكل الطلاب؟">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="field">
@@ -24,26 +24,16 @@
   </form>
 </div>
 
-<div class="card">
-  <div class="rows">
-    <% rows.forEach((r) => { %>
-      <div class="row">
-        <div class="row-main">
-          <div class="row-name"><%= r.name %><% if (!r.active) { %> <span class="chip">موقوف</span><% } %></div>
-          <div class="row-detail">
-            <span class="code"><%= r.code %></span> · <%= r.class_name || '—' %>
-          </div>
-        </div>
-        <div class="row-value">
-          <% if (r.initial_password) { %>
-            <span class="pw"><%= r.initial_password %></span>
-          <% } else { %>
-            <span class="tiny">—</span>
-          <% } %>
-        </div>
+<div class="msk2-list">
+  <% rows.forEach((r, i) => { %>
+    <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i > 8 ? 8 : i %>">
+      <div class="msk2-row-main">
+        <h3 class="msk2-h3"><%= r.name %><% if (!r.active) { %> <span class="msk2-chip msk2-chip--soon">موقوف</span><% } %></h3>
+        <p class="msk2-note"><span class="code"><%= r.code %></span> · <%= r.class_name || '—' %></p>
       </div>
-    <% }) %>
-  </div>
+      <span class="pw"><%= r.initial_password || '—' %></span>
+    </div>
+  <% }) %>
 </div>
-<p class="hint no-print">لو خانة كلمة السر فاضية، يبقى الطالب مالوش كلمة سر مسجّلة — افتح صفحته وحدّد له واحدة.</p>
+<p class="hint no-print" style="margin-top:12px">لو خانة كلمة السر فاضية، يبقى الطالب مالوش كلمة سر مسجّلة — افتح صفحته وحدّد له واحدة.</p>
 <%- include('../partials/foot') %>

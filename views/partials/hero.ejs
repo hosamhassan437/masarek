@@ -1,0 +1,35 @@
+<% const heroKind = (typeof kind !== 'undefined' && kind) ? kind : 'home'; %>
+<header class="msk2-hero msk2-hero--<%= heroKind %>">
+  <span class="msk2-hero-grid" aria-hidden="true"></span>
+  <span class="msk2-hero-brace" aria-hidden="true">{</span>
+  <span class="msk2-hero-tag" aria-hidden="true">&lt;/&gt;</span>
+  <svg class="msk2-hero-path" viewBox="0 0 260 150" aria-hidden="true" focusable="false">
+    <path d="M12 128C70 128 58 74 116 70S176 20 244 22" />
+    <circle cx="12" cy="128" r="4.5" />
+    <circle cx="116" cy="70" r="4.5" />
+    <circle cx="244" cy="22" r="4.5" />
+  </svg>
+  <div class="msk2-hero-body">
+    <span class="msk2-eyebrow msk2-eyebrow--light" data-reveal style="--i:0"><%= eyebrow %></span>
+    <h1 class="msk2-hero-name" data-reveal style="--i:1"><%= name %></h1>
+    <% if (typeof nameEn !== 'undefined' && nameEn) { %><p class="msk2-hero-name-en" dir="ltr" data-reveal style="--i:2"><%= nameEn %></p><% } %>
+    <% if (typeof chips !== 'undefined' && chips.length) { %>
+      <div class="msk2-hero-chips" data-reveal style="--i:3">
+        <% chips.forEach((c) => { %><span class="msk2-chip"><%- include('icon', { name: c.icon, size: 14 }) %><%= c.text %></span><% }) %>
+      </div>
+    <% } %>
+  </div>
+  <% if (typeof codeRows !== 'undefined' && codeRows.length) { %>
+    <div class="msk2-hero-code" data-reveal style="--i:4">
+      <div class="msk2-code" aria-hidden="true">
+        <div class="msk2-code-bar"><span></span><span></span><span></span><em>masarek.ts</em></div>
+        <% codeRows.forEach((row, i) => { %>
+          <div class="msk2-code-row">
+            <span class="msk2-code-n"><%= String(i + 1).padStart(2, '0') %></span>
+            <code><%- row %></code>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+</header>

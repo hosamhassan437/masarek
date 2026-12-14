@@ -1,93 +1,100 @@
 <%- include('../partials/head') %>
-<section class="hero">
-  <div class="hero-code" aria-hidden="true"><span>{</span><span>&lt;/&gt;</span><span class="gutter">01
-02
-03
-04</span></div>
-  <div class="hero-body">
-    <span class="hero-badge"><%- include('../partials/icon', { name: 'users', size: 14 }) %> لوحة المعلم</span>
-    <h1>كل الطلاب في مكان واحد</h1>
-    <p>الدرجات والامتحانات والمواعيد وتقدّم QUREO — بتتحفظ أول ما تضيفها.</p>
-  </div>
-</section>
+<%- include('../partials/hero', {
+  kind: 'home',
+  eyebrow: '// لوحة المعلم',
+  name: teacher.nameAr,
+  nameEn: teacher.nameEn,
+  chips: [
+    { icon: 'users', text: stats.students + ' طالبًا' },
+    { icon: 'layers', text: stats.classes + ' فصول' },
+    { icon: 'award', text: stats.certificates + ' شهادة' }
+  ],
+  codeRows: [
+    '<span class="k">const</span> <span class="v">students</span> <span class="p">=</span> <span class="n">' + stats.students + '</span><span class="p">;</span>',
+    '<span class="k">const</span> <span class="v">certificates</span> <span class="p">=</span> <span class="n">' + stats.certificates + '</span><span class="p">;</span>',
+    '<span class="k">const</span> <span class="v">grades</span> <span class="p">=</span> <span class="n">' + stats.grades + '</span><span class="p">;</span>'
+  ]
+}) %>
 
-<div class="stats">
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'users', size: 16 }) %></span>
-    <span class="stat-value"><%= stats.students %></span>
-    <span class="stat-label">الطلاب</span>
+<div class="msk2-stats">
+  <div class="msk2-stat" data-reveal style="--i:0">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'users', size: 18 }) %></span>
+    <span class="msk2-stat-value"><%= stats.students %></span>
+    <span class="msk2-stat-label">الطلاب</span>
   </div>
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'layers', size: 16 }) %></span>
-    <span class="stat-value"><%= stats.classes %></span>
-    <span class="stat-label">الفصول</span>
+  <div class="msk2-stat" data-reveal style="--i:1">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'layers', size: 18 }) %></span>
+    <span class="msk2-stat-value"><%= stats.classes %></span>
+    <span class="msk2-stat-label">الفصول</span>
   </div>
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'award', size: 16 }) %></span>
-    <span class="stat-value"><%= stats.certificates %></span>
-    <span class="stat-label">شهادات QUREO</span>
+  <div class="msk2-stat" data-reveal style="--i:2">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'award', size: 18 }) %></span>
+    <span class="msk2-stat-value"><%= stats.certificates %></span>
+    <span class="msk2-stat-label">شهادات QUREO</span>
   </div>
-  <div class="stat">
-    <span class="stat-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>
-    <span class="stat-value"><%= stats.grades %></span>
-    <span class="stat-label">درجات مرصودة</span>
+  <div class="msk2-stat" data-reveal style="--i:3">
+    <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'clipboard', size: 18 }) %></span>
+    <span class="msk2-stat-value"><%= stats.grades %></span>
+    <span class="msk2-stat-label">درجات مرصودة</span>
   </div>
 </div>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'layers', size: 16 }) %></span>الفصول</div>
-  <div class="rows">
-    <% classes.forEach((c) => { %>
-      <div class="row">
-        <div class="row-main">
-          <div class="row-name"><%= c.name %></div>
-          <div class="row-detail"><%= c.grade %></div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// الفصول', title: 'فصولك', note: classes.length + ' فصول' }) %>
+  <div class="msk2-list">
+    <% classes.forEach((c, i) => { %>
+      <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i %>">
+        <div class="msk2-row-main">
+          <h3 class="msk2-h3"><%= c.name %></h3>
+          <p class="msk2-note"><%= c.grade %></p>
         </div>
-        <div class="row-value"><%= c.students %> طالبًا</div>
+        <span class="msk2-pill"><%= c.students %> طالبًا</span>
       </div>
     <% }) %>
   </div>
-</div>
+</section>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'calendar', size: 16 }) %></span>أقرب المواعيد</div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// المواعيد', title: 'أقرب المواعيد' }) %>
   <% if (!upcoming.length) { %>
-    <div class="empty">مفيش مواعيد قادمة.</div>
+    <div class="card"><div class="empty">مفيش مواعيد قادمة.</div></div>
   <% } else { %>
-    <div class="timeline">
-      <% upcoming.forEach((ev) => { %>
-        <div class="tl-item">
-          <span class="tl-dot"><%- include('../partials/icon', { name: 'clock', size: 11 }) %></span>
-          <div class="tl-body">
-            <div class="tl-top">
-              <span class="tl-name"><%= ev.title %></span>
-              <span class="tl-date"><%= U.fmtShort(ev.event_date) %></span>
+    <div class="msk2-timeline">
+      <% upcoming.forEach((ev, i) => { %>
+        <div class="msk2-tl-item" data-reveal style="--i:<%= i %>">
+          <span class="msk2-tl-dot"></span>
+          <div class="msk2-tl-body">
+            <div class="msk2-tl-top">
+              <strong><%= ev.title %></strong>
+              <span class="msk2-tl-date"><%= U.fmtShort(ev.event_date) %></span>
             </div>
-            <div class="tiny"><%= ev.class_name || 'كل الفصول' %> · <%= ev.kind %></div>
+            <p class="msk2-note"><%= ev.class_name || 'كل الفصول' %> · <%= ev.kind %></p>
           </div>
         </div>
       <% }) %>
     </div>
   <% } %>
-  <a class="btn soft small" href="/admin/dates" style="margin-top:10px">إدارة المواعيد</a>
-</div>
+  <a class="msk2-btn msk2-btn--soft" href="/admin/dates">إدارة المواعيد</a>
+</section>
 
-<div class="card">
-  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>الامتحانات ورصد الدرجات</div>
-  <div class="rows">
-    <% pending.forEach((ex) => { %>
-      <div class="row">
-        <div class="row-main">
-          <div class="row-name"><%= ex.title %></div>
-          <div class="row-detail"><%= ex.class_name %> · <%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد' %> · رصد <%= ex.graded %> من <%= ex.total %></div>
+<section class="msk2-section">
+  <%- include('../partials/section', { eyebrow: '// الدرجات', title: 'الامتحانات ورصد الدرجات' }) %>
+  <div class="msk2-list">
+    <% pending.forEach((ex, i) => { %>
+      <div class="msk2-card" data-reveal style="--i:<%= i %>">
+        <div class="msk2-row-card">
+          <div class="msk2-row-main">
+            <h3 class="msk2-h3"><%= ex.title %></h3>
+            <p class="msk2-note"><%= ex.class_name %> · <%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد' %> · رصد <%= ex.graded %> من <%= ex.total %></p>
+          </div>
+          <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px" href="/admin/exams/<%= ex.id %>/grades">رصد</a>
         </div>
-        <div class="row-value"><a class="btn small soft" href="/admin/exams/<%= ex.id %>/grades">رصد</a></div>
       </div>
     <% }) %>
   </div>
-  <div class="form-actions" style="margin-top:10px">
-    <a class="btn soft small" href="/admin/exams">إدارة الامتحانات</a>
-    <a class="btn soft small" href="/admin/students">قائمة الطلاب</a>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="msk2-btn msk2-btn--soft" href="/admin/exams">إدارة الامتحانات</a>
+    <a class="msk2-btn msk2-btn--soft" href="/admin/students">قائمة الطلاب</a>
   </div>
-</div>
+</section>
 <%- include('../partials/foot') %>
