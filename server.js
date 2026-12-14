@@ -334,7 +334,10 @@ app.get('/admin', teacherOnly, async (req, res, next) => {
       `SELECT c.*, (SELECT count(*)::int FROM users u WHERE u.class_id = c.id AND u.role='student') AS students
          FROM classes c ORDER BY c.sort, c.id`
     );
-    res.render('admin/home', { title: 'لوحة المعلم', stats, upcoming, pending, classes });
+    // توكن المزامنة: بيظهر للمعلم بس، وجوه صفحة مش بتتخزن في الكاش.
+    const syncToken = String(process.env.SYNC_TOKEN || '').trim();
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.render('admin/home', { title: 'لوحة المعلم', stats, upcoming, pending, classes, syncToken });
   } catch (err) { next(err); }
 });
 

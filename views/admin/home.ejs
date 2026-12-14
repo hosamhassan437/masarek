@@ -112,4 +112,22 @@
     <a class="msk2-btn msk2-btn--soft" href="/admin/students">قائمة الطلاب</a>
   </div>
 </section>
+<section class="msk2-section" id="sync-token-section">
+  <%- include('../partials/section', { eyebrow: '// المزامنة', title: 'توكن المزامنة' }) %>
+  <div class="msk2-card" data-reveal>
+    <% if (!syncToken) { %>
+      <p class="msk2-note" style="margin:0">التوكن مش متظبط على السيرفر. لازم تضيف <span class="code">SYNC_TOKEN</span> في إعدادات البيئة الأول، وبعدها يظهر هنا.</p>
+    <% } else { %>
+      <p class="msk2-note" style="margin:0 0 12px">برنامج المزامنة على ويندوز بيستخدم التوكن ده عشان يقرا بيانات الطلبة من المنصة. ظاهر لك انت بس، ومتبعتوش لحد.</p>
+      <div class="msk2-tokenrow">
+        <code class="msk2-token" id="sync-token" data-token="<%= syncToken %>" data-mask="••••••••<%= syncToken.slice(-4) %>">••••••••<%= syncToken.slice(-4) %></code>
+        <div class="msk2-tokenbtns">
+          <button type="button" class="msk2-btn msk2-btn--ghost" id="sync-token-reveal" style="margin-top:0;min-height:42px;padding:0 16px;font-size:13px">إظهار</button>
+          <button type="button" class="msk2-btn msk2-btn--soft" id="sync-token-copy" style="margin-top:0;min-height:42px;padding:0 18px;font-size:13px">نسخ</button>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</section>
+
 <%- include('../partials/foot') %>

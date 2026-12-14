@@ -616,3 +616,16 @@ img, svg, video { max-width: 100%; }
 
 /* شعار هيرو الطالب: مقاس مضبوط على الشاشات الكبيرة بدل 380px */
 @media (min-width: 761px) { .msk2-hero--home .msk2-hero-logo--sm { height: 168px; } }
+
+/* صف توكن المزامنة في لوحة المعلم */
+.msk2-tokenrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.msk2-token { flex: 1 1 220px; min-width: 0; display: block; padding: 11px 14px; border: 1px dashed rgb(47 93 138 / 0.35); border-radius: 12px; background: #f7fbff; color: var(--ds-ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; direction: ltr; text-align: left; overflow-wrap: anywhere; letter-spacing: 0.5px; }
+.msk2-token[data-shown="1"] { border-style: solid; background: #fff; }
+.msk2-tokenbtns { display: flex; gap: 8px; flex: 0 0 auto; }
+.msk2-btn.is-ok { color: #0f5132; background: #d9f2e3; }
+@media (max-width: 480px) {
+  .msk2-tokenrow { align-items: stretch; }
+  .msk2-token { flex: 1 1 100%; }
+  .msk2-tokenbtns { flex: 1 1 100%; }
+  .msk2-tokenbtns .msk2-btn { flex: 1 1 0; }
+}
