@@ -1,18 +1,41 @@
 <%- include('../partials/head') %>
-<div class="page-head">
-  <h1>لوحة المعلم</h1>
-  <p>كل الطلاب والدرجات والمواعيد في مكان واحد.</p>
-</div>
+<section class="hero">
+  <div class="hero-code" aria-hidden="true"><span>{</span><span>&lt;/&gt;</span><span class="gutter">01
+02
+03
+04</span></div>
+  <div class="hero-body">
+    <span class="hero-badge"><%- include('../partials/icon', { name: 'users', size: 14 }) %> لوحة المعلم</span>
+    <h1>كل الطلاب في مكان واحد</h1>
+    <p>الدرجات والامتحانات والمواعيد وتقدّم QUREO — بتتحفظ أول ما تضيفها.</p>
+  </div>
+</section>
 
 <div class="stats">
-  <div class="stat"><div class="stat-label">الطلاب</div><div class="stat-value"><%= stats.students %></div></div>
-  <div class="stat"><div class="stat-label">الفصول</div><div class="stat-value"><%= stats.classes %></div></div>
-  <div class="stat"><div class="stat-label">شهادات QUREO</div><div class="stat-value"><%= stats.certificates %></div></div>
-  <div class="stat"><div class="stat-label">درجات مرصودة</div><div class="stat-value"><%= stats.grades %></div></div>
+  <div class="stat">
+    <span class="stat-icon"><%- include('../partials/icon', { name: 'users', size: 16 }) %></span>
+    <span class="stat-value"><%= stats.students %></span>
+    <span class="stat-label">الطلاب</span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon"><%- include('../partials/icon', { name: 'layers', size: 16 }) %></span>
+    <span class="stat-value"><%= stats.classes %></span>
+    <span class="stat-label">الفصول</span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon"><%- include('../partials/icon', { name: 'award', size: 16 }) %></span>
+    <span class="stat-value"><%= stats.certificates %></span>
+    <span class="stat-label">شهادات QUREO</span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>
+    <span class="stat-value"><%= stats.grades %></span>
+    <span class="stat-label">درجات مرصودة</span>
+  </div>
 </div>
 
-<div class="card" style="margin-top:14px">
-  <div class="card-title">الفصول</div>
+<div class="card">
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'layers', size: 16 }) %></span>الفصول</div>
   <div class="rows">
     <% classes.forEach((c) => { %>
       <div class="row">
@@ -27,25 +50,30 @@
 </div>
 
 <div class="card">
-  <div class="card-title">أقرب المواعيد</div>
-  <% if (!upcoming.length) { %><div class="empty">مفيش مواعيد قادمة.</div><% } else { %>
-    <div class="rows">
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'calendar', size: 16 }) %></span>أقرب المواعيد</div>
+  <% if (!upcoming.length) { %>
+    <div class="empty">مفيش مواعيد قادمة.</div>
+  <% } else { %>
+    <div class="timeline">
       <% upcoming.forEach((ev) => { %>
-        <div class="row">
-          <div class="row-main">
-            <div class="row-name"><%= ev.title %></div>
-            <div class="row-detail"><%= ev.class_name || 'كل الفصول' %> · <%= ev.kind %></div>
+        <div class="tl-item">
+          <span class="tl-dot"><%- include('../partials/icon', { name: 'clock', size: 11 }) %></span>
+          <div class="tl-body">
+            <div class="tl-top">
+              <span class="tl-name"><%= ev.title %></span>
+              <span class="tl-date"><%= U.fmtShort(ev.event_date) %></span>
+            </div>
+            <div class="tiny"><%= ev.class_name || 'كل الفصول' %> · <%= ev.kind %></div>
           </div>
-          <div class="row-value"><%= U.fmtShort(ev.event_date) %></div>
         </div>
       <% }) %>
     </div>
   <% } %>
-  <div class="form-actions" style="margin-top:12px"><a class="btn small" href="/admin/dates">إدارة المواعيد</a></div>
+  <a class="btn soft small" href="/admin/dates" style="margin-top:10px">إدارة المواعيد</a>
 </div>
 
 <div class="card">
-  <div class="card-title">الامتحانات ورصد الدرجات</div>
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>الامتحانات ورصد الدرجات</div>
   <div class="rows">
     <% pending.forEach((ex) => { %>
       <div class="row">
@@ -53,13 +81,13 @@
           <div class="row-name"><%= ex.title %></div>
           <div class="row-detail"><%= ex.class_name %> · <%= ex.exam_date ? U.fmtDate(ex.exam_date) : 'لم يُحدد' %> · رصد <%= ex.graded %> من <%= ex.total %></div>
         </div>
-        <div class="row-value"><a class="btn small" href="/admin/exams/<%= ex.id %>/grades">رصد</a></div>
+        <div class="row-value"><a class="btn small soft" href="/admin/exams/<%= ex.id %>/grades">رصد</a></div>
       </div>
     <% }) %>
   </div>
-  <div class="form-actions" style="margin-top:12px">
-    <a class="btn small" href="/admin/exams">إدارة الامتحانات</a>
-    <a class="btn small" href="/admin/students">قائمة الطلاب</a>
+  <div class="form-actions" style="margin-top:10px">
+    <a class="btn soft small" href="/admin/exams">إدارة الامتحانات</a>
+    <a class="btn soft small" href="/admin/students">قائمة الطلاب</a>
   </div>
 </div>
 <%- include('../partials/foot') %>

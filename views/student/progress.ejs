@@ -5,12 +5,14 @@
 </div>
 
 <div class="card">
-  <div class="card-title"><%= qureo ? qureo.track : 'QUREO' %></div>
-  <div class="progress-head">
-    <span class="progress-name">الفصول المكتملة</span>
-    <span class="progress-value"><%= qureo ? `${qureo.chapters_done} / ${qureo.chapters_total}` : '—' %></span>
+  <div class="progress-top">
+    <div>
+      <div class="progress-name"><%= qureo ? qureo.track : 'QUREO' %></div>
+      <div class="tiny">الفصول المكتملة</div>
+    </div>
+    <div class="big"><%= qureo ? qureo.chapters_done : 0 %><small>/<%= qureo ? qureo.chapters_total : 42 %></small></div>
   </div>
-  <div class="bar"><span style="width: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
+  <div class="track"><span class="fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
   <p class="progress-note">
     <% if (qureo && qureo.certificate_on) { %>
       الشهادة صادرة <%= U.fmtDate(qureo.certificate_on) %> — <%= qureo.status %>.
@@ -23,7 +25,7 @@
 </div>
 
 <div class="card">
-  <div class="card-title">مواد فصلك</div>
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'book', size: 16 }) %></span>مواد فصلك</div>
   <div class="rows">
     <% courses.forEach((c) => { %>
       <div class="row">
@@ -31,14 +33,14 @@
           <div class="row-name"><%= c.subject %></div>
           <div class="row-detail"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></div>
         </div>
-        <div class="row-value"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : 'warn' %>"><%= c.status %></span></div>
+        <div class="row-value"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : (c.status === 'جارٍ' ? '' : 'warn') %>"><%= c.status %></span></div>
       </div>
     <% }) %>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title">درجاتي</div>
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>درجاتي</div>
   <% if (!grades.length) { %>
     <div class="empty">لسه مفيش درجات مرصودة.</div>
   <% } else { %>

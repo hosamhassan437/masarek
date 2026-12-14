@@ -3,10 +3,10 @@
   <h1>الامتحانات</h1>
   <p>امتحانات <%= user.class_name || 'فصلك' %> ودرجاتك اللي اتسجلت.</p>
 </div>
-<div class="card">
-  <% if (!exams.length) { %>
-    <div class="empty">مفيش امتحانات مسجّلة لفصلك.</div>
-  <% } else { %>
+<% if (!exams.length) { %>
+  <div class="card"><div class="empty">مفيش امتحانات مسجّلة لفصلك لحد دلوقتي.</div></div>
+<% } else { %>
+  <div class="card">
     <div class="rows">
       <% exams.forEach((ex) => { %>
         <div class="row">
@@ -29,9 +29,10 @@
         </div>
       <% }) %>
     </div>
-  <% } %>
-</div>
+  </div>
+<% } %>
 <div class="card card-note">
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'clipboard', size: 16 }) %></span>درجتك امتى تظهر؟</div>
   درجة الامتحان بتظهر هنا أول ما المستر يرصدها. لو الدرجة مش ظاهرة بعد الامتحان، اسأل المستر.
 </div>
 <%- include('../partials/foot') %>

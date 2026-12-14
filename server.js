@@ -15,8 +15,29 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
 app.use(auth.attachUser);
+// رسم ولون كل مادة (نفس هوية التصميم)
+function subjectVisual(subject) {
+  const s = String(subject || '');
+  if (s.includes('برمج')) return { img: '/img/subj-ai.png', tone: 'blue', icon: 'code' };
+  if (s.includes('مالي')) return { img: '/img/subj-finance.png', tone: 'teal', icon: 'chart' };
+  if (s.includes('سيبران')) return { img: '/img/subj-cyber.png', tone: 'indigo', icon: 'key' };
+  if (s.includes('بحث')) return { img: null, tone: 'amber', icon: 'flask' };
+  return { img: null, tone: 'blue', icon: 'book' };
+}
+
 app.use((req, res, next) => {
   res.locals.U = U;
+  res.locals.subjectVisual = subjectVisual;
+  res.locals.teacher = {
+    nameAr: process.env.TEACHER_NAME_AR || 'مستر حسام حسن',
+    nameEn: process.env.TEACHER_NAME_EN || 'Mr. Hosam Hassan',
+  };
+  res.locals.languages = [
+    { key: 'js', label: 'JavaScript' },
+    { key: 'py', label: 'Python' },
+    { key: 'html', label: 'HTML/CSS' },
+    { key: 'sql', label: 'SQL' },
+  ];
   res.locals.WEEKDAYS = D.WEEKDAYS;
   res.locals.currentPath = req.path;
   res.locals.ok = req.query.ok || '';

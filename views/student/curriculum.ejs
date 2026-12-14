@@ -3,31 +3,39 @@
   <h1>خريطة المنهج</h1>
   <p>مواد <%= user.class_name || 'فصلك' %>، ومرجع كل مادة وحجمها وحالتها.</p>
 </div>
-<div class="card">
-  <div class="card-title"><%= user.class_name || 'فصلك' %></div>
-  <% if (!courses.length) { %>
-    <div class="empty">مفيش مواد مسجّلة.</div>
-  <% } else { %>
-    <div class="rows">
-      <% courses.forEach((c) => { %>
-        <div class="row">
-          <div class="row-main">
-            <div class="row-name"><%= c.subject %></div>
-            <div class="row-detail"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></div>
-          </div>
-          <div class="row-value"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : 'warn' %>"><%= c.status %></span></div>
+<% if (!courses.length) { %>
+  <div class="card"><div class="empty">مفيش مواد مسجّلة.</div></div>
+<% } else { %>
+  <div class="subjects">
+    <% courses.forEach((c) => { const v = subjectVisual(c.subject); %>
+      <div class="subject tone-<%= v.tone %>">
+        <% if (v.img) { %>
+          <img class="subject-img" src="<%= v.img %>" alt="" loading="lazy">
+        <% } else { %>
+          <div class="subject-well"><%- include('../partials/icon', { name: v.icon, size: 34 }) %></div>
+        <% } %>
+        <div class="subject-body">
+          <div class="subject-name"><%= c.subject %></div>
+          <div class="subject-note"><%= c.source %><%= c.size ? ' · ' + c.size : '' %></div>
+          <div class="subject-foot"><span class="chip <%= c.status === 'مكتمل' ? 'ok' : (c.status === 'جارٍ' ? '' : 'warn') %>"><%= c.status %></span></div>
         </div>
-      <% }) %>
-    </div>
-  <% } %>
-</div>
-<div class="card">
-  <div class="card-title">مسار البرمجة والذكاء الاصطناعي</div>
-  <div class="progress-head">
-    <span class="progress-name"><%= qureo ? qureo.track : 'QUREO — مسار جافاسكريبت' %></span>
-    <span class="progress-value"><%= qureo ? `${qureo.chapters_done} / ${qureo.chapters_total}` : '—' %></span>
+      </div>
+    <% }) %>
   </div>
-  <div class="bar"><span style="width: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
-  <p class="progress-note">42 فصلًا في 5 وحدات على منصة QUREO.<% if (qureo && qureo.certificate_on) { %> شهادتك صادرة <%= U.fmtDate(qureo.certificate_on) %>.<% } %></p>
+<% } %>
+
+<div class="card" style="margin-top:12px">
+  <div class="card-title"><span class="card-icon"><%- include('../partials/icon', { name: 'code', size: 16 }) %></span>مسار البرمجة والذكاء الاصطناعي</div>
+  <div class="progress-top">
+    <div>
+      <div class="progress-name"><%= qureo ? qureo.track : 'QUREO — مسار جافاسكريبت' %></div>
+      <div class="tiny">42 فصلًا في 5 وحدات</div>
+    </div>
+    <div class="big"><%= qureo ? qureo.chapters_done : 0 %><small>/<%= qureo ? qureo.chapters_total : 42 %></small></div>
+  </div>
+  <div class="track"><span class="fill" style="--w: <%= qureo ? U.pct(qureo.chapters_done, qureo.chapters_total) : 0 %>%"></span></div>
+  <% if (qureo && qureo.certificate_on) { %>
+    <p class="progress-note">شهادتك صادرة <%= U.fmtDate(qureo.certificate_on) %>.</p>
+  <% } %>
 </div>
 <%- include('../partials/foot') %>

@@ -15,6 +15,22 @@ function pickUrl() {
   return process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 }
 
+// باراميترات الرابط اللي pg بيفهمها فعلًا. أي باراميتر تاني (زي channel_binding
+// اللي Neon بيحطه في الرابط) pg بيقراه جزء من اسم القاعدة وبيفشل الاتصال.
+const PG_URL_PARAMS = new Set([
+  'application_name', 'fallback_application_name', 'connect_timeout',
+  'keepalives', 'keepalives_idle', 'options', 'statement_timeout', 'target_session_attrs',
+]);
+
+function cleanConnectionString(raw) {
+  const [base, query = ''] = String(raw).split('?');
+  const kept = query
+    .split('&')
+    .filter(Boolean)
+    .filter((pair) => PG_URL_PARAMS.has(pair.split('=')[0]));
+  return kept.length ? `${base}?${kept.join('&')}` : base;
+}
+
 async function createPg(url) {
   const pg = require('pg');
   const { Pool } = pg;
@@ -22,7 +38,7 @@ async function createPg(url) {
   // من غير كده pg بيرجعه Date بالتوقيت المحلي، وتحويله ISO بيرجع يوم لفوق/لتحت.
   pg.types.setTypeParser(1082, (value) => value);
   const needsSsl = process.env.DATABASE_SSL === 'true' || /sslmode=require/.test(url);
-  const connectionString = url.replace(/[?&]sslmode=require/, '').replace(/[?&]$/, '');
+  const connectionString = cleanConnectionString(url);
   const pool = new Pool({
     connectionString,
     ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
