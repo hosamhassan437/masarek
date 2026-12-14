@@ -330,8 +330,10 @@ body { background: #fff; }
     .msk2-hero-code { padding: 0 24px 18px; }
 }
 
-@media (max-width: 430px) {
-    .msk2-tabs a { flex: 0 0 auto; min-width: 60px; padding: 6px 8px; }
+@media (max-width: 480px) {
+    .msk2-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 4px; }
+    .msk2-tabs a { flex: 1 1 calc(33.333% - 4px); min-width: 0; padding: 6px 4px; }
+    .msk2-tab-label { overflow: visible; text-overflow: clip; }
 }
 
 @media (max-width: 359px) {
