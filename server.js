@@ -756,7 +756,7 @@ app.get('/admin/accounts.csv', teacherOnly, async (req, res, next) => {
     );
     const csv = U.toCsv([['الكود', 'الاسم', 'الفصل', 'كلمة السر الأولية'], ...rows.map((r) => [r.code, r.name, r.class_name, r.initial_password || ''])]);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="masarek-accounts.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="masarak-accounts.csv"');
     res.send(csv);
   } catch (err) { next(err); }
 });
