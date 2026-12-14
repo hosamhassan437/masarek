@@ -206,6 +206,29 @@ function csrfFrom(html) {
   const syncNoToken = await fetch(BASE + '/api/qureo/sync', { method: 'POST' });
   check('sync endpoint needs token', syncNoToken.status === 401 || syncNoToken.status === 503, syncNoToken.status);
   if (process.env.SYNC_TOKEN) {
+    const noTok = await fetch(BASE + '/api/qureo/credentials');
+    check('credentials endpoint needs token', noTok.status === 401, noTok.status);
+    const creds = await fetch(BASE + '/api/qureo/credentials?token=' + encodeURIComponent(process.env.SYNC_TOKEN));
+    const credsBody = await creds.json();
+    check('credentials endpoint answers with token', creds.status === 200 && typeof credsBody.count === 'number', creds.status);
+    const imp = await fetch(BASE + '/api/qureo/credentials', {
+      method: 'POST',
+      headers: { 'x-sync-token': process.env.SYNC_TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ csv: 'كود مسارك,كود الطالب,الاسم,كلمة مرور QUREO\nS1-01,476049854,ابراهيم,testpass1\n' }),
+    });
+    const impBody = await imp.json();
+    check('credentials import works', imp.status === 200 && impBody.saved === 1, imp.status + ' ' + JSON.stringify(impBody));
+    const res = await fetch(BASE + '/api/qureo/results', {
+      method: 'POST',
+      headers: { 'x-sync-token': process.env.SYNC_TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ runId: 'smoke', results: [{ code: 'S1-01', ok: true, chapters_done: 7, chapters_total: 42, diamond: 35, diamond_total: 210, last_activity: '2026-12-01T00:00:00.000Z' }] }),
+    });
+    const resBody = await res.json();
+    check('results endpoint applies numbers', res.status === 200 && resBody.updated === 1, res.status + ' ' + JSON.stringify(resBody));
+    const after = await req(admin, 'GET', '/admin/progress?q=S1-01');
+    check('synced numbers show on progress page', after.text.includes('7 / 42'), 'not shown');
+  }
+  if (process.env.SYNC_TOKEN) {
     const bad = await fetch(BASE + '/api/qureo/sync', { method: 'POST', headers: { 'x-sync-token': 'nope' } });
     check('sync endpoint rejects wrong token', bad.status === 401, bad.status);
     const good = await fetch(BASE + '/api/qureo/sync?limit=1', { method: 'POST', headers: { 'x-sync-token': process.env.SYNC_TOKEN } });

@@ -17,46 +17,7 @@ const path = require('path');
 const db = require('../src/db');
 const secrets = require('../src/secrets');
 const sync = require('../src/qureo-sync');
-
-function parseCsv(text) {
-  const rows = [];
-  let field = '';
-  let row = [];
-  let inQuotes = false;
-  const clean = text.replace(/^\uFEFF/, '');
-  for (let i = 0; i < clean.length; i += 1) {
-    const ch = clean[i];
-    if (inQuotes) {
-      if (ch === '"' && clean[i + 1] === '"') { field += '"'; i += 1; }
-      else if (ch === '"') inQuotes = false;
-      else field += ch;
-    } else if (ch === '"') inQuotes = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
-    else if (ch !== '\r') field += ch;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  return rows.filter((r) => r.some((c) => String(c).trim()));
-}
-
-function looksLikeCode(v) {
-  return /^S\d-\d{1,2}$/i.test(String(v || '').trim());
-}
-
-function fromCsv(text) {
-  const rows = parseCsv(text);
-  const out = [];
-  for (const r of rows) {
-    const cells = r.map((c) => String(c || '').trim());
-    const codeCell = cells.find(looksLikeCode);
-    if (!codeCell) continue;
-    const digits = cells.filter((c) => /^\d{6,12}$/.test(c));
-    const password = cells[cells.length - 1];
-    if (!digits.length || !password) continue;
-    out.push({ code: codeCell.toUpperCase(), qureo_id: digits[digits.length - 1], password });
-  }
-  return out;
-}
+const csv = require('../src/csv');
 
 async function main() {
   const args = process.argv.slice(2);

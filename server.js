@@ -8,6 +8,8 @@ const D = require('./src/data');
 const names = require('./src/names');
 const subjects = require('./src/subjects');
 const qureoSync = require('./src/qureo-sync');
+const secrets = require('./src/secrets');
+const csv = require('./src/csv');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -534,20 +536,163 @@ app.post('/admin/qureo/sync', teacherOnly, auth.checkCsrf, async (req, res, next
   } catch (err) { next(err); }
 });
 
-app.post('/api/qureo/sync', express.json(), async (req, res) => {
+// التحقق من توكن المزامنة (هيدر x-sync-token أو Authorization: Bearer أو ?token=)
+function syncTokenOk(req) {
   const crypto = require('crypto');
   const expected = String(process.env.SYNC_TOKEN || '');
+  if (!expected) return { ok: false, status: 503, error: 'SYNC_TOKEN مش متظبط على السيرفر.' };
   const given = String(
     req.get('x-sync-token') ||
     (req.get('authorization') || '').replace(/^Bearer\s+/i, '') ||
     req.query.token || ''
   );
-  if (!expected) return res.status(503).json({ error: 'SYNC_TOKEN مش متظبط على السيرفر.' });
   const a = Buffer.from(given);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return res.status(401).json({ error: 'توكن غلط.' });
+    return { ok: false, status: 401, error: 'توكن غلط.' };
   }
+  return { ok: true };
+}
+
+// قايمة الطلبة اللي عندهم بيانات QUREO — للمزامنة من جهاز المستر. كلمات السر بتفك هنا وبترجع للتوكين بس.
+app.get('/api/qureo/credentials', async (req, res) => {
+  const auth = syncTokenOk(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+  try {
+    if (!secrets.hasKey()) return res.status(503).json({ error: 'QUREO_ENC_KEY مش متظبط على السيرفر.' });
+    const rows = await db.all(
+      `SELECT u.code, u.qureo_username, u.qureo_password_enc
+         FROM users u
+        WHERE u.role = 'student' AND u.active AND NOT u.qureo_sync_disabled
+          AND u.qureo_username IS NOT NULL AND u.qureo_username <> ''
+          AND u.qureo_password_enc IS NOT NULL
+        ORDER BY u.code`,
+      []
+    );
+    const items = [];
+    for (const r of rows) {
+      try {
+        items.push({ code: r.code, qureo_username: r.qureo_username, qureo_password: secrets.decrypt(r.qureo_password_enc) });
+      } catch (err) {
+        console.error('[qureo-credentials] فك تشفير فشل للطالب', r.code);
+      }
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ count: items.length, items });
+  } catch (err) {
+    console.error('[qureo-credentials]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// استيراد بيانات دخول QUREO (JSON أو نص CSV) — بتتخزن مشفّرة، ومفيش أسرار في الرد.
+app.post('/api/qureo/credentials', express.json({ limit: '2mb' }), async (req, res) => {
+  const auth = syncTokenOk(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+  try {
+    if (!secrets.hasKey()) return res.status(503).json({ error: 'QUREO_ENC_KEY مش متظبط على السيرفر.' });
+    let items = Array.isArray(req.body && req.body.items) ? req.body.items : null;
+    if (!items && req.body && typeof req.body.csv === 'string') items = csv.parseCredentialsCsv(req.body.csv);
+    if (!items) return res.status(400).json({ error: 'ابعت {items:[{code,username,password}]} أو {csv:"..."}.' });
+    const users = await db.all("SELECT id, code FROM users WHERE role = 'student'", []);
+    const byCode = new Map(users.map((u) => [u.code, u.id]));
+    let saved = 0;
+    const unknown = [];
+    for (const it of items) {
+      const code = String((it && it.code) || '').trim().toUpperCase();
+      const username = String((it && (it.username || it.qureo_username || it.qureo_id)) || '').trim();
+      const password = String((it && it.password) || '');
+      const id = byCode.get(code);
+      if (!id || !username) { unknown.push(code || '?'); continue; }
+      await qureoSync.saveCredentials(id, username, password || null);
+      saved += 1;
+    }
+    res.json({ saved, unknown: unknown.slice(0, 50), unknown_count: unknown.length, total_items: items.length });
+  } catch (err) {
+    console.error('[qureo-credentials-import]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// نتايج المزامنة من جهاز المستر: بتتكتب في qureo_progress وبتتسجل في تقرير التشغيل.
+app.post('/api/qureo/results', express.json({ limit: '2mb' }), async (req, res) => {
+  const auth = syncTokenOk(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+  try {
+    const list = Array.isArray(req.body) ? req.body : (req.body && Array.isArray(req.body.results) ? req.body.results : null);
+    if (!list) return res.status(400).json({ error: 'ابعت مصفوفة نتايج أو {results:[...]}.' });
+    const users = await db.all("SELECT id, code, name FROM users WHERE role = 'student'", []);
+    const byCode = new Map(users.map((u) => [u.code, u]));
+    let updated = 0;
+    let failed = 0;
+    const unknown = [];
+    const report = [];
+    for (const r of list) {
+      const u = byCode.get(String((r && r.code) || '').trim().toUpperCase());
+      if (!u) { unknown.push(r && r.code); continue; }
+      if (r.ok) {
+        const last = r.last_activity ? new Date(r.last_activity) : null;
+        await db.query(
+          `UPDATE qureo_progress SET chapters_done = $2, chapters_total = $3, diamonds = $4, diamonds_total = $5,
+                  last_activity = $6, status = $7, synced_at = now(), sync_error = NULL, updated_at = now()
+            WHERE student_id = $1`,
+          [
+            u.id,
+            Number(r.chapters_done) || 0,
+            Number(r.chapters_total) || 0,
+            Number(r.diamond || r.diamonds) || 0,
+            Number(r.diamond_total || r.diamonds_total) || 0,
+            last && !Number.isNaN(last.getTime()) ? last : null,
+            Number(r.chapters_total) && Number(r.chapters_done) >= Number(r.chapters_total) ? 'مكتمل' : (Number(r.chapters_done) > 0 ? 'جارٍ' : 'لم يبدأ'),
+          ]
+        );
+        updated += 1;
+        report.push({ code: u.code, name: u.name, ok: true, chapters: `${r.chapters_done}/${r.chapters_total}`, diamonds: `${r.diamond || r.diamonds || 0}/${r.diamond_total || r.diamonds_total || 0}`, lastActivity: r.last_activity || null, error: null });
+      } else {
+        await db.query('UPDATE qureo_progress SET sync_error = $2, updated_at = now() WHERE student_id = $1', [
+          u.id,
+          String(r.error || 'فشل').slice(0, 300),
+        ]);
+        failed += 1;
+        report.push({ code: u.code, name: u.name, ok: false, chapters: null, diamonds: null, lastActivity: null, error: String(r.error || 'فشل').slice(0, 200) });
+      }
+    }
+    const runId = String((req.body && req.body.runId) || '').trim();
+    const tag = runId ? 'local:' + runId.slice(0, 40) : '';
+    if (tag) {
+      const existing = await db.one('SELECT id FROM qureo_sync_runs WHERE trigger_by = $1 ORDER BY id DESC LIMIT 1', [tag]);
+      if (existing) {
+        await db.query(
+          `UPDATE qureo_sync_runs SET finished_at = now(), requested = requested + $2,
+                  ok_count = ok_count + $3, fail_count = fail_count + $4,
+                  report = coalesce(report, '[]'::jsonb) || $5::jsonb
+            WHERE id = $1`,
+          [existing.id, list.length, updated, failed, JSON.stringify(report)]
+        );
+      } else {
+        await db.query(
+          `INSERT INTO qureo_sync_runs (started_at, finished_at, trigger_by, requested, ok_count, fail_count, skipped, stopped, report)
+           VALUES (now(), now(), $1, $2, $3, $4, $5, '', $6::jsonb)`,
+          [tag, list.length, updated, failed, unknown.length, JSON.stringify(report)]
+        );
+      }
+    } else {
+      await db.query(
+        `INSERT INTO qureo_sync_runs (started_at, finished_at, trigger_by, requested, ok_count, fail_count, skipped, stopped, report)
+         VALUES (now(), now(), 'local', $1, $2, $3, $4, '', $5::jsonb)`,
+        [list.length, updated, failed, unknown.length, JSON.stringify(report)]
+      );
+    }
+    res.json({ updated, failed, unknown: unknown.slice(0, 50), unknown_count: unknown.length, received: list.length });
+  } catch (err) {
+    console.error('[qureo-results]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/qureo/sync', express.json(), async (req, res) => {
+  const auth = syncTokenOk(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
   try {
     const raw = String((req.body && req.body.limit) || req.query.limit || 'all');
     const limit = raw === 'all' ? 500 : Math.max(1, Math.min(200, Number(raw) || 500));
