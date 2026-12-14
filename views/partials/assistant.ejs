@@ -1,0 +1,20 @@
+<% if (typeof user !== 'undefined' && user && user.role === 'student') { %>
+<div class="fikr" id="fikr" hidden data-ready="<%= assistantReady ? '1' : '0' %>" data-csrf="<%= csrf %>" role="dialog" aria-modal="false" aria-label="فكر — مساعد الدراسة">
+  <div class="fikr-head">
+    <span class="fikr-badge">فكر</span>
+    <span class="fikr-sub">مساعدك في الدراسة</span>
+    <button type="button" class="fikr-close" id="fikr-close" aria-label="إغلاق">&times;</button>
+  </div>
+  <div class="fikr-body" id="fikr-body" aria-live="polite"></div>
+  <form class="fikr-form" id="fikr-form" autocomplete="off">
+    <textarea id="fikr-input" rows="1" maxlength="800" placeholder="اكتب سؤالك هنا…" aria-label="سؤالك"></textarea>
+    <button type="submit" id="fikr-send" aria-label="إرسال">إرسال</button>
+  </form>
+  <p class="fikr-note" id="fikr-note">١٥ رسالة في اليوم — اسأل في المنهج وأنا معاك.</p>
+</div>
+<button type="button" class="fikr-fab" id="fikr-fab" aria-label="افتح فكر — مساعد الدراسة">
+  <span class="fikr-fab-dot" aria-hidden="true"></span>
+  <span>فكر</span>
+</button>
+<script src="/assistant.js" defer></script>
+<% } %>

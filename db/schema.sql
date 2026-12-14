@@ -169,3 +169,16 @@ CREATE TABLE IF NOT EXISTS certificates (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- مساعد «فكر»: محادثة كل طالب مع المساعد الدراسي
+CREATE TABLE IF NOT EXISTS assistant_messages (
+  id          SERIAL PRIMARY KEY,
+  student_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL CHECK (role IN ('user','assistant')),
+  content     TEXT NOT NULL,
+  tokens_in   INTEGER NOT NULL DEFAULT 0,
+  tokens_out  INTEGER NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS assistant_messages_student_idx ON assistant_messages (student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS assistant_messages_day_idx ON assistant_messages (created_at) WHERE role = 'user';

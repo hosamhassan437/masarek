@@ -13,6 +13,7 @@ const csv = require('./src/csv');
 const certificate = require('./src/certificate');
 const certificates = require('./src/certificates');
 const certIssue = require('./src/cert-issue');
+const assistant = require('./src/assistant');
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -50,6 +51,7 @@ app.use((req, res, next) => {
   res.locals.currentPath = req.path;
   res.locals.ok = req.query.ok || '';
   res.locals.err = req.query.err || '';
+  res.locals.assistantReady = assistant.ready();
   next();
 });
 
@@ -306,6 +308,27 @@ app.get('/progress', studentOnly, async (req, res, next) => {
         WHERE g.student_id = $1 AND g.score IS NOT NULL ORDER BY e.exam_date DESC NULLS LAST`, [req.user.id]
     );
     res.render('student/progress', { title: 'التقدم', qureo, courses, grades, cards });
+  } catch (err) { next(err); }
+});
+
+/* ============================ مساعد «فكر» ============================ */
+
+// آخر رسائل الطالب مع المساعد (عشان المحادثة تفضل ظاهرة لما يفتح الصفحة تاني)
+app.get('/assistant/history', studentOnly, async (req, res, next) => {
+  try {
+    const messages = await assistant.history(req.user.id);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ready: assistant.ready(), messages: messages.map((m) => ({ role: m.role, content: m.content })) });
+  } catch (err) { next(err); }
+});
+
+// سؤال جديد للمساعد — المفتاح على السيرفر بس
+app.post('/assistant/ask', studentOnly, express.json({ limit: '8kb' }), auth.checkCsrf, async (req, res, next) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = await assistant.ask(req.user, req.body && req.body.question);
+    if (result.error) return res.status(result.error === 'provider' ? 502 : 200).json({ error: result.error, limit: result.limit });
+    return res.json({ answer: result.answer, remaining: result.remaining, limit: result.limit });
   } catch (err) { next(err); }
 });
 
