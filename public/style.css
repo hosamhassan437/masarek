@@ -554,6 +554,7 @@ tr:last-child td { border-bottom: 0; }
 /* صورة الشهادة المحفوظة */
 .msk2-cert-shot { padding: 10px; border-radius: 18px; background: #fff; border: 1px solid var(--k-line-2); box-shadow: 0 18px 34px -26px rgb(8 24 39 / 0.6); }
 .msk2-cert-shot img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.table-wrap { max-width: 100%; -webkit-overflow-scrolling: touch; }
 
 /* ==========================================================================
    تمريرة الاستجابة (ديسمبر 2026): عرض كامل على الموبايل والتابلت والديسكتوب،
@@ -568,7 +569,7 @@ img, svg, video { max-width: 100%; }
 .wrap { width: 100%; max-width: 1360px; margin-inline: auto; padding: 14px 16px 30px; }
 @media (min-width: 720px) { .wrap { padding: 20px 26px 38px; } }
 @media (min-width: 1024px) { .wrap { max-width: 1440px; padding: 22px 34px 46px; } }
-@media (min-width: 1600px) { .wrap { max-width: 1600px; padding: 26px 48px 56px; } }
+@media (min-width: 1600px) { .wrap { max-width: none; padding: 26px 48px 56px; } }
 
 /* الدخول: كومبوزيشن متوسّط مش سطر طويل */
 @media (min-width: 900px) {
