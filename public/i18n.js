@@ -1,0 +1,494 @@
+/* مسارك — تبديل اللغة (عربي / إنجليزي)
+ *
+ * الفكرة: الصفحات بتترندر من السيرفر بالعربي، والملف ده بيترجم نصوص الواجهة في
+ * المتصفح من قاموس ثابت (عربي -> إنجليزي) + قواعد للأرقام والتواريخ.
+ * أي محتوى بيدخله المعلم (أسماء الطلبة، عناوين الدروس، أسماء الكتب) مش في القاموس،
+ * فبيفضل زي ما هو — وده المطلوب.
+ *
+ * الاختيار بيتحفظ في localStorage باسم masarek-lang، والاتجاه (rtl/ltr) بيتظبط
+ * على <html> قبل أول رسم من سكريبت صغير في الهيد.
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'masarek-lang';
+
+  /* ------------------------------- القاموس ------------------------------- */
+  var DICT = {
+    /* التنقل والهيدر */
+    'الرئيسية': 'Home',
+    'المنهج': 'Curriculum',
+    'الدروس': 'Lessons',
+    'الدروس والفيديوهات': 'Lessons & videos',
+    'الكتب': 'Books',
+    'المواعيد': 'Dates',
+    'الامتحانات': 'Exams',
+    'التقدم': 'Progress',
+    'شهادتي': 'My certificate',
+    'كلمة السر': 'Password',
+    'خروج': 'Sign out',
+    'لوحة المعلم': 'Teacher panel',
+    'الإحصائيات': 'Statistics',
+    'الطلاب': 'Students',
+    'كشف الحسابات': 'Account list',
+    'الثقافة المالية': 'Financial Literacy',
+    'أقسام المنصة': 'Platform sections',
+    'تبديل الوضع الفاتح والداكن': 'Switch light / dark mode',
+    'الوضع الفاتح / الداكن': 'Light / dark mode',
+    'منصة طلاب الثانوي': 'High school platform',
+    'مسارك': 'Masarek',
+    'مسارك · منصة طلاب الثانوي': 'Masarek · high school platform',
+
+    /* الدخول */
+    'تسجيل الدخول': 'Sign in',
+    'تسجيل الدخول بكود الطالب': 'Sign in with your student code',
+    'كود الطالب': 'Student code',
+    'دخول': 'Sign in',
+    'الكود وكلمة السر من المستر. المعلم بيدخل بكوده ويشوف كل الطلاب والدرجات.': 'Your code and password come from the teacher. The teacher signs in with their own code and sees every student and grade.',
+    '// منصة طلاب الثانوي': '// High school platform',
+    '// اللغات': '// Languages',
+    'لغات المسار': 'Track languages',
+    '4 لغات': '4 languages',
+    '// اللي جوه': '// Inside',
+    'المنصة بتعمل إيه': 'What the platform does',
+    'خريطة المنهج': 'Curriculum map',
+    'كل مادة ومرجعها وحالتها': 'Every subject, its source and status',
+    'المواعيد والتقييمات': 'Dates and assessments',
+    'جلسات المشروع البحثي وجدول الحصص': 'Research project sessions and the timetable',
+    'امتحانات الشهر': 'Monthly exams',
+    'الموعد والحالة ودرجتك': 'Date, status and your score',
+    'تقدّم QUREO': 'QUREO progress',
+    'الفصول المكتملة والشهادة': 'Completed chapters and the certificate',
+    'الصفحة مش موجودة.': 'Page not found.',
+
+    /* الحالة والفصول */
+    'مكتمل': 'Completed',
+    'جارٍ': 'In progress',
+    'لم يبدأ': 'Not started',
+    'لم يُحدد': 'Not set',
+    'قادم': 'Upcoming',
+    'قريبًا': 'Soon',
+    'تم': 'Done',
+    'حذف': 'Delete',
+    'إضافة': 'Add',
+    'رصد': 'Grade',
+    'الفصل': 'Class',
+    'الصف': 'Grade',
+    'المادة': 'Subject',
+    'النوع': 'Type',
+    'التاريخ': 'Date',
+    'الحالة': 'Status',
+    'الاسم': 'Name',
+    'الكود': 'Code',
+    'العنوان': 'Title',
+    'المرجع': 'Source',
+    'الحجم': 'Size',
+    'ملاحظة': 'Note',
+    'الترتيب': 'Sort',
+    'اعرض': 'Show',
+    'فصول': 'chapters',
+    'مسح': 'Clear',
+    'حفظ': 'Save',
+    'أخرى': 'Other',
+    'جلسة': 'Session',
+    'تسليم': 'Submission',
+    'بحث': 'Research',
+    'حاسب آلي': 'Computer',
+    'برمجة': 'Programming',
+    'ثقافة مالية': 'Financial Literacy',
+    'البرمجة والذكاء الاصطناعي': 'Programming & AI',
+    'الأمن السيبراني': 'Cybersecurity',
+    'المشروعات البحثية': 'Research projects',
+    'أولى ثانوي': 'First Secondary',
+    'ثانية ثانوي': 'Second Secondary',
+    '· أولى ثانوي': '· First Secondary',
+    '· ثانية ثانوي': '· Second Secondary',
+    'أولى ثانوي ·': 'First Secondary ·',
+    'الصف الأول الثانوي': 'First Secondary',
+    'الصف الثاني الثانوي': 'Second Secondary',
+    'أولى ثانوي — الصف الأول الثانوي': 'First Secondary',
+    'ثانية ثانوي — الصف الثاني الثانوي': 'Second Secondary',
+    'كل الفصول': 'All classes',
+    'كل الصفوف': 'All grades',
+    'منصة QUREO': 'QUREO platform',
+    'منصة SPRIX': 'SPRIX platform',
+    'منصة QUREO، مسار جافاسكريبت · 42 فصلًا في 5 وحدات': 'QUREO platform, JavaScript track · 42 chapters in 5 units',
+    'منصة SPRIX · 6 فصول، نحو 135 جزءًا': 'SPRIX platform · 6 chapters, about 135 parts',
+    '42 فصلًا': '42 chapters',
+
+    /* الكتب */
+    '// الكتب': '// Books',
+    'كتب الصفوف': 'Grade books',
+    'رفع كتاب': 'Upload a book',
+    'اختار الصف واسم الكتاب والملف (PDF لحد 12 ميجا). لو رفعت كتاب بنفس الاسم في نفس الصف، الملف القديم بيستبدل بالجديد على طول.': 'Pick the grade, the book name and the file (PDF up to 12 MB). Uploading a book with the same name in the same grade replaces the old file right away.',
+    'اسم الكتاب': 'Book name',
+    'الملف (PDF)': 'File (PDF)',
+    'لحد 12 ميجا.': 'Up to 12 MB.',
+    'ارفع الكتاب': 'Upload the book',
+    'مفيش كتب مرفوعة لسه.': 'No books uploaded yet.',
+
+    /* المنهج */
+    'مواد كل فصل ومرجعها وحالتها.': 'Each class subjects, their source and status.',
+    'مواد كل فصل (إعداد)': 'Class subjects (setup)',
+    'اللي بيتشيّك هنا بيظهر للطالب في صفحاته وكروت التقدّم. شيل العلامة عشان المادة تختفي من الفصل ده.': 'What is checked here shows up for the student on their pages and progress cards. Uncheck to hide the subject from this class.',
+    'حفظ مواد أولى ثانوي': 'Save First Secondary subjects',
+    'حفظ مواد ثانية ثانوي': 'Save Second Secondary subjects',
+    'مذكرة المادة · ملزمة من 66 صفحة': 'Subject booklet · 66 pages',
+    'مشروعات PBL · 10 مشروعات في 5 مجموعات': 'PBL projects · 10 projects in 5 groups',
+    'إضافة مادة': 'Add a subject',
+
+    /* الدروس */
+    '// الدروس': '// Lessons',
+    'إضافة درس جديد': 'Add a new lesson',
+    'عنوان الدرس': 'Lesson title',
+    'الوحدة / رقم الحصة': 'Unit / session number',
+    'فيديو يوتيوب': 'YouTube video',
+    'ملف PDF': 'PDF file',
+    'لينك خارجي': 'External link',
+    'لينك الفيديو أو اللينك الخارجي': 'Video or external link',
+    'يوتيوب بأي شكل: youtu.be أو watch?v= أو shorts أو embed.': 'YouTube in any form: youtu.be, watch?v=, shorts or embed.',
+    'ملف PDF (حد أقصى 12 ميجا)': 'PDF file (12 MB max)',
+    'وصف قصير': 'Short description',
+    'منشور للطلبة': 'Published to students',
+    'انشر الدرس': 'Publish the lesson',
+    'لسه مفيش دروس. أضف أول درس من الفورم فوق.': 'No lessons yet. Add the first one from the form above.',
+    'مثال: مقدمة في المتغيرات — جافاسكريبت': 'e.g. Introduction to variables — JavaScript',
+    'مثال: الوحدة 2 — الحصة 3': 'e.g. Unit 2 — Session 3',
+    'سطرين عن الدرس': 'A line or two about the lesson',
+    'ترتيب العرض': 'Display order',
+
+    /* المواعيد */
+    '// المواعيد': '// Dates',
+    'أقرب المواعيد': 'Next dates',
+    'إدارة المواعيد': 'Manage dates',
+    'جلسات المشروع البحثي والتسليمات وأي موعد يظهر للطلاب.': 'Research project sessions, submissions and any date shown to students.',
+    'إضافة موعد': 'Add a date',
+    'جدول الحصص الأسبوعي (يظهر للطلاب)': 'Weekly timetable (shown to students)',
+    'رجّعه قادم': 'Mark as upcoming',
+    'علّمه تم': 'Mark as done',
+    'التسليم النهائي للمشروع البحثي': 'Final research project submission',
+
+    /* الامتحانات */
+    '// الدرجات': '// Grades',
+    'الامتحانات ورصد الدرجات': 'Exams and grading',
+    'إدارة الامتحانات': 'Manage exams',
+    'قائمة الطلاب': 'Student list',
+    'أضف امتحان، وارصد الدرجات لكل فصل.': 'Add an exam and grade it for each class.',
+    'إضافة امتحان': 'Add an exam',
+    'عنوان الامتحان': 'Exam title',
+    'الساعة': 'Time',
+    'المدة (دقيقة)': 'Duration (minutes)',
+    'الدرجة النهائية': 'Max score',
+    'تفاصيل تظهر للطالب': 'Details shown to the student',
+    'رصد الدرجات': 'Grade students',
+    '30 سؤالًا في 30 دقيقة': '30 questions in 30 minutes',
+
+    /* لوحة المعلم */
+    '// لوحة المعلم': '// Teacher panel',
+    '// اختار الصف': '// Pick a grade',
+    'طلبة كل صف': 'Students in each grade',
+    'الفصول': 'Classes',
+    'شهادات QUREO': 'QUREO certificates',
+    'درجات مرصودة': 'Grades recorded',
+    '// الفصول': '// Classes',
+    'فصولك': 'Your classes',
+    '// النسخ الاحتياطي': '// Backup',
+    'نسخة احتياطية من قاعدة البيانات': 'Database backup',
+    'النسخ الاحتياطي مش متظبط على السيرفر. لازم تضيف': 'Backup is not configured on the server. Add',
+    'في إعدادات البيئة، وبعدها النسخ يشتغل لوحده.': 'in the environment settings, then backups run on their own.',
+    'اعمل نسخة احتياطية دلوقتي': 'Back up now',
+    '// المزامنة': '// Sync',
+    'توكن المزامنة': 'Sync token',
+    'التوكن مش متظبط على السيرفر. لازم تضيف': 'The token is not configured on the server. Add',
+    'في إعدادات البيئة الأول، وبعدها يظهر هنا.': 'in the environment settings first, then it shows up here.',
+
+    /* الطلاب */
+    'تحديث الأسماء من قائمة': 'Update names from a list',
+    'بحث بالاسم أو الكود': 'Search by name or code',
+    'إضافة طالب جديد': 'Add a new student',
+    'هيتولّد كود دخول وكلمة سر أولية، وتظهر لك مرة واحدة في كشف الحسابات.': 'A login code and an initial password are generated and shown to you once in the account list.',
+    'اسم أو كود أو كود QUREO': 'Name, code or QUREO code',
+    'مثال: مريم أو S1-05': 'e.g. Mariam or S1-05',
+    'مثال: الثقافة المالية — الصف الثاني بكالوريا': 'e.g. Financial Literacy — Grade 2',
+
+    /* التقدم */
+    'تقدم الطلاب': 'Student progress',
+    'فصول QUREO المكتملة وآخر نشاط لكل طالب، وتقدّم الثقافة المالية لتانية ثانوي. الأرقام بتيجي من حسابات الطلبة على QUREO نفسه.': 'Completed QUREO chapters and the last activity for each student, plus Financial Literacy progress for Second Secondary. The numbers come from the students own QUREO accounts.',
+    'مفتاح التشفير': 'Encryption key',
+    'مش متظبط على السيرفر، فمفيش بيانات دخول محفوظة ولا مزامنة.': 'is not configured on the server, so no credentials are stored and sync is off.',
+    'مزامنة QUREO': 'QUREO sync',
+    'بيدخل بحساب كل طالب عنده بيانات دخول، بيقرأ الفصول والألماس وآخر نشاط، وبيحدّث الأرقام اللي الطالب شايفها.': 'Signs in with each student account that has credentials, reads chapters, diamonds and last activity, and updates the numbers the student sees.',
+    'بيتابع واحد ورا التاني بتأخير بينهم، وبيقف فورًا لو QUREO رجّع تحدي أو 429.': 'It goes one by one with a delay between them, and stops at once if QUREO returns a challenge or 429.',
+    'عدد الطلبة في التشغيل ده': 'Students in this run',
+    'ابدأ بـ 3 لحد ما نتأكد إن كل حاجة تمام.': 'Start with 3 until we know everything is fine.',
+    'حدّث دلوقتي': 'Update now',
+    'للمزامنة اليومية من برّه:': 'For the daily sync from outside:',
+    'بهيدر': 'with header',
+    '(SYNC_TOKEN لسه مش متظبط).': '(SYNC_TOKEN is not set yet).',
+    'عدد الطلبة اللي عندهم بيانات دخول:': 'Students with stored credentials:',
+    'في العرض الحالي.': 'in the current view.',
+    'أكتر فصول مكتملة': 'Most chapters completed',
+    'تقدّم الثقافة المالية': 'Financial Literacy progress',
+    'الطلاب اللي عندهم «خطأ» في عمود QUREO: افتح صفحة الطالب تشوف سبب الفشل، أو شغّل المزامنة تاني.': 'Students with an error in the QUREO column: open the student page to see why, or run the sync again.',
+    'آخر نشاط': 'Last activity',
+
+    /* كشف الحسابات */
+    '// كشف الحسابات': '// Account list',
+    'أكواد الطلاب وكلمات السر': 'Student codes and passwords',
+    'اختار الصف': 'Pick a grade',
+    'اختار الصف فوق عشان تشوف أكواد وكلمات سر طلبته بس.': 'Pick a grade above to see only that grade codes and passwords.',
+
+    /* الإحصائيات */
+    '// الإحصائيات': '// Statistics',
+    'إحصائيات المنصة': 'Platform statistics',
+    'من المنصة نفسها': 'From the platform itself',
+    'الأرقام دي بتتسجل من المنصة نفسها أول ما الطالب بيدخل أو بيفتح صفحة.': 'These numbers are recorded by the platform itself when a student signs in or opens a page.',
+    'الحساب بدأ من دلوقتي، فمفيش بيانات قديمة قبل كده — الأرقام هتكبر يوم ورا يوم.': 'Counting starts now, so there is no older data — the numbers will grow day by day.',
+    'طالبًا دخلوا النهاردة': 'students signed in today',
+    'طالبًا دخلوا آخر 7 أيام': 'students signed in, last 7 days',
+    'طالبًا دخلوا آخر 30 يوم': 'students signed in, last 30 days',
+    'زيارة صفحات النهاردة': 'page views today',
+    'درسًا منشورًا': 'published lessons',
+    'كتابًا في المكتبة': 'books in the library',
+    'امتحانًا': 'exams',
+    'طالبًا مسجلًا': 'registered students',
+    'الزيارات اليومية — آخر 14 يوم': 'Daily visits — last 14 days',
+    'إجمالي آخر 7 أيام:': 'Last 7 days total:',
+    'زيارة · أعلى يوم:': 'views · busiest day:',
+    'زيارة · الأرقام تحت الأعمدة هي يوم الشهر.': 'views · the numbers under the bars are the day of the month.',
+    'أكثر الصفحات استخدامًا — آخر 30 يوم': 'Most used pages — last 30 days',
+    'أكثر الطلبة نشاطًا — آخر 7 أيام': 'Most active students — last 7 days',
+    'آخر عمليات تسجيل الدخول': 'Latest sign-ins',
+    'المعلم': 'Teacher',
+    'المعلم ·': 'Teacher ·',
+    'لسه مفيش زيارات مسجلة. أول ما الطلبة يفتحوا المنصة هتبدأ الأرقام تظهر هنا.': 'No visits recorded yet. As soon as students open the platform the numbers will start showing here.',
+    'مفيش صفحات متسجلة لسه.': 'No pages recorded yet.',
+    'مفيش نشاط طلبة في آخر 7 أيام.': 'No student activity in the last 7 days.',
+    'مفيش عمليات دخول متسجلة لسه.': 'No sign-ins recorded yet.',
+    'بدون فصل': 'No class',
+    'لسه مفيش دروس.': 'No lessons yet.',
+
+    /* فكر */
+    'فكر': 'Fikr',
+    'مساعدك الدراسي': 'Your study assistant',
+    'اسأل فكر': 'Ask Fikr',
+    'اكتب سؤالك…': 'Type your question…',
+    'إرسال': 'Send',
+    'إغلاق': 'Close',
+    'الحد اليومي': 'Daily limit',
+
+    /* عام */
+    'حفظ': 'Save',
+    'رجوع': 'Back',
+    'فتح': 'Open',
+    'تحميل': 'Download',
+    'تنزيل': 'Download',
+    'شهادة': 'Certificate',
+    'الشهادة': 'Certificate',
+    'بدون شهادة': 'no certificate',
+    'لم يُحدد اليوم بعد': 'day not set yet',
+    'لم يُحدد اليوم': 'day not set',
+    'أولى ثانوي ١': 'First Secondary 1',
+    'أولى ثانوي ٢': 'First Secondary 2',
+    'ثانية ثانوي ٢': 'Second Secondary 2',
+    'ثانية إعدادي ٣': 'Second Preparatory 3',
+    'أولى إعدادي ٣': 'First Preparatory 3',
+    'المشروع البحثي': 'research project'
+  };
+
+  /* قواعد للأرقام والتواريخ (بعد القاموس) */
+  var MONTHS = {
+    'يناير': 'January', 'فبراير': 'February', 'مارس': 'March', 'أبريل': 'April',
+    'مايو': 'May', 'يونيو': 'June', 'يوليو': 'July', 'أغسطس': 'August',
+    'سبتمبر': 'September', 'أكتوبر': 'October', 'نوفمبر': 'November', 'ديسمبر': 'December'
+  };
+  var DAYS = {
+    'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday',
+    'الخميس': 'Thursday', 'الجمعة': 'Friday', 'السبت': 'Saturday'
+  };
+
+  var RULES = [
+    [/^النهاردة\s+(\d{1,2}:\d{2})\s*م$/, 'Today $1 PM'],
+    [/^النهاردة\s+(\d{1,2}:\d{2})\s*ص$/, 'Today $1 AM'],
+    [/^أمس\s+(\d{1,2}:\d{2})\s*م$/, 'Yesterday $1 PM'],
+    [/^أمس\s+(\d{1,2}:\d{2})\s*ص$/, 'Yesterday $1 AM'],
+    [/^النهاردة\s+(.+)$/, 'Today $1'],
+    [/^أمس\s+(.+)$/, 'Yesterday $1'],
+    [/(\d{1,2}:\d{2})\s*م$/, '$1 PM'],
+    [/(\d{1,2}:\d{2})\s*ص$/, '$1 AM'],
+    [/^(\d+)\s*طالبًا$/, '$1 students'],
+    [/^(\d+)\s*طالب$/, '$1 student'],
+    [/^(\d+)\s*طلبة$/, '$1 students'],
+    [/^(\d+)\s*زيارة$/, '$1 views'],
+    [/^(\d+)\s*فصول$/, '$1 chapters'],
+    [/^(\d+)\s*فصلًا$/, '$1 chapters'],
+    [/^(\d+)\s*فصل$/, '$1 chapter'],
+    [/^(\d+)\s*كتاب$/, '$1 books'],
+    [/^(\d+)\s*درس$/, '$1 lessons'],
+    [/^(\d+)\s*شهادة$/, '$1 certificates'],
+    [/^(\d+)\s*امتحان$/, '$1 exams'],
+    [/^(\d+)\s*لغات$/, '$1 languages'],
+    [/^(\d+)\s*أسئلة في (\d+)\s*(?:دقيقة|دقائق)$/, '$1 questions in $2 minutes'],
+    [/^(\d+)\s*سؤالًا في (\d+)\s*(?:دقيقة|دقائق)$/, '$1 questions in $2 minutes'],
+    [/^(\d+)\s*طالب في القائمة الحالية\.$/, '$1 students in the current list.'],
+    [/^الطلاب \((\d+)\)$/, 'Students ($1)'],
+    [/^من (\d+) في العرض الحالي\.$/, 'out of $1 in the current view.'],
+    [/^رصد (\d+) من (\d+)$/, 'graded $1 of $2'],
+    [/^·\s*رصد (\d+) من (\d+)$/, '· graded $1 of $2'],
+    [/^·\s*بدون شهادة$/, '· no certificate'],
+    [/^·\s*(\d+) ديسمبر$/, '· $1 December'],
+    [/^·\s*لم يُحدد$/, '· not set'],
+    [/^(\d+)\s*طالبًا · افتح الكشف$/, '$1 students · open the list'],
+    [/^(\d+)\s*طالبًا · افتح القائمة$/, '$1 students · open the list'],
+    [/^(\d+)\s*طالبًا · افتح الكشف$/, '$1 students · open the list'],
+    [/^·\s*(\d+)\s*طالب$/, '· $1 student'],
+    [/^الحصة\s*([0-9–-]+)\s*·\s*(.+)$/, 'Session $1 · $2'],
+    [/^(\d+) ديسمبر — (\d+) زيارة · (\d+) طالب$/, '$1 December — $2 views · $3 student'],
+    [/^آخر نشاط النهاردة\s+(.+)$/, 'Last activity today $1']
+  ];
+
+  function norm(text) {
+    return String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  }
+
+  function translate(raw) {
+    var t = norm(raw);
+    if (!t) return null;
+    if (Object.prototype.hasOwnProperty.call(DICT, t)) return DICT[t];
+
+    // عنوان الصفحة: "الإحصائيات — مسارك"
+    var titleMatch = t.match(/^(.+?)\s*—\s*مسارك$/);
+    if (titleMatch) {
+      var head = translate(titleMatch[1]) || titleMatch[1];
+      return head + ' — Masarek';
+    }
+
+    // أيام وأشهر: "الثلاثاء 8 ديسمبر 2026"
+    var withDate = t;
+    var changed = false;
+    Object.keys(DAYS).forEach(function (k) {
+      if (withDate.indexOf(k) === 0) { withDate = withDate.replace(k, DAYS[k]); changed = true; }
+    });
+    Object.keys(MONTHS).forEach(function (k) {
+      if (withDate.indexOf(k) !== -1) { withDate = withDate.split(k).join(MONTHS[k]); changed = true; }
+    });
+    if (changed && !/[\u0600-\u06FF]/.test(withDate)) return withDate;
+
+    for (var i = 0; i < RULES.length; i += 1) {
+      if (RULES[i][0].test(t)) {
+        var out = t.replace(RULES[i][0], RULES[i][1]);
+        if (Object.prototype.hasOwnProperty.call(DICT, out)) return DICT[out];
+        // لو فاضل جزء عربي في الناتج، نجرّب نترجمه كمان مرة (زي «Session 1 · أولى ثانوي ٢»)
+        if (/[\u0600-\u06FF]/.test(out) && out !== t) {
+          var again = translate(out);
+          if (again && again !== out) return again;
+        }
+        return out;
+      }
+    }
+
+    // "16 زيارة · 1 طالب" وأمثالها: ترجمة أجزاء
+    if (/·/.test(t)) {
+      var parts = t.split('·').map(function (p) { return norm(p); });
+      var translatedParts = parts.map(function (p) {
+        if (!p) return '';
+        var single = translate(p);
+        return single || p;
+      });
+      var joined = translatedParts.filter(function (p) { return p !== ''; }).join(' · ');
+      if (joined !== t) return joined;
+    }
+    return null;
+  }
+
+  /* ------------------------------- التطبيق ------------------------------- */
+
+  var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-confirm'];
+
+  function translateNode(node) {
+    var parent = node.parentElement;
+    if (!parent) return;
+    if (SKIP_TAGS[parent.tagName]) return;
+    if (parent.closest('[data-i18n-skip]')) return;
+    var value = node.nodeValue;
+    if (!value || !/[\u0600-\u06FF]/.test(value)) return;
+    var out = translate(value);
+    if (out != null && out !== norm(value)) {
+      // نحافظ على المسافات حول النص
+      var lead = value.match(/^\s*/)[0];
+      var tail = value.match(/\s*$/)[0];
+      node.nodeValue = lead + out + tail;
+    }
+  }
+
+  function walk(root) {
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(translateNode);
+  }
+
+  function translateAttrs(root) {
+    var els = root.querySelectorAll('[placeholder], [title], [aria-label], [alt], [data-confirm]');
+    for (var i = 0; i < els.length; i += 1) {
+      for (var a = 0; a < ATTRS.length; a += 1) {
+        var attr = ATTRS[a];
+        var val = els[i].getAttribute(attr);
+        if (!val || !/[\u0600-\u06FF]/.test(val)) continue;
+        var out = translate(val);
+        if (out != null) els[i].setAttribute(attr, out);
+      }
+    }
+  }
+
+  function current() {
+    try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; }
+  }
+
+  function setDir(lang) {
+    var html = document.documentElement;
+    html.setAttribute('lang', lang === 'en' ? 'en' : 'ar');
+    html.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+    html.setAttribute('data-lang', lang);
+  }
+
+  function label(lang) {
+    var btn = document.getElementById('lang-toggle');
+    if (!btn) return;
+    btn.textContent = lang === 'en' ? 'ع' : 'EN';
+    btn.setAttribute('aria-label', lang === 'en' ? 'التبديل إلى العربية' : 'Switch to English');
+    btn.setAttribute('title', lang === 'en' ? 'التبديل إلى العربية' : 'Switch to English');
+  }
+
+  function apply(lang) {
+    setDir(lang);
+    label(lang);
+    document.documentElement.setAttribute('data-i18n', '1');
+    if (lang !== 'en') return;
+    if (document.title) {
+      var titleOut = translate(document.title);
+      if (titleOut) document.title = titleOut;
+    }
+    walk(document.body);
+    translateAttrs(document.body);
+  }
+
+  function boot() {
+    apply(current());
+    document.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('#lang-toggle') : null;
+      if (!btn) return;
+      var next = current() === 'en' ? 'ar' : 'en';
+      try { localStorage.setItem(KEY, next); } catch (e) {}
+      if (next === 'ar') { window.location.reload(); return; }
+      apply('en');
+    });
+  }
+
+  window.MasarekI18n = { apply: apply, translate: translate, current: current };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
