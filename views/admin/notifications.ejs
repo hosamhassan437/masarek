@@ -1,0 +1,68 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الإشعارات', title: 'إرسال إشعار', note: 'للطلبة' }) %>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'spark', size: 17 }) %></span>
+      إشعار يدوي (إعلان)
+    </div>
+    <form class="form" method="post" action="/admin/notifications">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field">
+        <label for="n-title">العنوان</label>
+        <input id="n-title" name="title" required maxlength="160" placeholder="مثال: مراجعة يوم الخميس">
+      </div>
+      <div class="field">
+        <label for="n-body">النص</label>
+        <textarea id="n-body" name="body" maxlength="400" placeholder="تفاصيل قصيرة للطلبة"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="n-class">الفصل</label>
+          <select id="n-class" name="class_id">
+            <option value="">كل الفصول</option>
+            <% classes.forEach((c) => { %>
+              <option value="<%= c.id %>"><%= c.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="n-link">لينك داخلي (اختياري)</label>
+          <input id="n-link" name="link" dir="ltr" style="text-align:left" placeholder="/lessons">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit">ابعت الإشعار</button>
+      </div>
+    </form>
+    <p class="hint" style="margin-top:10px">
+      الإشعارات بتوصل كمان تلقائيًا لما تنشر درس، أو ترفع كتاب، أو تضيف امتحان/موعد/حصة — لكل طلبة الفصل المستهدف.
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'clock', size: 17 }) %></span>
+      آخر الإعلانات
+    </div>
+    <% if (!sent.length) { %>
+      <div class="empty">مفيش إعلانات مبعوتة لسه.</div>
+    <% } else { %>
+      <div class="rows">
+        <% sent.forEach((r) => { %>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-name"><%= r.title %></div>
+              <div class="row-detail">
+                <%= r.when %><% if (r.body) { %> · <%= r.body %><% } %>
+              </div>
+            </div>
+            <div class="row-value"><%= r.read_count %> / <%= r.recipients %> قرأوه</div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/foot') %>
