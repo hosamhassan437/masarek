@@ -1470,20 +1470,110 @@ app.get('/admin/accounts.csv', teacherOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-/* ============================ الحصص المباشرة (تجربة Jitsi) ============================ */
+/* ============================ الحصص المباشرة ============================ */
 
-// صفحة تجربة واحدة: لو حسام مش عايزها، بتتمسح بكوميت واحد (المسار ده + views/live.ejs + لينك الهيدر).
-app.get('/live', async (req, res, next) => {
+const OPEN_BEFORE_MIN = 10;   // زرار «ادخل الحصة» بيفتح قبل الميعاد بـ10 دقايق
+
+function sessionState(row, now) {
+  const start = new Date(row.starts_at).getTime();
+  const openAt = start - OPEN_BEFORE_MIN * 60000;
+  const closeAt = start + Number(row.duration_min || 60) * 60000;
+  const t = now || Date.now();
+  if (t < openAt) return 'soon';
+  if (t <= closeAt) return 'open';
+  return 'ended';
+}
+
+app.get('/admin/sessions', teacherOnly, async (req, res, next) => {
   try {
-    if (!req.user) return res.redirect('/login');
-    const domain = String(process.env.JITSI_DOMAIN || 'meet.ffmuc.net').replace(/^https?:\/\//, '').replace(/\/+$/, '');
-    const room = 'masarek-demo-' + (req.user.class_id || 'teacher');
-    const name = String(req.user.name || '').slice(0, 60);
-    const jitsiUrl = `https://${domain}/${room}#userInfo.displayName=%22${encodeURIComponent(name)}%22`
-      + '&config.prejoinPageEnabled=false&config.startWithAudioMuted=true&config.startWithVideoMuted=false'
-      + '&config.disableDeepLinking=true&interfaceConfig.SHOW_JITSI_WATERMARK=false';
+    const editId = Number(req.query.edit) || null;
+    const rows = await db.all(
+      `SELECT s.*, c.name AS class_name FROM public.live_sessions s
+         LEFT JOIN classes c ON c.id = s.class_id
+        ORDER BY s.starts_at DESC`
+    );
+    const classes = await db.all('SELECT * FROM classes ORDER BY sort, id');
+    const now = Date.now();
+    const sessions = rows.map((r) => ({
+      ...r,
+      state: sessionState(r, now),
+      whenDate: new Intl.DateTimeFormat('en-CA', { timeZone: U.TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(r.starts_at)),
+      whenTime: new Intl.DateTimeFormat('en-GB', { timeZone: U.TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(r.starts_at)),
+    }));
+    const edit = editId ? sessions.find((x) => x.id === editId) || null : null;
     res.setHeader('Cache-Control', 'private, no-store');
-    res.render('live', { title: 'حصة مباشرة (تجربة)', room, jitsiUrl, domain });
+    res.render('admin/sessions', { title: 'الحصص المباشرة', sessions, classes, edit, openBefore: OPEN_BEFORE_MIN });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/sessions', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const back = '/admin/sessions';
+    const title = String(req.body.title || '').trim();
+    const classId = Number(req.body.class_id) || null;
+    const date = String(req.body.date || '').trim();
+    const time = String(req.body.time || '').trim();
+    const duration = Math.max(5, Math.min(600, Number(req.body.duration_min) || 60));
+    const joinUrl = String(req.body.join_url || '').trim();
+    const note = String(req.body.note || '').trim();
+    if (!title || !date || !time) {
+      return res.redirect(back + '?err=' + encodeURIComponent('العنوان والتاريخ والوقت مطلوبين.'));
+    }
+    if (!/^https:\/\/[^\s]+$/i.test(joinUrl)) {
+      return res.redirect(back + '?err=' + encodeURIComponent('لينك الميتنج لازم يبدأ بـ https:// — مثال: https://meet.google.com/abc-defg-hij'));
+    }
+    const startsAt = `${date} ${time}:00`;
+    const id = Number(req.body.id) || null;
+    if (id) {
+      await db.query(
+        `UPDATE public.live_sessions
+            SET title=$1, class_id=$2, starts_at=($3::timestamp AT TIME ZONE $4), duration_min=$5, join_url=$6, note=$7
+          WHERE id=$8`,
+        [title, classId, startsAt, U.TZ, duration, joinUrl, note, id]
+      );
+    } else {
+      await db.query(
+        `INSERT INTO public.live_sessions (title, class_id, starts_at, duration_min, join_url, note)
+         VALUES ($1,$2,($3::timestamp AT TIME ZONE $4),$5,$6,$7)`,
+        [title, classId, startsAt, U.TZ, duration, joinUrl, note]
+      );
+    }
+    res.redirect(back + '?ok=' + encodeURIComponent(id ? 'اتعدلت الحصة.' : 'اتضافت الحصة.'));
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/sessions/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    await db.query('DELETE FROM public.live_sessions WHERE id = $1', [Number(req.params.id)]);
+    res.redirect('/admin/sessions?ok=' + encodeURIComponent('اتمسحت الحصة.'));
+  } catch (err) { next(err); }
+});
+
+app.get('/sessions', studentOnly, async (req, res, next) => {
+  try {
+    const rows = await db.all(
+      `SELECT s.*, c.name AS class_name FROM public.live_sessions s
+         LEFT JOIN classes c ON c.id = s.class_id
+        WHERE s.class_id IS NULL OR s.class_id = $1
+        ORDER BY s.starts_at ASC`,
+      [req.user.class_id || 0]
+    );
+    const now = Date.now();
+    const sessions = rows.map((r) => {
+      const state = sessionState(r, now);
+      return {
+        ...r,
+        state,
+        openAt: new Date(new Date(r.starts_at).getTime() - OPEN_BEFORE_MIN * 60000).toISOString(),
+        whenDate: new Intl.DateTimeFormat('en-CA', { timeZone: U.TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(r.starts_at)),
+        whenTime: new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: U.TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(r.starts_at)),
+        openTime: new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: U.TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(new Date(r.starts_at).getTime() - OPEN_BEFORE_MIN * 60000)),
+      };
+    });
+    const live = sessions.filter((x) => x.state !== 'ended');
+    const past = sessions.filter((x) => x.state === 'ended').reverse();
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.render('student/sessions', { title: 'الحصص المباشرة', live, past, openBefore: OPEN_BEFORE_MIN });
   } catch (err) { next(err); }
 });
 
