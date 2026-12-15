@@ -15,13 +15,13 @@
       <div class="msk2-card" data-reveal style="--i:<%= i %>">
         <div style="display:flex;align-items:flex-start;gap:10px">
           <div style="flex:1;min-width:0">
-            <div class="row-name"><%= s.title %></div>
+            <div class="row-name"><span class="live-dot <%= s.state === 'open' ? 'live-dot--live' : 'live-dot--soon' %>" aria-hidden="true"></span><%= s.title %></div>
             <div class="row-detail">
               <%= U.fmtDate(s.starts_at) %> · <%= s.whenTime %> · <%= s.duration_min %> دقيقة
               <% if (s.note) { %><br><%= s.note %><% } %>
             </div>
           </div>
-          <span class="chip <%= s.state === 'open' ? 'ok' : '' %>"><%= s.state === 'open' ? 'شغالة دلوقتي' : 'لسه جاية' %></span>
+          <span class="chip <%= s.state === 'open' ? 'live' : 'soon' %>"><%= s.state === 'open' ? 'شغالة دلوقتي' : 'لسه جاية' %></span>
         </div>
         <div class="actions" style="margin-top:12px">
           <% if (s.state === 'open') { %>
@@ -46,10 +46,10 @@
           <% past.forEach((s) => { %>
             <div class="row">
               <div class="row-main">
-                <div class="row-name"><%= s.title %></div>
+                <div class="row-name"><span class="live-dot <%= s.state === 'open' ? 'live-dot--live' : 'live-dot--soon' %>" aria-hidden="true"></span><%= s.title %></div>
                 <div class="row-detail"><%= U.fmtDate(s.starts_at) %> · <%= s.whenTime %></div>
               </div>
-              <div class="row-value"><span class="chip warn">خلصت</span></div>
+              <div class="row-value"><span class="chip ended">خلصت</span></div>
             </div>
           <% }) %>
         </div>
