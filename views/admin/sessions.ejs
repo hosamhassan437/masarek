@@ -1,0 +1,92 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الحصص', title: 'الحصص المباشرة', note: sessions.length + ' حصة' }) %>
+
+  <details class="msk2-card" style="margin-bottom:16px" <%= edit ? 'open' : '' %>>
+    <summary class="summary"><%= edit ? 'تعديل الحصة: ' + edit.title : 'إضافة حصة جديدة' %></summary>
+    <form class="form" method="post" action="/admin/sessions" style="margin-top:14px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="id" value="<%= edit ? edit.id : '' %>">
+      <div class="field">
+        <label for="s-title">عنوان الحصة</label>
+        <input id="s-title" name="title" required maxlength="120" value="<%= edit ? edit.title : '' %>" placeholder="مثال: مراجعة الفصل الثالث">
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="s-class">الفصل</label>
+          <select id="s-class" name="class_id">
+            <option value="">كل الفصول</option>
+            <% classes.forEach((c) => { %>
+              <option value="<%= c.id %>" <%= edit && edit.class_id === c.id ? 'selected' : '' %>><%= c.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-duration">المدة (دقيقة)</label>
+          <input id="s-duration" name="duration_min" type="number" min="5" max="600" value="<%= edit ? edit.duration_min : 60 %>">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="s-date">التاريخ</label>
+          <input id="s-date" name="date" type="date" required value="<%= edit ? edit.whenDate : '' %>">
+        </div>
+        <div class="field">
+          <label for="s-time">الوقت</label>
+          <input id="s-time" name="time" type="time" required value="<%= edit ? edit.whenTime : '' %>">
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-url">لينك الميتنج</label>
+        <input id="s-url" name="join_url" required dir="ltr" style="text-align:left" value="<%= edit ? edit.join_url : '' %>" placeholder="https://meet.google.com/abc-defg-hij">
+        <span class="hint">Google Meet أو Zoom أو Teams — أي لينك بيبدأ بـ https. نفس اللينك ينفع لحصص كتير.</span>
+      </div>
+      <div class="field">
+        <label for="s-note">ملاحظة (اختياري)</label>
+        <input id="s-note" name="note" maxlength="200" value="<%= edit ? edit.note : '' %>" placeholder="مثال: هنحل امتحان الشهر">
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit"><%= edit ? 'حفظ التعديل' : 'إضافة الحصة' %></button>
+        <% if (edit) { %><a class="btn ghost" href="/admin/sessions">إلغاء</a><% } %>
+      </div>
+    </form>
+  </details>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'calendar', size: 17 }) %></span>
+      كل الحصص (<%= sessions.length %>)
+    </div>
+    <% if (!sessions.length) { %>
+      <div class="empty">مفيش حصص لسه. أضف أول حصة من الفورم فوق.</div>
+    <% } else { %>
+      <div class="rows">
+        <% sessions.forEach((s) => { %>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-name"><%= s.title %></div>
+              <div class="row-detail">
+                <%= U.fmtDate(s.starts_at) %> · <%= s.whenTime %> · <%= s.duration_min %> دقيقة · <%= s.class_name || 'كل الفصول' %>
+                <% if (s.note) { %><br><%= s.note %><% } %>
+                <br><a href="<%= s.join_url %>" target="_blank" rel="noopener" dir="ltr" style="word-break:break-all"><%= s.join_url %></a>
+              </div>
+              <div class="actions">
+                <a class="btn small ghost" href="/admin/sessions?edit=<%= s.id %>">تعديل</a>
+                <form method="post" action="/admin/sessions/<%= s.id %>/delete" data-confirm="تحذف الحصة دي؟">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn small danger" type="submit">حذف</button>
+                </form>
+              </div>
+            </div>
+            <div class="row-value">
+              <span class="chip <%= s.state === 'open' ? 'ok' : (s.state === 'soon' ? '' : 'warn') %>">
+                <%= s.state === 'open' ? 'شغالة دلوقتي' : (s.state === 'soon' ? 'لسه جاية' : 'خلصت') %>
+              </span>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/foot') %>
