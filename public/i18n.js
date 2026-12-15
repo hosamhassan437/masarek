@@ -345,8 +345,8 @@
     'تجربة الحصة المباشرة': 'Live session trial',
     'دي صفحة تجربة بس — مفيش أي بيانات محفوظة. الميتنج شغال بـ Jitsi جوه المنصة، واسمك بيتحط تلقائيًا. لو مش عاجبك، الصفحة كلها بتتمسح بكوميت واحد.': 'This is a trial page only — nothing is saved. The meeting runs on Jitsi inside the platform, and your name is filled in automatically. If you do not like it, the whole page goes away in one commit.',
     'لو الصفحة طلبت منك إذن الكاميرا والمايك، اقبل — ده المطلوب للدخول للحصة. ولو ظهرت رسالة «moderator»، معناها إن السيرفر العام بيطلب تسجيل دخول وهنغيّره.': 'If the page asks for camera and microphone permission, accept it — that is what joining the session needs. If a moderator message appears, the public server is asking for a sign-in and we will switch it.',
-    'لم يُحدد اليوم بعد': 'day not set yet',
-    'لم يُحدد اليوم': 'day not set',
+    'لم يُحدد اليوم بعد': 'Date not set yet',
+    'لم يُحدد اليوم': 'Date not set',
     'أولى ثانوي ١': 'First Secondary 1',
     'أولى ثانوي ٢': 'First Secondary 2',
     'ثانية ثانوي ٢': 'Second Secondary 2',
@@ -476,6 +476,10 @@
     'الصفحة دي مش متاحة لحسابك.': 'This page isn\'t available for your account.',
     'رجوع للرئيسية': 'Back to home',
 
+    'تمت': 'Done',
+    'مسار جافاسكريبت': 'JavaScript track',
+    'جافاسكريبت': 'JavaScript',
+
   };
 
   /* قواعد للأرقام والتواريخ (بعد القاموس) */
@@ -490,6 +494,36 @@
   };
 
   var RULES = [
+    [/^(\d+)\/(\d+) فصل$/, '$1/$2 chapters'],
+    [/^(\d+) فصل من (\d+)$/, '$1 of $2 chapters'],
+    [/^دروس وفيديوهات (.+)$/, 'Lessons & videos for $1'],
+    [/^([\d.]+) ميجا$/, '$1 MB'],
+    [/^آخر تحديث (.+)$/, 'last updated $1'],
+    [/^(\d+) مواعيد$/, '$1 dates'],
+    [/^(\d+) جزء من (\d+)$/, '$1 of $2 parts'],
+    [/^امتحانات (.+) ودرجاتك اللي اتسجلت\.$/, 'Exams for $1 and the scores recorded for you.'],
+    [/^(.+) — لم يُحدد اليوم بعد$/, '$1 — date not set yet'],
+    [/^(.+) ديسمبر (\d{4}) — لم يُحدد اليوم بعد$/, '$1 December $2 — date not set yet'],
+    [/^(\d+) ديسمبر (\d{4})$/, '$1 December $2'],
+    [/^(\d+) يناير (\d{4})$/, '$1 January $2'],
+    [/^(\d+) فبراير (\d{4})$/, '$1 February $2'],
+    [/^(\d+) مارس (\d{4})$/, '$1 March $2'],
+    [/^(\d+) أبريل (\d{4})$/, '$1 April $2'],
+    [/^(\d+) مايو (\d{4})$/, '$1 May $2'],
+    [/^(\d+) يونيو (\d{4})$/, '$1 June $2'],
+    [/^(\d+) يوليو (\d{4})$/, '$1 July $2'],
+    [/^(\d+) أغسطس (\d{4})$/, '$1 August $2'],
+    [/^(\d+) سبتمبر (\d{4})$/, '$1 September $2'],
+    [/^(\d+) أكتوبر (\d{4})$/, '$1 October $2'],
+    [/^(\d+) نوفمبر (\d{4})$/, '$1 November $2'],
+    [/^(\d+) ديسمبر$/, '$1 December'],
+    [/^الشهادة صادرة (.+)$/, 'Certificate issued $1'],
+    [/^شهادتك صادرة (.+)$/, 'certificate issued $1'],
+    [/^شهادة QUREO (.+)$/, 'QUREO certificate $1'],
+    [/^شهادة (.+) صادرة (.+) — تقدر تنزّلها على جهازك\.$/, '$1 certificate issued $2 — you can download it to your device.'],
+    [/^شهادة (.+) — نزّلها على جهازك بضغطة واحدة\.$/, '$1 certificate — download it to your device in one tap.'],
+    [/^بيتحدّث بعد ما تحل على منصة (.+)$/, 'updates after you solve on the $1 platform'],
+    [/^مواد (.+)، ومرجع كل مادة وحجمها وحالتها\.$/, 'Subjects for $1, with each subject\'s source, size and status.'],
     [/^أهلًا،\s*(.+)$/, 'Welcome, $1'],
     [/^(\d+) فصل مكتمل من (\d+)$/, '$1 of $2 chapters done'],
     [/^فصل مكتمل من (\d+)$/, 'of $1 chapters done'],
