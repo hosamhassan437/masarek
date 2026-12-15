@@ -251,3 +251,17 @@ CREATE TABLE IF NOT EXISTS public.lessons (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS lessons_class_idx ON public.lessons (class_id, published, sort);
+
+-- إحصائيات الاستخدام: تسجيل الدخول وزيارات الصفحات (أرقام حقيقية من المنصة، مش زوار عشوائيين).
+-- الكتابة بتحصل في الخلفية على دفعات (src/analytics.js)، والأقدم من 90 يوم بيتمسح تلقائيًا.
+CREATE TABLE IF NOT EXISTS public.analytics_events (
+  id         BIGSERIAL PRIMARY KEY,
+  kind       TEXT NOT NULL CHECK (kind IN ('login','page_view')),
+  user_id    INTEGER REFERENCES public.users(id) ON DELETE SET NULL,
+  path       TEXT NOT NULL DEFAULT '',
+  status     INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS analytics_events_created_idx ON public.analytics_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS analytics_events_kind_idx ON public.analytics_events (kind, created_at DESC);
+CREATE INDEX IF NOT EXISTS analytics_events_user_idx ON public.analytics_events (user_id, created_at DESC);
