@@ -876,3 +876,25 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 .live-frame { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 320px; border-radius: 14px; overflow: hidden; background: #0b1f33; border: 1px solid var(--k-line); }
 .live-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 @media (max-width: 480px) { .live-frame { min-height: 420px; aspect-ratio: auto; } }
+
+/* قائمة الحساب على الموبايل: بتجمع «كلمة السر» و«خروج» في زرار واحد */
+.msk2-acct { display: none; position: relative; }
+.msk2-acct > summary { display: inline-flex; align-items: center; justify-content: center; width: 36px; min-height: 36px; border: 1px solid var(--k-line); border-radius: 11px; background: #fff; color: var(--ds-ink-2); cursor: pointer; list-style: none; }
+.msk2-acct > summary::-webkit-details-marker { display: none; }
+.msk2-acct[open] > summary { background: var(--k-tint); color: var(--k-blue); }
+.msk2-acct-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 40; min-width: 150px; padding: 6px; border: 1px solid var(--k-line); border-radius: 13px; background: #fff; box-shadow: var(--k-shadow-lg); display: flex; flex-direction: column; gap: 2px; }
+.msk2-acct-menu a, .msk2-acct-menu button { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 9px; background: transparent; color: var(--ds-ink); font: inherit; font-size: 13px; text-align: start; text-decoration: none; cursor: pointer; }
+.msk2-acct-menu a:hover, .msk2-acct-menu button:hover { background: var(--k-tint); color: var(--k-blue); }
+.msk2-acct-menu form { margin: 0; }
+@media (max-width: 560px) {
+  .msk2-exit--wide, .msk2-exit-form { display: none !important; }
+  .msk2-acct { display: block; }
+  .msk2-appbar { gap: 6px; }
+  .msk2-lang { min-width: 32px; min-height: 32px; font-size: 11px; }
+  .msk2-theme { width: 32px; min-height: 32px; }
+  .msk2-acct > summary { width: 32px; min-height: 32px; }
+}
+[data-theme="dark"] .msk2-acct > summary { background: var(--dk-surface-2); color: var(--dk-ink-2); border-color: var(--dk-line-2); }
+[data-theme="dark"] .msk2-acct-menu { background: var(--dk-surface-2); border-color: var(--dk-line-2); }
+[data-theme="dark"] .msk2-acct-menu a, [data-theme="dark"] .msk2-acct-menu button { color: var(--dk-ink); }
+[data-theme="dark"] .msk2-acct-menu a:hover, [data-theme="dark"] .msk2-acct-menu button:hover { background: var(--dk-surface-3); color: #9ec7e8; }
