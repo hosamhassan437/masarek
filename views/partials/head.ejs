@@ -98,25 +98,36 @@
     </div>
     <% if (user) { %>
       <div style="display:flex;gap:6px;align-items:center">
-        <a class="msk2-lang" href="/live" title="تجربة الحصة المباشرة" style="text-decoration:none">تجربة</a>
         <button class="msk2-lang" type="button" id="lang-toggle" aria-label="Switch to English" title="Switch to English">EN</button>
         <button class="msk2-theme" type="button" id="theme-toggle" aria-label="تبديل الوضع الفاتح والداكن" title="الوضع الفاتح / الداكن">
           <svg class="msk2-theme-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/></svg>
           <svg class="msk2-theme-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg>
         </button>
-        <% if (user.role === 'teacher') { %><a class="msk2-exit" href="/password"><%- include('icon', { name: 'key', size: 13 }) %>كلمة السر</a><% } %>
-        <form method="post" action="/logout">
+        <% if (user.role === 'teacher') { %><a class="msk2-exit msk2-exit--wide" href="/password"><%- include('icon', { name: 'key', size: 13 }) %>كلمة السر</a><% } %>
+        <form method="post" action="/logout" class="msk2-exit-form">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <button class="msk2-exit" type="submit">خروج</button>
+          <button class="msk2-exit msk2-exit--wide" type="submit">خروج</button>
         </form>
+        <details class="msk2-acct">
+          <summary aria-label="الحساب" title="الحساب">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.2 19.6a6.8 6.8 0 0 1 13.6 0"/></svg>
+          </summary>
+          <div class="msk2-acct-menu">
+            <% if (user.role === 'teacher') { %><a href="/password">كلمة السر</a><% } %>
+            <form method="post" action="/logout">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button type="submit">خروج</button>
+            </form>
+          </div>
+        </details>
       </div>
     <% } %>
   </div>
   <% if (user) { %>
     <% const navItems = user.role === 'teacher'
-        ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/accounts','كشف الحسابات','key']]
+        ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/accounts','كشف الحسابات','key']]
         : (() => {
-            const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
+            const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/sessions','الحصص','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
             if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
             items.push(['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
             return items;
