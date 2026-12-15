@@ -931,3 +931,11 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 .live-banner-dot--live { background: #e11d48 !important; box-shadow: 0 0 0 4px rgb(225 29 72 / 0.16); animation: live-dot-pulse 2.2s ease-in-out infinite; }
 .live-banner-dot--soon { background: #d97706 !important; }
 @media (prefers-reduced-motion: reduce) { .live-banner-dot--live { animation: none; } }
+
+/* شبكة التنقل على الموبايل: 4 في السطر، خلايا أصغر، ومساحة لمس مريحة */
+@media (max-width: 560px) {
+  .msk2-tabs { flex-wrap: wrap; overflow-x: visible; gap: 3px; padding: 4px; border-radius: 14px; }
+  .msk2-tabs a { flex: 1 1 calc(25% - 3px); min-width: calc(25% - 3px); max-width: calc(25% - 3px); min-height: 58px; padding: 6px 2px; gap: 3px; border-radius: 10px; font-size: 10.5px; }
+  .msk2-tab-icon svg { width: 18px; height: 18px; }
+  .msk2-tab-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+}
