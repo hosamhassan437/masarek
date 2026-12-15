@@ -5,6 +5,7 @@ const subjects = require('./subjects');
 const certIssue = require('./cert-issue');
 const certificates = require('./certificates');
 const U = require('./util');
+const bookSearch = require('./book-search');
 
 /**
  * «فكر» — المساعد الدراسي على المنصة.
@@ -23,6 +24,7 @@ const LIMITS = {
   platformPerMinute: Number(process.env.ASSISTANT_PLATFORM_PER_MINUTE || 8),
   maxTokens: Number(process.env.ASSISTANT_MAX_TOKENS || 350),
   history: 6,
+  topK: Number(process.env.ASSISTANT_TOP_K || 6),
   maxQuestion: 800,
   timeoutMs: 30000,
 };
@@ -43,9 +45,18 @@ const SYSTEM = [
   '- اسأله سؤال صغير لو السؤال ناقص، بدل ما تخمّن.',
   '- متبدأش ردودك بترحيب أو تعريف بنفسك ومتكررش التحية: التحية ظهرت من المنصة أول رسالة بس. ادخل في السؤال على طول.',
   '',
-  'دورك إنك تعلّم وتوجّه، مش تطلع حلول جاهزة:',
-  '- اشرح الفكرة، وادّي مثال صغير، وخليه هو اللي يكمّل بنفسه.',
-  '- لو طلب حل واجب كامل أو كود جاهز للتسليم: ارفض بلطف، وادّي خطوات وبداية كود ناقصة يكمّلها.',
+  'الكتب المدرسية:',
+  '- معاك في «مقتطفات من كتب المادة المقررة» نصوص من كتاب الطالب نفسه. ده مرجعك الأول، وردّك لازم يجاوب من النص ده مش من معلومات عامة.',
+  '- اشرح بالعربي المصري، وبمثال من الحياة اليومية.',
+  '- لو السؤال مسألة حسابية: حلّها خطوة خطوة بالأرقام، وبيّن القانون قبل التعويض.',
+  '- لو السؤال كود: اكتب الكود كامل وشغّال، وبعده سطرين شرح لكل جزء.',
+  '- في آخر الرد (مش أوله) اكتب سطر: «المرجع: كتاب <اسم الكتاب بالحرف زي ما هو مكتوب في المقتطفات> — <الموضوع>». متألّفش اسم كتاب مش موجود في المقتطفات.',
+  '- لو المقتطفات مش فيها الإجابة، قول بصراحة إن الجزء ده مش في الكتاب المقرر، وبعدين اشرح من معرفتك العامة بشكل مبسط وبيّن إن ده بره الكتاب.',
+  '',
+  'دورك إنك تعلّم وتشرح لحد ما الطالب يفهم:',
+  '- اشرح الفكرة بأبسط صورة، وبعدها ادّي الحل كامل لو السؤال عملي (كود أو مسألة) — الطالب محتاج يشوف الحل عشان يتعلم منه.',
+  '- في الكود: اكتب الكود كامل وشغّال، وعلّق على السطور المهمة، وقول المتوقع من التشغيل.',
+  '- في المسائل: القانون، التعويض بالأرقام، الناتج، وبعدها معناه في الحياة.',
   '- لو السؤال غلط أو فيه فهم غلط، صحّحه بهدوء.',
   '',
   'حدود مهمة:',
@@ -76,6 +87,23 @@ async function context(user) {
     const cls = await db.one('SELECT name, grade FROM classes WHERE id = $1', [user.class_id]);
     if (cls) lines.push(`الفصل: ${cls.name}${cls.grade ? ' — ' + cls.grade : ''}`);
   }
+
+  try {
+    const qp = await db.one(
+      `SELECT track, course_code, section_id, chapters_done, chapters_total, diamonds, status, last_activity, synced_at
+         FROM qureo_progress WHERE student_id = $1`, [user.id]
+    );
+    if (qp) {
+      const bits = [];
+      if (qp.track) bits.push(`المسار: ${qp.track}`);
+      if (qp.course_code) bits.push(`كورس QUREO: ${qp.course_code}`);
+      if (qp.section_id) bits.push(`السكشن: ${qp.section_id}`);
+      if (qp.chapters_total) bits.push(`الفصول: ${qp.chapters_done || 0} من ${qp.chapters_total}`);
+      if (qp.diamonds) bits.push(`الجواهر: ${qp.diamonds}`);
+      if (qp.synced_at) bits.push(`آخر مزامنة: ${fmtDate(qp.synced_at)}`);
+      if (bits.length) lines.push('مكانه على QUREO: ' + bits.join(' · '));
+    }
+  } catch (err) { /* اختياري */ }
 
   try {
     const cards = await subjects.progressCards(user.id, user.class_id);
@@ -165,6 +193,18 @@ async function ask(user, question) {
   }
 
   const ctx = await context(user);
+
+  // بحث محلي في كتب صفّه (مفيش embeddings ومفيش تكلفة زيادة)
+  let bookCtx = '';
+  let chunks = [];
+  try {
+    chunks = await bookSearch.search(user.class_id, q, LIMITS.topK);
+    bookCtx = bookSearch.asContext(chunks);
+  } catch (err) {
+    console.error('[assistant] book search failed:', err.message);
+  }
+  const fullContext = [ctx, bookCtx].filter(Boolean).join('\n\n');
+
   const past = await history(user.id);
 
   await db.query(`INSERT INTO assistant_messages (student_id, role, content) VALUES ($1, 'user', $2)`, [user.id, q]);
@@ -178,7 +218,7 @@ async function ask(user, question) {
   try {
     out = await provider.generate({
       system: SYSTEM,
-      context: ctx,
+      context: fullContext,
       messages,
       maxTokens: LIMITS.maxTokens,
       timeoutMs: LIMITS.timeoutMs,
@@ -198,4 +238,4 @@ async function ask(user, question) {
   return { answer: out.text, remaining: Math.max(0, LIMITS.perDay - counts.day - 1), limit: LIMITS.perDay };
 }
 
-module.exports = { ready, ask, history, context, LIMITS, provider };
+module.exports = { ready, ask, history, context, LIMITS, provider, SYSTEM };

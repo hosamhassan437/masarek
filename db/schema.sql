@@ -199,3 +199,18 @@ CREATE TABLE IF NOT EXISTS books (
 );
 CREATE INDEX IF NOT EXISTS books_class_idx ON books (class_id, sort, id);
 
+
+-- نصوص الكتب المدرسية مقسّمة لمقاطع، عشان «فكر» يجاوب من الكتاب نفسه (بحث محلي بالكلمات، من غير embeddings)
+CREATE TABLE IF NOT EXISTS public.book_chunks (
+  id         SERIAL PRIMARY KEY,
+  book_id    INTEGER NOT NULL,
+  class_id   INTEGER NOT NULL,
+  book_title TEXT NOT NULL DEFAULT '',
+  idx        INTEGER NOT NULL DEFAULT 0,
+  heading    TEXT NOT NULL DEFAULT '',
+  content    TEXT NOT NULL,
+  norm       TEXT NOT NULL,
+  fts        tsvector GENERATED ALWAYS AS (to_tsvector('simple', norm)) STORED
+);
+CREATE INDEX IF NOT EXISTS book_chunks_fts_idx ON public.book_chunks USING gin (fts);
+CREATE INDEX IF NOT EXISTS book_chunks_class_idx ON public.book_chunks (class_id, book_id);
