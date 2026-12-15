@@ -37,7 +37,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261215a" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261215k">
+  <link rel="stylesheet" href="/style.css?v=20261215m">
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
     // الخصائص الأساسية اللي التصميم مبني عليها، نقول للطالب يحدّث المتصفح
@@ -138,6 +138,8 @@
             items.push(['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
             return items;
           })(); %>
+    <% const isHomePage = currentPath === '/' || currentPath === '/admin'; %>
+    <% if (isHomePage) { %>
     <nav class="msk2-tabs" aria-label="أقسام المنصة">
       <% navItems.forEach(([href, label, icon]) => { const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
         <% if (href === '/finance') { %>
@@ -160,8 +162,37 @@
         <% } %>
       <% }) %>
     </nav>
+    <% } %>
   <% } %>
 </div>
+<% } %>
+<% if (!bare && user) { %>
+<% const bHome = user.role === 'teacher' ? '/admin' : '/'; %>
+<% const bLessons = user.role === 'teacher' ? '/admin/lessons' : '/lessons'; %>
+<% const bSessions = user.role === 'teacher' ? '/admin/sessions' : '/sessions'; %>
+<nav class="msk2-bottomnav" aria-label="تنقل سريع">
+  <a href="<%= bHome %>" class="<%= currentPath === bHome ? 'is-active' : '' %>">
+    <%- include('icon', { name: 'home', size: 20 }) %><span>الرئيسية</span>
+  </a>
+  <a href="<%= bLessons %>" class="<%= currentPath === bLessons ? 'is-active' : '' %>">
+    <%- include('icon', { name: 'monitor', size: 20 }) %><span>الدروس</span>
+  </a>
+  <a href="<%= bSessions %>" class="<%= currentPath === bSessions ? 'is-active' : '' %>">
+    <%- include('icon', { name: 'calendar', size: 20 }) %><span>الحصص</span>
+  </a>
+  <button type="button" class="msk2-bottomnav-fikr" id="bottom-fikr">
+    <%- include('icon', { name: 'spark', size: 20 }) %><span>فكر</span>
+  </button>
+</nav>
+<script>
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('#bottom-fikr') : null;
+    if (!b) return;
+    var fab = document.querySelector('.fikr-fab');
+    if (fab) fab.click();
+    else window.location.href = '/notifications';
+  });
+</script>
 <% } %>
 <main class="wrap">
 <% if (ok) { %><div class="alert ok"><%= ok %></div><% } %>
