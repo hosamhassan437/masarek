@@ -861,3 +861,13 @@ img, svg, video { max-width: 100%; }
 .msk2-theme .msk2-theme-sun { display: none; }
 [data-theme="dark"] .msk2-theme .msk2-theme-sun { display: block; }
 [data-theme="dark"] .msk2-theme .msk2-theme-moon { display: none; }
+
+/* زر اللغة (عربي / إنجليزي) */
+.msk2-lang { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: 0 8px; border: 1px solid var(--k-line); border-radius: 11px; background: #fff; color: var(--ds-ink-2); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; cursor: pointer; transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.16s ease; }
+.msk2-lang:hover { background: var(--k-tint); color: var(--k-blue); border-color: rgb(47 93 138 / 0.24); }
+.msk2-lang:active { transform: scale(0.97); }
+.msk2-lang:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 2px; }
+[data-theme="dark"] .msk2-lang { background: var(--dk-surface-2); color: var(--dk-ink-2); border-color: var(--dk-line-2); }
+[data-theme="dark"] .msk2-lang:hover { background: var(--dk-surface-3); color: #9ec7e8; }
+/* في الإنجليزي: خط أنسب للحروف اللاتينية */
+html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "Noto Sans", Tahoma, sans-serif; }
