@@ -214,3 +214,17 @@ CREATE TABLE IF NOT EXISTS public.book_chunks (
 );
 CREATE INDEX IF NOT EXISTS book_chunks_fts_idx ON public.book_chunks USING gin (fts);
 CREATE INDEX IF NOT EXISTS book_chunks_class_idx ON public.book_chunks (class_id, book_id);
+
+-- مسارات الصف الثاني (هندسة / علوم طبية / فنون / أدب / إدارة أعمال ...) — المعلم بيضيف ويعدّل من اللوحة
+CREATE TABLE IF NOT EXISTS public.tracks (
+  id         SERIAL PRIMARY KEY,
+  name       TEXT NOT NULL UNIQUE,
+  sort       INTEGER NOT NULL DEFAULT 0,
+  subject    TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS track_id INTEGER REFERENCES public.tracks(id) ON DELETE SET NULL;
+INSERT INTO public.tracks (name, sort) VALUES
+  ('مسار الهندسة', 10), ('مسار العلوم الطبية', 20), ('مسار الفنون', 30),
+  ('مسار الأدب', 40), ('مسار إدارة أعمال', 50)
+ON CONFLICT (name) DO NOTHING;

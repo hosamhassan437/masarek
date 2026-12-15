@@ -15,24 +15,76 @@
     <% }) %>
   </div>
 
+  <% if (current && withTracks) { %>
+    <div class="msk2-tabs no-print" style="margin:4px 0 12px">
+      <a class="<%= currentTrack === null ? 'is-active' : '' %>" href="/admin/accounts?class=<%= current.id %>">كل الصف <small>(<%= counts.all %>)</small></a>
+      <% tracks.forEach((t) => { %>
+        <a class="<%= currentTrack && currentTrack.id === t.id ? 'is-active' : '' %>" href="/admin/accounts?class=<%= current.id %>&track=<%= t.id %>"><%= t.name %> <small>(<%= counts.byTrack[t.id] || 0 %>)</small></a>
+      <% }) %>
+      <a class="<%= currentTrack && currentTrack.id === 0 ? 'is-active' : '' %>" href="/admin/accounts?class=<%= current.id %>&track=0">بدون مسار <small>(<%= counts.none %>)</small></a>
+    </div>
+  <% } %>
+
   <% if (current) { %>
     <div class="form-actions no-print" style="margin:6px 0 14px;display:flex;gap:10px;flex-wrap:wrap">
-      <a class="msk2-btn msk2-btn--primary" style="min-height:42px;font-size:13px" href="/admin/accounts.pdf?class=<%= current.id %>">نزّل الكشف PDF</a>
+      <a class="msk2-btn msk2-btn--primary" style="min-height:42px;font-size:13px" href="/admin/accounts.pdf?class=<%= current.id %><%= currentTrack ? (currentTrack.id === 0 ? '&track=0' : '&track=' + currentTrack.id) : '' %>">نزّل الكشف PDF<%= currentTrack ? ' — ' + currentTrack.name : '' %></a>
       <button class="msk2-btn msk2-btn--ghost" style="min-height:42px;font-size:13px" type="button" onclick="window.print()">طباعة</button>
       <span class="hint" style="align-self:center"><%= rows.length %> طالب في <%= current.name %></span>
     </div>
 
-    <div class="msk2-list">
-      <% rows.forEach((r, i) => { %>
-        <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i > 8 ? 8 : i %>">
-          <div class="msk2-row-main">
-            <h3 class="msk2-h3"><%= r.name %><% if (!r.active) { %> <span class="msk2-chip msk2-chip--soon">موقوف</span><% } %></h3>
-            <p class="msk2-note"><span class="code"><%= r.code %></span> · <%= r.class_name || '—' %></p>
+    <form method="post" action="/admin/accounts/tracks/assign" id="tracks-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="back" value="/admin/accounts?class=<%= current.id %><%= currentTrack ? (currentTrack.id === 0 ? '&track=0' : '&track=' + currentTrack.id) : '' %>">
+      <div class="msk2-list">
+        <% rows.forEach((r, i) => { %>
+          <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i > 8 ? 8 : i %>">
+            <div class="msk2-row-main">
+              <h3 class="msk2-h3">
+                <% if (withTracks) { %><input type="checkbox" name="ids" value="<%= r.id %>" style="margin-inline-end:8px"><% } %>
+                <%= r.name %><% if (!r.active) { %> <span class="msk2-chip msk2-chip--soon">موقوف</span><% } %>
+              </h3>
+              <p class="msk2-note">
+                <span class="code"><%= r.code %></span> · <%= r.class_name || '—' %>
+                <% if (withTracks) { %> · <%= r.track_name || 'بدون مسار' %><% } %>
+              </p>
+            </div>
+            <% if (withTracks) { %>
+              <select name="row_<%= r.id %>" class="msk2-select" style="min-height:38px;font-size:12px;max-width:170px" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                <option value="" <%= !r.track_id ? 'selected' : '' %>>بدون مسار</option>
+                <% tracks.forEach((t) => { %>
+                  <option value="<%= t.id %>" <%= r.track_id === t.id ? 'selected' : '' %>><%= t.name %></option>
+                <% }) %>
+              </select>
+            <% } %>
+            <span class="pw"><%= r.initial_password || '—' %></span>
           </div>
-          <span class="pw"><%= r.initial_password || '—' %></span>
+        <% }) %>
+      </div>
+      <% if (withTracks && rows.length) { %>
+        <div class="form-actions no-print" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <select name="track_id" class="msk2-select" style="min-height:42px;font-size:13px;max-width:220px">
+            <option value="">اختار المسار…</option>
+            <% tracks.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %>
+            <option value="0">بدون مسار</option>
+          </select>
+          <button type="submit" class="msk2-btn msk2-btn--primary" style="min-height:42px;font-size:13px">عيّن للمحددين</button>
+          <span class="hint">علّم على الطلبة اللي عايز تعيّنهم، أو غيّر مسار طالب من القائمة جنبه.</span>
         </div>
-      <% }) %>
-    </div>
+      <% } %>
+    </form>
+
+    <% if (withTracks) { %>
+      <details class="no-print" style="margin-top:16px">
+        <summary style="cursor:pointer;font-size:13px">إضافة مسار جديد</summary>
+        <form method="post" action="/admin/tracks/add" style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="back" value="/admin/accounts?class=<%= current.id %>">
+          <input name="name" placeholder="اسم المسار (مثال: مسار الإدارة)" required style="min-height:42px;padding:0 12px;font-size:13px;border-radius:10px;border:1px solid #d5dfe9">
+          <input name="sort" type="number" placeholder="الترتيب" style="min-height:42px;width:110px;padding:0 12px;font-size:13px;border-radius:10px;border:1px solid #d5dfe9">
+          <button type="submit" class="msk2-btn msk2-btn--soft" style="min-height:42px;font-size:13px">أضف المسار</button>
+        </form>
+      </details>
+    <% } %>
     <p class="hint no-print" style="margin-top:12px">لو خانة كلمة السر فاضية، يبقى الطالب مالوش كلمة سر مسجّلة — افتح صفحته وحدّد له واحدة.</p>
   <% } else { %>
     <div class="msk2-card"><p class="msk2-note" style="margin:0">اختار الصف فوق عشان تشوف أكواد وكلمات سر طلبته بس.</p></div>

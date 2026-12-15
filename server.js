@@ -17,6 +17,26 @@ const assistant = require('./src/assistant');
 const books = require('./src/books');
 const accountsPdf = require('./src/accounts-pdf');
 const backup = require('./src/backup');
+
+// كاش كشوف الحسابات PDF: التوليد تقيل (SVG→PNG→PDF)، فالملف بيتحفظ في الذاكرة
+// وبيترجع فورًا لو البيانات ما اتغيرتش.
+const pdfCache = new Map();
+function pdfCacheGet(key) {
+  const hit = pdfCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > 20 * 60 * 1000) { pdfCache.delete(key); return null; }
+  return hit.buf;
+}
+function pdfCacheSet(key, buf) {
+  if (pdfCache.size > 12) pdfCache.delete(pdfCache.keys().next().value);
+  pdfCache.set(key, { buf, at: Date.now() });
+}
+
+/** المسارات بتخص الصف الثاني بس */
+function isTrackClass(cls) {
+  const label = String((cls && (cls.name + ' ' + cls.grade)) || '');
+  return /ثاني/.test(label) && !/أول/.test(label);
+}
 const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
@@ -233,8 +253,12 @@ app.get('/', async (req, res, next) => {
     const nextExam = exams.find((e) => e.exam_date && U.isoDay(e.exam_date) >= U.todayIso()) || exams.find((e) => !e.exam_date) || null;
     const cert = await certificates.metaForStudent(req.user.id);
     const certSubject = await certIssue.subjectNameForClass(classId);
+    const myTrack = await db.one(
+      `SELECT t.name FROM public.tracks t JOIN users u ON u.track_id = t.id WHERE u.id = $1`, [req.user.id]
+    ).catch(() => null);
     res.render('student/home', {
       title: 'الرئيسية', qureo, upcoming, exams, grades, courses, nextExam, cards, cert, certSubject,
+      myTrack: myTrack ? myTrack.name : '',
       qureoOn: subjects.isEnabled(enabled, 'qureo'),
       avg: grades.length ? grades.reduce((s, g) => s + Number(g.score), 0) / grades.length : null,
     });
@@ -1204,16 +1228,89 @@ app.get('/admin/accounts', teacherOnly, async (req, res, next) => {
     );
     const classId = Number(req.query.class) || 0;
     const current = classes.find((c) => c.id === classId) || null;
+    const withTracks = !!current && isTrackClass(current);
+    const tracks = withTracks ? await db.all('SELECT * FROM public.tracks ORDER BY sort, id') : [];
+
+    // track: فاضي = كل الصف · 0 = بدون مسار · رقم = مسار محدد
+    const trackRaw = req.query.track == null ? '' : String(req.query.track);
+    const trackId = trackRaw === '' ? null : Number(trackRaw);
+
     let rows = [];
+    let counts = { all: 0, none: 0, byTrack: {} };
     if (current) {
       rows = await db.all(
-        `SELECT u.id, u.code, u.name, u.active, u.initial_password, c.name AS class_name
+        `SELECT u.id, u.code, u.name, u.active, u.initial_password, u.track_id, c.name AS class_name, t.name AS track_name
            FROM users u JOIN classes c ON c.id = u.class_id
+           LEFT JOIN public.tracks t ON t.id = u.track_id
           WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
         [current.id]
       );
+      counts.all = rows.length;
+      counts.none = rows.filter((r) => !r.track_id).length;
+      tracks.forEach((t) => { counts.byTrack[t.id] = rows.filter((r) => r.track_id === t.id).length; });
+      if (withTracks && trackId !== null) {
+        rows = trackId === 0 ? rows.filter((r) => !r.track_id) : rows.filter((r) => r.track_id === trackId);
+      }
     }
-    res.render('admin/accounts', { title: 'كشف الحسابات', rows, classes, current });
+    const currentTrack = trackId === null ? null : (tracks.find((t) => t.id === trackId) || (trackId === 0 ? { id: 0, name: 'بدون مسار' } : null));
+
+    res.render('admin/accounts', {
+      title: 'كشف الحسابات', rows, classes, current, tracks, withTracks, currentTrack, counts,
+    });
+  } catch (err) { next(err); }
+});
+
+// تعيين مسار لطالب واحد
+app.post('/admin/students/:id/track', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const raw = String(req.body.track_id || '');
+    const trackId = raw === '' || raw === '0' ? null : Number(raw);
+    await db.query('UPDATE users SET track_id = $2 WHERE id = $1 AND role = $3', [id, trackId, 'student']);
+    const back = String(req.body.back || '');
+    res.redirect(back || '/admin/accounts');
+  } catch (err) { next(err); }
+});
+
+// تعيين مسار لمجموعة طلبة مرة واحدة
+app.post('/admin/accounts/tracks/assign', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const back = String(req.body.back || '/admin/accounts');
+    const raw = String(req.body.track_id || '');
+    const trackId = raw === '' || raw === '0' ? null : Number(raw);
+    const ids = [].concat(req.body.ids || []).map(Number).filter((n) => n > 0);
+    // تغيير فردي من قائمة الطالب نفسه (row_<id> = track_id)
+    const singles = Object.keys(req.body)
+      .filter((k) => /^row_\d+$/.test(k))
+      .map((k) => ({ id: Number(k.slice(4)), value: String(req.body[k] || '') }));
+    for (const one of singles) {
+      if (!one.id) continue;
+      const val = one.value === '' || one.value === '0' ? null : Number(one.value);
+      await db.query('UPDATE users SET track_id = $2 WHERE id = $1 AND role = $3', [one.id, val, 'student']);
+    }
+    if (!ids.length) {
+      const done = singles.length;
+      return res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(
+        done ? `اتحدّث مسار ${done} طالب.` : 'اختار طالب واحد على الأقل أو غيّر مسار من القائمة.'
+      ));
+    }
+    for (const id of ids) {
+      await db.query('UPDATE users SET track_id = $2 WHERE id = $1 AND role = $3', [id, trackId, 'student']);
+    }
+    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتعيّن المسار لـ ${ids.length} طالب.`));
+  } catch (err) { next(err); }
+});
+
+// إضافة مسار جديد من اللوحة
+app.post('/admin/tracks/add', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const name = String(req.body.name || '').trim().slice(0, 60);
+    const subject = String(req.body.subject || '').trim().slice(0, 60);
+    const sort = Number(req.body.sort) || 0;
+    const back = String(req.body.back || '/admin/accounts');
+    if (!name) return res.redirect(back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('اسم المسار مطلوب.'));
+    await db.query('INSERT INTO public.tracks (name, subject, sort) VALUES ($1,$2,$3) ON CONFLICT (name) DO NOTHING', [name, subject, sort]);
+    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent('اتضاف المسار: ' + name));
   } catch (err) { next(err); }
 });
 
@@ -1221,21 +1318,46 @@ app.get('/admin/accounts', teacherOnly, async (req, res, next) => {
 app.get('/admin/accounts.pdf', teacherOnly, async (req, res, next) => {
   try {
     const classId = Number(req.query.class) || 0;
-    const cls = classId ? await db.one('SELECT id, name FROM classes WHERE id = $1', [classId]) : null;
+    const cls = classId ? await db.one('SELECT id, name, grade FROM classes WHERE id = $1', [classId]) : null;
     if (!cls) return res.status(400).send('اختار الصف الأول.');
-    const rows = await db.all(
-      `SELECT u.name, u.code, u.initial_password FROM users u
+    const withTracks = isTrackClass(cls);
+    const trackRaw = req.query.track == null ? '' : String(req.query.track);
+    const trackId = withTracks && trackRaw !== '' ? Number(trackRaw) : null;
+
+    let trackName = '';
+    if (trackId !== null) {
+      if (trackId === 0) trackName = 'بدون مسار';
+      else {
+        const t = await db.one('SELECT name FROM public.tracks WHERE id = $1', [trackId]);
+        trackName = t ? t.name : '';
+      }
+    }
+
+    let rows = await db.all(
+      `SELECT u.name, u.code, u.initial_password, u.track_id FROM users u
         WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
       [cls.id]
     );
-    const pdf = await accountsPdf.buildPdf({
-      className: cls.name,
-      rows: rows.map((r) => ({ name: r.name, code: r.code, password: r.initial_password || '' })),
-    });
-    const safeName = 'كشف-حسابات-' + String(cls.name).replace(/\s+/g, '-') + '.pdf';
+    if (trackId !== null) {
+      rows = trackId === 0 ? rows.filter((r) => !r.track_id) : rows.filter((r) => r.track_id === trackId);
+    }
+
+    const key = [cls.id, trackId === null ? 'all' : trackId,
+      rows.map((r) => [r.code, r.initial_password || ''].join(':')).join('|')].join('#');
+    let pdf = pdfCacheGet(key);
+    if (!pdf) {
+      pdf = await accountsPdf.buildPdf({
+        className: cls.name + (trackName ? ' — ' + trackName : ''),
+        rows: rows.map((r) => ({ name: r.name, code: r.code, password: r.initial_password || '' })),
+      });
+      pdfCacheSet(key, pdf);
+    }
+    const safeName = 'كشف-حسابات-' + String(cls.name).replace(/\s+/g, '-') +
+      (trackName ? '-' + String(trackName).replace(/\s+/g, '-') : '') + '.pdf';
+    const asciiName = 'accounts-' + cls.id + (trackName ? '-' + (trackId === 0 ? 'none' : trackId) : '') + '.pdf';
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Length', pdf.length);
-    res.setHeader('Content-Disposition', `attachment; filename="accounts-${cls.id}.pdf"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
+    res.setHeader('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
     res.setHeader('Cache-Control', 'no-store');
     return res.end(pdf);
   } catch (err) { next(err); }
