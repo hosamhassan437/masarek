@@ -1470,6 +1470,23 @@ app.get('/admin/accounts.csv', teacherOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+/* ============================ الحصص المباشرة (تجربة Jitsi) ============================ */
+
+// صفحة تجربة واحدة: لو حسام مش عايزها، بتتمسح بكوميت واحد (المسار ده + views/live.ejs + لينك الهيدر).
+app.get('/live', async (req, res, next) => {
+  try {
+    if (!req.user) return res.redirect('/login');
+    const domain = String(process.env.JITSI_DOMAIN || 'meet.jit.si').replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const room = 'masarek-demo-' + (req.user.class_id || 'teacher');
+    const name = String(req.user.name || '').slice(0, 60);
+    const jitsiUrl = `https://${domain}/${room}#userInfo.displayName=%22${encodeURIComponent(name)}%22`
+      + '&config.prejoinPageEnabled=false&config.startWithAudioMuted=true&config.startWithVideoMuted=false'
+      + '&config.disableDeepLinking=true&interfaceConfig.SHOW_JITSI_WATERMARK=false';
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.render('live', { title: 'حصة مباشرة (تجربة)', room, jitsiUrl, domain });
+  } catch (err) { next(err); }
+});
+
 /* ============================ إحصائيات المعلم ============================ */
 
 app.get('/admin/stats', teacherOnly, async (req, res, next) => {
