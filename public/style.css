@@ -973,3 +973,36 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 [data-theme="dark"] .notif-card.is-new .notif-btn { background: linear-gradient(150deg, #16222f, #1b2b3c); border-color: rgb(159 199 232 / 0.3); }
 [data-theme="dark"] .notif-icon { background: var(--dk-tint); }
 @media (max-width: 560px) { .msk2-bell { width: 32px; min-height: 32px; } }
+
+/* شريط التنقل السفلي على الموبايل (ثابت أثناء السكرول) */
+.msk2-bottomnav { display: none; }
+@media (max-width: 560px) {
+  .msk2-bottomnav {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 60;
+    display: grid; grid-template-columns: repeat(4, 1fr); align-items: stretch;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgb(255 255 255 / 0.97); border-top: 1px solid var(--k-line);
+    box-shadow: 0 -8px 24px -18px rgb(11 31 51 / 0.55);
+    backdrop-filter: blur(8px);
+  }
+  .msk2-bottomnav a, .msk2-bottomnav button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 46px; padding: 4px 2px; border: 0; border-radius: 12px;
+    background: transparent; color: var(--ds-ink-2); font: inherit; font-size: 10.5px; font-weight: 700;
+    text-decoration: none; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  .msk2-bottomnav a:active, .msk2-bottomnav button:active { transform: scale(0.96); background: var(--k-tint); }
+  .msk2-bottomnav a.is-active { color: var(--k-blue); background: var(--k-tint); }
+  .msk2-bottomnav a.is-active svg { stroke-width: 2.1; }
+  /* مساحة تحت الصفحة عشان الشريط ما يغطيش المحتوى */
+  body { padding-bottom: 74px; }
+  .fikr-fab { bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important; }
+  .fikr { bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important; }
+  .fikr-teaser { bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* الهيدر في سطر واحد من غير لف */
+  .msk2-appbar { flex-wrap: nowrap; }
+  .msk2-brand-text small { max-width: 34vw; }
+}
+[data-theme="dark"] .msk2-bottomnav { background: rgb(16 26 38 / 0.97); border-top-color: var(--dk-line-2); }
+[data-theme="dark"] .msk2-bottomnav a, [data-theme="dark"] .msk2-bottomnav button { color: var(--dk-ink-2); }
+[data-theme="dark"] .msk2-bottomnav a.is-active { color: #9ec7e8; background: var(--dk-surface-3); }
