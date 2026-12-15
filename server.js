@@ -1476,7 +1476,7 @@ app.get('/admin/accounts.csv', teacherOnly, async (req, res, next) => {
 app.get('/live', async (req, res, next) => {
   try {
     if (!req.user) return res.redirect('/login');
-    const domain = String(process.env.JITSI_DOMAIN || 'meet.jit.si').replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const domain = String(process.env.JITSI_DOMAIN || 'meet.ffmuc.net').replace(/^https?:\/\//, '').replace(/\/+$/, '');
     const room = 'masarek-demo-' + (req.user.class_id || 'teacher');
     const name = String(req.user.name || '').slice(0, 60);
     const jitsiUrl = `https://${domain}/${room}#userInfo.displayName=%22${encodeURIComponent(name)}%22`
