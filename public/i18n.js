@@ -494,6 +494,18 @@
   };
 
   var RULES = [
+    [/\b(\d{1,2})\s+يناير\b/, '$1 January'],
+    [/\b(\d{1,2})\s+فبراير\b/, '$1 February'],
+    [/\b(\d{1,2})\s+مارس\b/, '$1 March'],
+    [/\b(\d{1,2})\s+أبريل\b/, '$1 April'],
+    [/\b(\d{1,2})\s+مايو\b/, '$1 May'],
+    [/\b(\d{1,2})\s+يونيو\b/, '$1 June'],
+    [/\b(\d{1,2})\s+يوليو\b/, '$1 July'],
+    [/\b(\d{1,2})\s+أغسطس\b/, '$1 August'],
+    [/\b(\d{1,2})\s+سبتمبر\b/, '$1 September'],
+    [/\b(\d{1,2})\s+أكتوبر\b/, '$1 October'],
+    [/\b(\d{1,2})\s+نوفمبر\b/, '$1 November'],
+    [/\b(\d{1,2})\s+ديسمبر\b/, '$1 December'],
     [/^(\d+)\/(\d+) فصل$/, '$1/$2 chapters'],
     [/^(\d+) فصل من (\d+)$/, '$1 of $2 chapters'],
     [/^دروس وفيديوهات (.+)$/, 'Lessons & videos for $1'],
@@ -653,6 +665,11 @@
       var joined = translatedParts.filter(function (p) { return p !== ''; }).join(' · ');
       if (joined !== t) return joined;
     }
+    // آخر محاولة: تواريخ فيها رقم + شهر جوه نص مختلط
+    var fixed = t.replace(/(\d{1,2})\s+(يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)/g, function (m, d, mon) {
+      return d + ' ' + (MONTHS[mon] || mon);
+    });
+    if (fixed !== t && !/\d{1,2}\s+(يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)/.test(fixed)) return fixed;
     return null;
   }
 
