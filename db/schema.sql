@@ -224,7 +224,10 @@ CREATE TABLE IF NOT EXISTS public.tracks (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS track_id INTEGER REFERENCES public.tracks(id) ON DELETE SET NULL;
+-- الأسماء الرسمية من الأستاذ حسام (الترتيب مهم). الجدول مرن: أي مسار جديد يتضاف من اللوحة.
 INSERT INTO public.tracks (name, sort) VALUES
-  ('مسار الهندسة', 10), ('مسار العلوم الطبية', 20), ('مسار الفنون', 30),
-  ('مسار الأدب', 40), ('مسار إدارة أعمال', 50)
+  ('مسار الطب وعلوم الحياة', 10),
+  ('مسار الهندسة وعلوم الحاسب', 20),
+  ('مسار الأعمال', 30),
+  ('مسار الآداب والفنون', 40)
 ON CONFLICT (name) DO NOTHING;
