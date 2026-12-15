@@ -34,10 +34,10 @@ async function assignForClass(classId, { apply = false, length = 8 } = {}) {
 
   if (apply) {
     for (const row of rows) {
+      // ملاحظة: مش بنلمس must_change_password — الكشف بيتطبع بالباسورد الجديد
+      // ولو أجبرناه يغيّرها أول دخول الكشف يبقى قديم على طول.
       await db.query(
-        `UPDATE users
-            SET password_hash = $2, initial_password = $3, must_change_password = TRUE
-          WHERE id = $1`,
+        `UPDATE users SET password_hash = $2, initial_password = $3 WHERE id = $1`,
         [row.id, auth.hashPassword(row.password), row.password]
       );
     }

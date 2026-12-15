@@ -41,14 +41,24 @@ async function generate({ system, context, messages, maxTokens = 350, temperatur
     generationConfig: { maxOutputTokens: maxTokens, temperature },
   };
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key() },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-
-  if (!res.ok) {
+  // المحاولة مرتين: النسخة المجانية ساعات بترجع 429/503 لحظيًا، ومش عايزين
+  // الطالب يشوف «حصل خطأ» بسبب ازدحام لحظي.
+  let res;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key() },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) {
+      if (attempt === 0) { await new Promise((r) => setTimeout(r, 1200)); continue; }
+      throw e;
+    }
+    if (res.ok) break;
+    const retryable = res.status === 429 || res.status >= 500;
+    if (retryable && attempt === 0) { await new Promise((r) => setTimeout(r, 1500)); continue; }
     const detail = await res.text().catch(() => '');
     const err = new Error(`gemini ${res.status}: ${detail.slice(0, 200)}`);
     err.status = res.status;

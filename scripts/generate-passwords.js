@@ -29,7 +29,8 @@ function arg(name, fallback = null) {
     process.exit(1);
   }
 
-  const rows = await passwords.assignForClass(classId, { apply });
+  const length = Number(arg('length', 10)) || 10;
+  const rows = await passwords.assignForClass(classId, { apply, length });
 
   console.log(`${apply ? 'تطبيق فعلي' : 'معاينة فقط — مفيش تغيير'} · ${cls.name} · ${rows.length} طالب`);
   console.log('code\tname\tpassword');
