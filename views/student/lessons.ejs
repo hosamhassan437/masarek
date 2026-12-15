@@ -1,0 +1,60 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الدروس', title: 'دروس وفيديوهات ' + (user.class_name || 'فصلك'), note: rows.length + ' درس' }) %>
+
+  <form method="get" action="/lessons" class="no-print" style="display:flex;gap:8px;margin:6px 0 16px">
+    <input name="q" value="<%= q %>" placeholder="ابحث في الدروس…" style="flex:1;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #d5dfe9;font-size:14px;background:#fff">
+    <button class="msk2-btn msk2-btn--primary" style="margin-top:0;min-height:44px;padding:0 18px;font-size:13px" type="submit">بحث</button>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="msk2-card"><p class="msk2-note" style="margin:0"><%= q ? 'مفيش درس فيه «' + q + '».' : 'لسه مفيش دروس متنزّلة لفصلك. المعلم هيضيفها قريبًا.' %></p></div>
+  <% } %>
+
+  <% 
+    const bySubject = {};
+    rows.forEach((r) => { const k = r.subject || 'دروس عامة'; (bySubject[k] = bySubject[k] || []).push(r); });
+  %>
+  <% Object.keys(bySubject).forEach((subjectName, si) => { %>
+    <div class="msk2-section" style="margin-top:18px">
+      <%- include('../partials/section', { eyebrow: '// مادة', title: subjectName, note: bySubject[subjectName].length + ' درس' }) %>
+      <%
+        const byUnit = {};
+        bySubject[subjectName].forEach((r) => { const k = r.unit || 'بدون وحدة'; (byUnit[k] = byUnit[k] || []).push(r); });
+      %>
+      <% Object.keys(byUnit).forEach((unitName) => { %>
+        <h3 class="msk2-h3" style="margin:14px 0 8px"><%= unitName %></h3>
+        <div class="msk2-list">
+          <% byUnit[unitName].forEach((r, i) => { %>
+            <div class="msk2-card" data-reveal style="--i:<%= i %>">
+              <div class="msk2-row-card">
+                <div class="msk2-row-main">
+                  <h3 class="msk2-h3"><%- U.bidiNumbers(r.title) %></h3>
+                  <p class="msk2-note">
+                    <%= r.kind === 'youtube' ? 'فيديو' : (r.kind === 'pdf' ? 'ملف PDF' : 'لينك خارجي') %>
+                    <% if (r.description) { %> · <%= r.description %><% } %>
+                    <% if (r.byte_size) { %> · <%= (r.byte_size / (1024 * 1024)).toFixed(1) %> ميجا<% } %>
+                  </p>
+                </div>
+                <% if (r.kind === 'pdf') { %>
+                  <a class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 14px;white-space:nowrap" href="/lessons/<%= r.id %>/file" target="_blank" rel="noopener">افتح الملف</a>
+                <% } else if (r.kind === 'link') { %>
+                  <a class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 14px;white-space:nowrap" href="<%= r.url %>" target="_blank" rel="noopener noreferrer">افتح اللينك</a>
+                <% } %>
+              </div>
+              <% if (r.kind === 'youtube') { %>
+                <div style="position:relative;padding-top:56.25%;margin-top:10px;border-radius:14px;overflow:hidden;background:#0b1f33">
+                  <iframe src="https://www.youtube-nocookie.com/embed/<%= r.url %>" title="<%= r.title %>" loading="lazy"
+                          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
+                          style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% }) %>
+    </div>
+  <% }) %>
+</section>
+<%- include('../partials/foot') %>

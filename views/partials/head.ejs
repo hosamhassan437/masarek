@@ -76,7 +76,7 @@
     <% const navItems = user.role === 'teacher'
         ? [['/admin','الرئيسية','home'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/accounts','كشف الحسابات','key']]
         : (() => {
-            const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
+            const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
             if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
             items.push(['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
             return items;

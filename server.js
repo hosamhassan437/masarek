@@ -17,6 +17,7 @@ const assistant = require('./src/assistant');
 const books = require('./src/books');
 const accountsPdf = require('./src/accounts-pdf');
 const backup = require('./src/backup');
+const lessons = require('./src/lessons');
 
 // كاش كشوف الحسابات PDF: التوليد تقيل (SVG→PNG→PDF)، فالملف بيتحفظ في الذاكرة
 // وبيترجع فورًا لو البيانات ما اتغيرتش.
@@ -449,6 +450,92 @@ app.post('/admin/books/:id/delete', teacherOnly, auth.checkCsrf, async (req, res
   try {
     await books.remove(Number(req.params.id));
     res.redirect('/admin/books?ok=' + encodeURIComponent('اتمسح الكتاب.'));
+  } catch (err) { next(err); }
+});
+
+/* ============================ الدروس والفيديوهات ============================ */
+
+const LESSON_SUBJECTS = ['البرمجة والذكاء الاصطناعي', 'الثقافة المالية', 'الأمن السيبراني', 'المشروعات البحثية'];
+
+app.get('/lessons', studentOnly, async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    const rows = await lessons.listForClass(req.user.class_id, q);
+    res.render('student/lessons', { title: 'الدروس', rows, q });
+  } catch (err) { next(err); }
+});
+
+app.get('/lessons/:id/file', studentOnly, async (req, res, next) => {
+  try {
+    const row = await lessons.fileForStudent(Number(req.params.id), req.user.class_id);
+    if (!row || !row.data) return res.status(404).send('الملف مش موجود.');
+    const safe = String(row.file_name || 'lesson.pdf').replace(/["\\\r\n]/g, '');
+    res.setHeader('Content-Type', row.mime_type || 'application/pdf');
+    res.setHeader('Content-Length', row.data.length);
+    res.setHeader('Content-Disposition', `inline; filename="lesson-${row.id}.pdf"; filename*=UTF-8''${encodeURIComponent(safe)}`);
+    res.setHeader('Cache-Control', 'private, max-age=600');
+    return res.end(row.data);
+  } catch (err) { next(err); }
+});
+
+app.get('/admin/lessons', teacherOnly, async (req, res, next) => {
+  try {
+    const rows = await lessons.listAll();
+    const classes = await db.all('SELECT id, name, grade FROM classes ORDER BY sort, id');
+    res.render('admin/lessons', {
+      title: 'الدروس', rows, classes, subjects: LESSON_SUBJECTS, maxMb: lessons.MAX_PDF_MB,
+      edit: req.query.edit ? await lessons.get(Number(req.query.edit)) : null,
+    });
+  } catch (err) { next(err); }
+});
+
+// إضافة/تعديل درس — الفورم بيبعت JSON (والـPDF base64) عشان من غير مكتبات multipart
+app.post('/admin/lessons', teacherOnly, express.json({ limit: '20mb' }), auth.checkCsrf, async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const payload = {
+      id: body.id ? Number(body.id) : null,
+      title: body.title,
+      class_id: body.class_id,
+      subject: body.subject,
+      unit: body.unit,
+      kind: body.kind,
+      url: body.url,
+      description: body.description,
+      sort: body.sort,
+      published: body.published !== false,
+    };
+    if (body.kind === 'pdf' && body.data) {
+      payload.buffer = Buffer.from(String(body.data), 'base64');
+      payload.file_name = body.filename || 'lesson.pdf';
+      payload.mime_type = body.mime_type || 'application/pdf';
+    }
+    const out = await lessons.save(payload);
+    const msg = (payload.id ? 'اتحدّث الدرس: ' : 'اتنشر الدرس: ') + String(payload.title || '').slice(0, 60);
+    if (req.xhr || String(req.headers.accept || '').includes('application/json')) {
+      return res.json({ ok: true, id: out.id, message: msg });
+    }
+    return res.redirect('/admin/lessons?ok=' + encodeURIComponent(msg));
+  } catch (err) {
+    const msg = String(err.message || 'فشل حفظ الدرس.');
+    if (req.xhr || String(req.headers.accept || '').includes('application/json')) {
+      return res.status(400).json({ ok: false, error: msg });
+    }
+    return res.redirect('/admin/lessons?err=' + encodeURIComponent(msg));
+  }
+});
+
+app.post('/admin/lessons/:id/toggle', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    await lessons.togglePublished(Number(req.params.id));
+    res.redirect('/admin/lessons?ok=' + encodeURIComponent('اتغيّرت حالة النشر.'));
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/lessons/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    await lessons.remove(Number(req.params.id));
+    res.redirect('/admin/lessons?ok=' + encodeURIComponent('اتمسح الدرس.'));
   } catch (err) { next(err); }
 });
 

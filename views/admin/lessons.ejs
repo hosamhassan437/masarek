@@ -1,0 +1,173 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الدروس', title: 'الدروس والفيديوهات', note: rows.length + ' درس' }) %>
+
+  <details class="msk2-card no-print" style="margin-bottom:16px" <%= edit ? 'open' : '' %>>
+    <summary style="cursor:pointer;font-size:14px;font-weight:600"><%= edit ? 'تعديل الدرس: ' + edit.title : 'إضافة درس جديد' %></summary>
+    <form id="lesson-form" style="margin-top:14px;display:grid;gap:10px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="id" value="<%= edit ? edit.id : '' %>">
+
+      <label style="font-size:12px;color:#5b6b7c">عنوان الدرس</label>
+      <input id="l-title" required value="<%= edit ? edit.title : '' %>" placeholder="مثال: مقدمة في المتغيرات — جافاسكريبت" style="min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px">
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:150px">
+          <label style="font-size:12px;color:#5b6b7c">الفصل</label>
+          <select id="l-class" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px">
+            <option value="">كل الفصول</option>
+            <% classes.forEach((c) => { %>
+              <option value="<%= c.id %>" <%= edit && edit.class_id === c.id ? 'selected' : '' %>><%= c.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div style="flex:1;min-width:150px">
+          <label style="font-size:12px;color:#5b6b7c">المادة</label>
+          <select id="l-subject" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px">
+            <% subjects.forEach((sub) => { %>
+              <option value="<%= sub %>" <%= edit && edit.subject === sub ? 'selected' : '' %>><%= sub %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:150px">
+          <label style="font-size:12px;color:#5b6b7c">الوحدة / رقم الحصة</label>
+          <input id="l-unit" value="<%= edit ? edit.unit : '' %>" placeholder="مثال: الوحدة 2 — الحصة 3" style="width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px">
+        </div>
+        <div style="flex:1;min-width:150px">
+          <label style="font-size:12px;color:#5b6b7c">النوع</label>
+          <select id="l-kind" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px">
+            <option value="youtube" <%= edit && edit.kind === 'youtube' ? 'selected' : '' %>>فيديو يوتيوب</option>
+            <option value="pdf" <%= edit && edit.kind === 'pdf' ? 'selected' : '' %>>ملف PDF</option>
+            <option value="link" <%= edit && edit.kind === 'link' ? 'selected' : '' %>>لينك خارجي</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="l-url-wrap">
+        <label style="font-size:12px;color:#5b6b7c">لينك الفيديو أو اللينك الخارجي</label>
+        <input id="l-url" value="<%= edit && edit.kind !== 'pdf' ? (edit.kind === 'youtube' ? 'https://youtu.be/' + edit.url : edit.url) : '' %>" placeholder="https://youtu.be/…" style="width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px;direction:ltr;text-align:left">
+        <p class="hint" style="margin:6px 0 0">يوتيوب بأي شكل: youtu.be أو watch?v= أو shorts أو embed.</p>
+      </div>
+
+      <div id="l-file-wrap" style="display:none">
+        <label style="font-size:12px;color:#5b6b7c">ملف PDF (حد أقصى <%= maxMb %> ميجا)</label>
+        <input id="l-file" type="file" accept="application/pdf" style="font-size:13px">
+      </div>
+
+      <label style="font-size:12px;color:#5b6b7c">وصف قصير</label>
+      <input id="l-desc" value="<%= edit ? edit.description : '' %>" placeholder="سطرين عن الدرس" style="min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px">
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input id="l-sort" type="number" value="<%= edit ? edit.sort : 0 %>" title="ترتيب العرض" style="width:110px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #d5dfe9;font-size:14px">
+        <label style="font-size:13px;display:flex;align-items:center;gap:6px"><input id="l-published" type="checkbox" <%= !edit || edit.published ? 'checked' : '' %>> منشور للطلبة</label>
+        <button id="l-submit" type="submit" class="msk2-btn msk2-btn--primary" style="margin-top:0;min-height:44px;padding:0 20px;font-size:13px"><%= edit ? 'حفظ التعديل' : 'انشر الدرس' %></button>
+        <% if (edit) { %><a class="msk2-btn msk2-btn--ghost" style="min-height:44px;font-size:13px" href="/admin/lessons">إلغاء التعديل</a><% } %>
+      </div>
+      <p id="l-status" class="hint" style="margin:0"></p>
+    </form>
+  </details>
+
+  <% if (!rows.length) { %>
+    <div class="msk2-card"><p class="msk2-note" style="margin:0">لسه مفيش دروس. أضف أول درس من الفورم فوق.</p></div>
+  <% } %>
+  <div class="msk2-list">
+    <% rows.forEach((r, i) => { %>
+      <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i > 8 ? 8 : i %>">
+        <div class="msk2-row-main">
+          <h3 class="msk2-h3"><%- U.bidiNumbers(r.title) %> <% if (!r.published) { %><span class="msk2-chip msk2-chip--soon">مخفي</span><% } %></h3>
+          <p class="msk2-note">
+            <%= r.class_name || 'كل الفصول' %> · <%= r.subject || 'بدون مادة' %><% if (r.unit) { %> · <%= r.unit %><% } %>
+            · <%= r.kind === 'youtube' ? 'فيديو يوتيوب' : (r.kind === 'pdf' ? 'PDF ' + (r.byte_size / (1024 * 1024)).toFixed(1) + ' ميجا' : 'لينك خارجي') %>
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px" href="/admin/lessons?edit=<%= r.id %>">تعديل</a>
+          <form method="post" action="/admin/lessons/<%= r.id %>/toggle">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 12px" type="submit"><%= r.published ? 'إخفاء' : 'نشر' %></button>
+          </form>
+          <form method="post" action="/admin/lessons/<%= r.id %>/delete" data-confirm="تحذف الدرس ده؟">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 12px;color:#a3231f" type="submit">حذف</button>
+          </form>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<script>
+(() => {
+  const form = document.getElementById('lesson-form');
+  if (!form) return;
+  const csrf = form.querySelector('input[name="_csrf"]').value;
+  const kind = document.getElementById('l-kind');
+  const urlWrap = document.getElementById('l-url-wrap');
+  const fileWrap = document.getElementById('l-file-wrap');
+  const status = document.getElementById('l-status');
+  const submit = document.getElementById('l-submit');
+
+  const syncKind = () => {
+    const pdf = kind.value === 'pdf';
+    urlWrap.style.display = pdf ? 'none' : 'block';
+    fileWrap.style.display = pdf ? 'block' : 'none';
+  };
+  kind.addEventListener('change', syncKind);
+  syncKind();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      _csrf: csrf,
+      id: form.querySelector('input[name="id"]').value || null,
+      title: document.getElementById('l-title').value.trim(),
+      class_id: document.getElementById('l-class').value,
+      subject: document.getElementById('l-subject').value,
+      unit: document.getElementById('l-unit').value.trim(),
+      kind: kind.value,
+      url: document.getElementById('l-url').value.trim(),
+      description: document.getElementById('l-desc').value.trim(),
+      sort: document.getElementById('l-sort').value,
+      published: document.getElementById('l-published').checked,
+    };
+    if (!payload.title) { status.textContent = 'اكتب عنوان الدرس.'; return; }
+
+    const file = document.getElementById('l-file').files[0];
+    if (kind.value === 'pdf') {
+      if (!file && !payload.id) { status.textContent = 'اختار ملف PDF.'; return; }
+      if (file) {
+        if (file.size > <%= maxMb %> * 1024 * 1024) { status.textContent = 'الملف أكبر من الحد.'; return; }
+        status.textContent = 'بيقرا الملف…';
+        payload.data = await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+          fr.onerror = reject;
+          fr.readAsDataURL(file);
+        });
+        payload.filename = file.name;
+        payload.mime_type = file.type || 'application/pdf';
+      }
+    }
+
+    submit.disabled = true;
+    status.textContent = 'بيحفظ…';
+    try {
+      const res = await fetch('/admin/lessons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) { status.textContent = out.error || 'الحفظ فشل.'; submit.disabled = false; return; }
+      window.location.href = '/admin/lessons?ok=' + encodeURIComponent(out.message || 'اتحفظ الدرس.');
+    } catch (err) {
+      status.textContent = 'الحفظ فشل: ' + err.message;
+      submit.disabled = false;
+    }
+  });
+})();
+</script>
+<%- include('../partials/foot') %>

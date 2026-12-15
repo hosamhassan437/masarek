@@ -231,3 +231,23 @@ INSERT INTO public.tracks (name, sort) VALUES
   ('مسار الأعمال', 30),
   ('مسار الآداب والفنون', 40)
 ON CONFLICT (name) DO NOTHING;
+
+-- الدروس والفيديوهات: المعلم بيرفع بنفسه (يوتيوب لينك / PDF مرفوع / لينك خارجي)
+CREATE TABLE IF NOT EXISTS public.lessons (
+  id          SERIAL PRIMARY KEY,
+  title       TEXT NOT NULL,
+  class_id    INTEGER REFERENCES public.classes(id) ON DELETE CASCADE,
+  subject     TEXT NOT NULL DEFAULT '',
+  unit        TEXT NOT NULL DEFAULT '',
+  kind        TEXT NOT NULL DEFAULT 'youtube' CHECK (kind IN ('youtube','pdf','link')),
+  url         TEXT NOT NULL DEFAULT '',
+  file_name   TEXT NOT NULL DEFAULT '',
+  mime_type   TEXT NOT NULL DEFAULT '',
+  data        BYTEA,
+  description TEXT NOT NULL DEFAULT '',
+  sort        INTEGER NOT NULL DEFAULT 0,
+  published   BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS lessons_class_idx ON public.lessons (class_id, published, sort);
