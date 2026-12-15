@@ -898,3 +898,36 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 [data-theme="dark"] .msk2-acct-menu { background: var(--dk-surface-2); border-color: var(--dk-line-2); }
 [data-theme="dark"] .msk2-acct-menu a, [data-theme="dark"] .msk2-acct-menu button { color: var(--dk-ink); }
 [data-theme="dark"] .msk2-acct-menu a:hover, [data-theme="dark"] .msk2-acct-menu button:hover { background: var(--dk-surface-3); color: #9ec7e8; }
+
+/* كارت الحصة المباشرة في الصفحة الرئيسية */
+.live-banner { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 12px 0 4px; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--k-line); background: #fff; box-shadow: var(--k-shadow); }
+.live-banner-body { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.live-banner-title { font-size: 13.5px; font-weight: 700; }
+.live-banner-sub { font-size: 12px; color: var(--ds-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-banner-dot { width: 9px; height: 9px; border-radius: 50%; background: #b9c7d6; flex: none; }
+.live-banner--on { border-color: rgb(31 107 81 / 0.28); background: linear-gradient(140deg, #f2fbf6, #e9f7ef); }
+.live-banner--on .live-banner-dot { background: #1f9d63; box-shadow: 0 0 0 4px rgb(31 157 99 / 0.16); animation: live-pulse 1.8s ease-in-out infinite; }
+.live-banner--on .live-banner-title { color: #1f6b51; }
+@keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgb(31 157 99 / 0.14); } 50% { box-shadow: 0 0 0 7px rgb(31 157 99 / 0.06); } }
+@media (prefers-reduced-motion: reduce) { .live-banner--on .live-banner-dot { animation: none; } }
+[data-theme="dark"] .live-banner { background: var(--dk-surface-2); border-color: var(--dk-line-2); }
+[data-theme="dark"] .live-banner--on { background: linear-gradient(140deg, #16302a, #142a24); border-color: rgb(142 224 189 / 0.3); }
+[data-theme="dark"] .live-banner--on .live-banner-title { color: #8ee0bd; }
+
+/* لمبات حالة الحصة: أحمر = شغالة، عسلي = جاية، رمادي = خلصت */
+.live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 7px; vertical-align: middle; background: #9aa7b4; }
+.live-dot--live { background: #e11d48; animation: live-dot-pulse 2.2s ease-in-out infinite; }
+.live-dot--soon { background: #d97706; }
+.live-dot--ended { background: #9aa7b4; }
+@keyframes live-dot-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(225 29 72 / 0.45); } 50% { box-shadow: 0 0 0 6px rgb(225 29 72 / 0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot--live { animation: none; } }
+.chip.live { color: #b3133f; background: #fdeaee; }
+.chip.soon { color: #8a5108; background: #fbf0df; }
+.chip.ended { color: #5d6b7a; background: #eef1f5; }
+[data-theme="dark"] .chip.live { color: #ff9db4; background: #3a1420; }
+[data-theme="dark"] .chip.soon { color: #f0c98a; background: var(--dk-tint-warn); }
+[data-theme="dark"] .chip.ended { color: #a9b7c6; background: #1f2c3a; }
+[data-theme="dark"] .live-dot--ended { background: #6b7c8c; }
+.live-banner-dot--live { background: #e11d48 !important; box-shadow: 0 0 0 4px rgb(225 29 72 / 0.16); animation: live-dot-pulse 2.2s ease-in-out infinite; }
+.live-banner-dot--soon { background: #d97706 !important; }
+@media (prefers-reduced-motion: reduce) { .live-banner-dot--live { animation: none; } }
