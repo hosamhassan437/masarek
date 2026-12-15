@@ -1038,3 +1038,38 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
   .notif-icon, .msk2-bell svg, .msk2-bottomnav svg, .msk2-bottomnav a, .msk2-bottomnav button { transition: none !important; animation: none !important; }
   .msk2-tabs a:hover, .msk2-card:hover, .msk2-stat:hover, .card:hover, .btn:hover, .msk2-btn:hover { transform: none !important; }
 }
+
+/* ---------- تابعني: فيسبوك / واتساب / يوتيوب في الفوتر ---------- */
+.msk2-footer { flex-wrap: wrap; row-gap: 10px; }
+.msk2-social { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.msk2-social-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--k-line);
+  background: var(--ds-surface, #fff);
+  color: var(--ds-ink-2);
+  transition: transform 0.16s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.msk2-social-link svg { display: block; }
+.msk2-social-fb:hover { color: #fff; background: #1877f2; border-color: #1877f2; box-shadow: 0 10px 18px -12px rgb(24 119 242 / 0.9); }
+.msk2-social-wa:hover { color: #fff; background: #25d366; border-color: #25d366; box-shadow: 0 10px 18px -12px rgb(37 211 102 / 0.9); }
+.msk2-social-yt:hover { color: #fff; background: #ff0000; border-color: #ff0000; box-shadow: 0 10px 18px -12px rgb(255 0 0 / 0.75); }
+.msk2-social-link:active { transform: scale(0.94); }
+.msk2-social-fb { color: #1877f2; }
+.msk2-social-wa { color: #1faa55; }
+.msk2-social-yt { color: #e00000; }
+[data-theme="dark"] .msk2-social-link { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.14); }
+[data-theme="dark"] .msk2-social-fb { color: #4a9bff; }
+[data-theme="dark"] .msk2-social-wa { color: #4bd47f; }
+[data-theme="dark"] .msk2-social-yt { color: #ff4d4d; }
+[data-theme="dark"] .msk2-social-fb:hover { color: #fff; background: #1877f2; border-color: #1877f2; }
+[data-theme="dark"] .msk2-social-wa:hover { color: #06281a; background: #25d366; border-color: #25d366; }
+[data-theme="dark"] .msk2-social-yt:hover { color: #fff; background: #ff0000; border-color: #ff0000; }
+@media (max-width: 560px) {
+  .msk2-social { margin-inline-start: 0; flex: 0 0 100%; justify-content: center; margin-top: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .msk2-social-link { transition: none !important; } .msk2-social-link:hover { transform: none !important; } }
+.msk2-social-mail { color: #d93025; }
+[data-theme="dark"] .msk2-social-mail { color: #ff7a6e; }
+.msk2-social-mail:hover { color: #fff; background: #d93025; border-color: #d93025; box-shadow: 0 10px 18px -12px rgb(217 48 37 / 0.85); }
+[data-theme="dark"] .msk2-social-mail:hover { color: #fff; background: #d93025; border-color: #d93025; }
