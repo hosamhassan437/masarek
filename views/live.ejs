@@ -1,0 +1,27 @@
+<%- include('./partials/head') %>
+<%- include('./partials/section', { eyebrow: '// تجربة', title: 'حصة مباشرة (تجربة)', note: 'Jitsi' }) %>
+
+<div class="card">
+  <div class="card-title">
+    <span class="card-icon"><%- include('./partials/icon', { name: 'monitor', size: 17 }) %></span>
+    الغرفة: <span class="code" dir="ltr"><%= room %></span>
+  </div>
+  <p class="hint" style="margin:0 0 10px">
+    دي صفحة تجربة بس — مفيش أي بيانات محفوظة. الميتنج شغال بـ Jitsi جوه المنصة، واسمك بيتحط تلقائيًا.
+    لو مش عاجبك، الصفحة كلها بتتمسح بكوميت واحد.
+  </p>
+  <div class="live-frame">
+    <iframe
+      src="<%= jitsiUrl %>"
+      title="حصة مباشرة"
+      allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
+      allowfullscreen
+      referrerpolicy="no-referrer"></iframe>
+  </div>
+  <p class="hint" style="margin:10px 0 0">
+    لو الصفحة طلبت منك إذن الكاميرا والمايك، اقبل — ده المطلوب للدخول للحصة.
+    ولو ظهرت رسالة «moderator»، معناها إن السيرفر العام بيطلب تسجيل دخول وهنغيّره.
+  </p>
+</div>
+
+<%- include('./partials/foot') %>
