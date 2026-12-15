@@ -229,7 +229,9 @@ app.post('/password', auth.checkCsrf, async (req, res, next) => {
 });
 
 app.get('/', async (req, res, next) => {
-  if (!req.user) return res.redirect('/login');
+  // الصفحة الرئيسية للزائر: بنعرض فورم الدخول على نفس المسار (200 مش 302)
+  // عشان تحقق Google Search Console يلاقي الميتا في HTML الصفحة الرئيسية.
+  if (!req.user) return res.render('login', { title: 'تسجيل الدخول', code: '' });
   if (req.user.role === 'teacher') return res.redirect('/admin');
   try {
     const classId = req.user.class_id;
