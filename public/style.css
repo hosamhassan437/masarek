@@ -939,3 +939,10 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
   .msk2-tab-icon svg { width: 18px; height: 18px; }
   .msk2-tab-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 }
+
+/* الوضع الداكن: الكروت اللي خلفيتها تدرّج فاتح (كانت بتفضل بيضا والنص يختفي) */
+[data-theme="dark"] .msk2-classbtn { background: linear-gradient(150deg, #16222f, #1b2b3c); color: var(--dk-ink); border-color: var(--dk-line-2); }
+[data-theme="dark"] .msk2-classbtn:hover { background: linear-gradient(150deg, #1b2b3c, #22354a); border-color: rgb(159 199 232 / 0.35); }
+[data-theme="dark"] .msk2-classbtn-body strong { color: var(--dk-ink); }
+[data-theme="dark"] .msk2-classbtn-body small { color: var(--dk-ink-2); }
+[data-theme="dark"] .msk2-classbtn-arrow { color: #9ec7e8; }
