@@ -7,6 +7,7 @@ const AR_DATE = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
 const AR_DAY = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', timeZone: TZ });
 const AR_SHORT = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', timeZone: TZ });
 const AR_SHORT_Y = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
+const AR_TIME = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 
 /** يقبل Date أو 'YYYY-MM-DD' أو timestamptz ويرجّع 'YYYY-MM-DD' */
 function isoDay(value) {
@@ -39,6 +40,12 @@ function fmtShort(value) {
 function fmtDayName(value) {
   const d = dayDate(value);
   return d ? AR_DAY.format(d) : '';
+}
+
+/** وقت زي «٣:٤٠ م» بتوقيت المنصة */
+function fmtTime(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : AR_TIME.format(d);
 }
 
 function todayIso() {
@@ -91,5 +98,5 @@ function bidiNumbers(text) {
 }
 
 module.exports = {
-  TZ, isoDay, fmtDate, fmtShort, fmtDayName, todayIso, daysUntil, num, pct, fmtScore, toCsv, bidiNumbers,
+  TZ, isoDay, fmtDate, fmtShort, fmtDayName, fmtTime, todayIso, daysUntil, num, pct, fmtScore, toCsv, bidiNumbers,
 };
