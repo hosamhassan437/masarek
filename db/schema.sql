@@ -265,3 +265,18 @@ CREATE TABLE IF NOT EXISTS public.analytics_events (
 CREATE INDEX IF NOT EXISTS analytics_events_created_idx ON public.analytics_events (created_at DESC);
 CREATE INDEX IF NOT EXISTS analytics_events_kind_idx ON public.analytics_events (kind, created_at DESC);
 CREATE INDEX IF NOT EXISTS analytics_events_user_idx ON public.analytics_events (user_id, created_at DESC);
+
+-- الحصص المباشرة: المعلم بيلصق لينك الميتنج (Google Meet / Zoom / Teams)، والطالب بيدخل من تاب الحصص.
+-- اللينك بيتخزن زي ما هو (https بس)، ونفس اللينك ينفع يتكرر على حصص كتير.
+CREATE TABLE IF NOT EXISTS public.live_sessions (
+  id           SERIAL PRIMARY KEY,
+  title        TEXT NOT NULL,
+  class_id     INTEGER REFERENCES public.classes(id) ON DELETE CASCADE,  -- فاضي = كل الفصول
+  starts_at    TIMESTAMPTZ NOT NULL,
+  duration_min INTEGER NOT NULL DEFAULT 60,
+  join_url     TEXT NOT NULL,
+  note         TEXT NOT NULL DEFAULT '',
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS live_sessions_starts_idx ON public.live_sessions (starts_at);
+CREATE INDEX IF NOT EXISTS live_sessions_class_idx ON public.live_sessions (class_id, starts_at);
