@@ -16,7 +16,16 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/style.css?v=20261215f">
+  <script>
+    // الوضع الداكن: بيتطبق قبل أول رسم عشان مفيش وميض، والاختيار محفوظ في المتصفح
+    (function () {
+      try {
+        var t = localStorage.getItem('masarek-theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css?v=20261215g">
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
     // الخصائص الأساسية اللي التصميم مبني عليها، نقول للطالب يحدّث المتصفح
@@ -48,6 +57,19 @@
       });
     })();
   </script>
+  <script>
+    // زر الوضع الداكن: تبديل فوري + حفظ الاختيار في المتصفح
+    document.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('#theme-toggle') : null;
+      if (!btn) return;
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('masarek-theme', next); } catch (e) {}
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', next === 'dark' ? '#101a26' : '#0b1f33');
+    });
+  </script>
 </head>
 <% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
 <body>
@@ -63,7 +85,11 @@
       </span>
     </div>
     <% if (user) { %>
-      <div style="display:flex;gap:6px">
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="msk2-theme" type="button" id="theme-toggle" aria-label="تبديل الوضع الفاتح والداكن" title="الوضع الفاتح / الداكن">
+          <svg class="msk2-theme-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/></svg>
+          <svg class="msk2-theme-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg>
+        </button>
         <% if (user.role === 'teacher') { %><a class="msk2-exit" href="/password"><%- include('icon', { name: 'key', size: 13 }) %>كلمة السر</a><% } %>
         <form method="post" action="/logout">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
