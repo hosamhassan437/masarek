@@ -280,3 +280,19 @@ CREATE TABLE IF NOT EXISTS public.live_sessions (
 );
 CREATE INDEX IF NOT EXISTS live_sessions_starts_idx ON public.live_sessions (starts_at);
 CREATE INDEX IF NOT EXISTS live_sessions_class_idx ON public.live_sessions (class_id, starts_at);
+
+-- إشعارات داخل المنصة: بتتولد تلقائيًا لما المعلم ينشر درس/كتاب/امتحان/موعد/حصة، أو يدويًا كإعلان.
+CREATE TABLE IF NOT EXISTS public.notifications (
+  id          SERIAL PRIMARY KEY,
+  student_id  INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL DEFAULT 'announce',   -- lesson | book | exam | event | session | announce
+  title       TEXT NOT NULL,
+  body        TEXT NOT NULL DEFAULT '',
+  link        TEXT NOT NULL DEFAULT '',
+  read_at     TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  dedupe_key  TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe_idx ON public.notifications (student_id, dedupe_key) WHERE dedupe_key <> '';
+CREATE INDEX IF NOT EXISTS notifications_student_idx ON public.notifications (student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_unread_idx ON public.notifications (student_id) WHERE read_at IS NULL;
