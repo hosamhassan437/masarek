@@ -1,0 +1,159 @@
+<%- include('../partials/head') %>
+
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الإحصائيات', title: 'إحصائيات المنصة', note: 'من المنصة نفسها' }) %>
+
+  <p class="hint" style="margin:-4px 0 12px">
+    الأرقام دي بتتسجل من المنصة نفسها أول ما الطالب بيدخل أو بيفتح صفحة.
+    الحساب بدأ من دلوقتي، فمفيش بيانات قديمة قبل كده — الأرقام هتكبر يوم ورا يوم.
+  </p>
+
+  <div class="msk2-stats">
+    <div class="msk2-stat" data-reveal style="--i:0">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'users', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= summary.students_today || 0 %></span>
+      <span class="msk2-stat-label">طالبًا دخلوا النهاردة</span>
+    </div>
+    <div class="msk2-stat" data-reveal style="--i:1">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'users', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= summary.students_7 || 0 %></span>
+      <span class="msk2-stat-label">طالبًا دخلوا آخر 7 أيام</span>
+    </div>
+    <div class="msk2-stat" data-reveal style="--i:2">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'users', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= summary.students_30 || 0 %></span>
+      <span class="msk2-stat-label">طالبًا دخلوا آخر 30 يوم</span>
+    </div>
+    <div class="msk2-stat" data-reveal style="--i:3">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'monitor', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= summary.views_today || 0 %></span>
+      <span class="msk2-stat-label">زيارة صفحات النهاردة</span>
+    </div>
+  </div>
+
+  <div class="msk2-stats msk2-stats--plain">
+    <div class="msk2-stat" data-reveal style="--i:0">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'monitor', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= counts.lessons || 0 %></span>
+      <span class="msk2-stat-label">درسًا منشورًا<% if (counts.lessons_all > counts.lessons) { %> · <%= counts.lessons_all %> إجمالي<% } %></span>
+    </div>
+    <div class="msk2-stat" data-reveal style="--i:1">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'book', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= counts.books || 0 %></span>
+      <span class="msk2-stat-label">كتابًا في المكتبة</span>
+    </div>
+    <div class="msk2-stat" data-reveal style="--i:2">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'clipboard', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= counts.exams || 0 %></span>
+      <span class="msk2-stat-label">امتحانًا</span>
+    </div>
+    <div class="msk2-stat" data-reveal style="--i:3">
+      <span class="msk2-stat-icon"><%- include('../partials/icon', { name: 'users', size: 18 }) %></span>
+      <span class="msk2-stat-value"><%= counts.students || 0 %></span>
+      <span class="msk2-stat-label">طالبًا مسجلًا</span>
+    </div>
+  </div>
+</section>
+
+<section class="msk2-section">
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'chart', size: 17 }) %></span>
+      الزيارات اليومية — آخر 14 يوم
+    </div>
+    <% if (!maxViews) { %>
+      <div class="empty">لسه مفيش زيارات مسجلة. أول ما الطلبة يفتحوا المنصة هتبدأ الأرقام تظهر هنا.</div>
+    <% } else { %>
+      <div class="msk2-chart">
+        <% days.forEach((d) => { %>
+          <div class="msk2-chart-col<%= d.views ? '' : ' is-zero' %><%= d.isToday ? ' is-today' : '' %>" title="<%= d.full %> — <%= d.views %> زيارة · <%= d.students %> طالب">
+            <span class="msk2-chart-val"><%= d.views %></span>
+            <span class="msk2-chart-bar" style="height:<%= d.pct %>%"></span>
+          </div>
+        <% }) %>
+      </div>
+      <div class="msk2-chart-x">
+        <% days.forEach((d) => { %><span<%= d.isToday ? ' class="is-today"' : '' %>><%= d.label %></span><% }) %>
+      </div>
+      <p class="hint" style="margin:10px 0 0">
+        إجمالي آخر 7 أيام: <strong><%= weekViews %></strong> زيارة · أعلى يوم: <strong><%= maxViews %></strong> زيارة · الأرقام تحت الأعمدة هي يوم الشهر.
+      </p>
+    <% } %>
+  </div>
+</section>
+
+<section class="msk2-section">
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'layers', size: 17 }) %></span>
+      أكثر الصفحات استخدامًا — آخر 30 يوم
+    </div>
+    <% if (!topPages.length) { %>
+      <div class="empty">مفيش صفحات متسجلة لسه.</div>
+    <% } else { %>
+      <div class="rows">
+        <% topPages.forEach((p) => { %>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-name"><%= p.label %></div>
+              <div class="row-detail"><span dir="ltr"><%= p.path %></span> · <%= p.students %> طالب</div>
+            </div>
+            <div class="row-value is-strong"><%= p.views %> زيارة</div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'award', size: 17 }) %></span>
+      أكثر الطلبة نشاطًا — آخر 7 أيام
+    </div>
+    <% if (!topStudents.length) { %>
+      <div class="empty">مفيش نشاط طلبة في آخر 7 أيام.</div>
+    <% } else { %>
+      <div class="rows">
+        <% topStudents.forEach((s) => { %>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-name"><%= s.name %></div>
+              <div class="row-detail">
+                <%= s.class_name || 'بدون فصل' %> · <span class="code"><%= s.code %></span> · آخر نشاط <%= s.lastWhen %>
+              </div>
+            </div>
+            <div class="row-value is-strong"><%= s.views %> زيارة</div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<section class="msk2-section">
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'clock', size: 17 }) %></span>
+      آخر عمليات تسجيل الدخول
+    </div>
+    <% if (!recentLogins.length) { %>
+      <div class="empty">مفيش عمليات دخول متسجلة لسه.</div>
+    <% } else { %>
+      <div class="rows">
+        <% recentLogins.forEach((l) => { %>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-name"><%= l.name %></div>
+              <div class="row-detail">
+                <%= l.role === 'teacher' ? 'المعلم' : (l.class_name || 'بدون فصل') %> · <span class="code"><%= l.code %></span>
+              </div>
+            </div>
+            <div class="row-value"><%= l.when %></div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/foot') %>
