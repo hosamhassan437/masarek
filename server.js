@@ -18,6 +18,7 @@ const books = require('./src/books');
 const accountsPdf = require('./src/accounts-pdf');
 const backup = require('./src/backup');
 const lessons = require('./src/lessons');
+const analytics = require('./src/analytics');
 
 // كاش كشوف الحسابات PDF: التوليد تقيل (SVG→PNG→PDF)، فالملف بيتحفظ في الذاكرة
 // وبيترجع فورًا لو البيانات ما اتغيرتش.
@@ -48,6 +49,8 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
 app.use(auth.attachUser);
+// إحصائيات الاستخدام: بيتسجل في الخلفية على دفعات، من غير ما يبطّأ أي صفحة
+app.use(analytics.trackPageView);
 // نسخة احتياطية دورية: أول زيارة بعد 20 ساعة من آخر نسخة ناجحة بتشغّل واحدة في الخلفية
 app.use((req, res, next) => { backup.maybeAutoRun(); next(); });
 // رسم ولون كل مادة (نفس هوية التصميم)
@@ -183,6 +186,7 @@ app.post('/login', async (req, res, next) => {
       return res.status(401).render('login', { title: 'تسجيل الدخول', code, error: 'الكود أو كلمة السر غلط.' });
     }
     auth.clearFailures(key);
+    analytics.record('login', { userId: user.id, path: '/login', status: 200 });
     const token = await auth.createSession(user.id);
     res.setHeader('Set-Cookie', `${auth.COOKIE}=${token}; ${auth.cookieOptions()}`);
     res.redirect(user.role === 'teacher' ? '/admin' : '/');
@@ -1466,6 +1470,16 @@ app.get('/admin/accounts.csv', teacherOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+/* ============================ إحصائيات المعلم ============================ */
+
+app.get('/admin/stats', teacherOnly, async (req, res, next) => {
+  try {
+    const data = await analytics.report(U.TZ);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.render('admin/stats', { title: 'الإحصائيات', ...data });
+  } catch (err) { next(err); }
+});
+
 /* ============================ 404 و الأخطاء ============================ */
 
 app.use((req, res) => res.status(404).send('الصفحة مش موجودة.'));
@@ -1503,6 +1517,7 @@ async function start() {
   const shutdown = (signal) => {
     console.log(`[masarek] ${signal} — بغلق السيرفر`);
     server.close(async () => {
+      try { await analytics.flush(); } catch (err) { console.error(err.message); }
       try { await db.end(); } catch (err) { console.error(err.message); }
       process.exit(0);
     });
