@@ -1,0 +1,34 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الإشعارات', title: 'الإشعارات', note: unread ? unread + ' غير مقروء' : 'كله مقروء' }) %>
+
+  <% if (!items.length) { %>
+    <div class="card"><div class="empty">مفيش إشعارات لسه. أول ما المعلم ينشر درس أو كتاب أو امتحان هتلاقيه هنا.</div></div>
+  <% } else { %>
+    <% if (unread) { %>
+      <form method="post" action="/notifications/read-all" style="margin-bottom:12px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn small ghost" type="submit">تعليم الكل كمقروء</button>
+      </form>
+    <% } %>
+    <div class="msk2-list">
+      <% items.forEach((n, i) => { %>
+        <form method="post" action="/notifications/<%= n.id %>/read" class="notif-card<%= n.isNew ? ' is-new' : '' %>" data-reveal style="--i:<%= i %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button type="submit" class="notif-btn">
+            <span class="notif-icon notif-icon--<%= n.kind %>">
+              <%- include('../partials/icon', { name: n.kind === 'lesson' ? 'monitor' : (n.kind === 'book' ? 'book' : (n.kind === 'exam' ? 'clipboard' : (n.kind === 'session' ? 'monitor' : (n.kind === 'event' ? 'calendar' : 'spark')))), size: 17 }) %>
+            </span>
+            <span class="notif-body">
+              <span class="notif-title"><%= n.title %></span>
+              <% if (n.body) { %><span class="notif-text"><%= n.body %></span><% } %>
+              <span class="notif-time"><%= n.when %></span>
+            </span>
+            <% if (n.isNew) { %><span class="notif-dot" aria-hidden="true"></span><% } %>
+          </button>
+        </form>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>
