@@ -13,6 +13,37 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css?v=20261215e">
+  <script>
+    // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
+    // الخصائص الأساسية اللي التصميم مبني عليها، نقول للطالب يحدّث المتصفح
+    // بدل ما الصفحة تطلع مكسّرة ومش مفهومة.
+    (function () {
+      function show(msg) {
+        var bar = document.createElement('div');
+        bar.setAttribute('style', 'position:fixed;inset:auto 0 0 0;z-index:99999;background:#b42318;color:#fff;padding:14px 18px;font:15px/1.7 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;text-align:center;direction:rtl');
+        bar.textContent = msg;
+        document.body.appendChild(bar);
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        var modern = true;
+        try {
+          modern = !!(window.fetch && window.Promise && window.CSS && CSS.supports &&
+            CSS.supports('display', 'grid') && Element.prototype.closest &&
+            typeof Object.assign === 'function');
+          if (modern) {
+            var box = document.createElement('div');
+            box.setAttribute('style', 'display:flex;gap:10px;position:absolute;top:-9999px;left:-9999px');
+            box.appendChild(document.createElement('i'));
+            box.appendChild(document.createElement('i'));
+            document.body.appendChild(box);
+            modern = box.scrollWidth >= 10; // دعم gap في flex (كروم 84+)
+            document.body.removeChild(box);
+          }
+        } catch (e) { modern = false; }
+        if (!modern) show('المتصفح اللي بتستخدمه قديم والمنصة مش هتظهر صح عليه. حدّث المتصفح (Chrome أو Edge أو Firefox أو Safari) وافتح الصفحة تاني.');
+      });
+    })();
+  </script>
 </head>
 <% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
 <body>
