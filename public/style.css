@@ -689,3 +689,34 @@ img, svg, video { max-width: 100%; }
 /* تبويب الثقافة المالية وهو مش متوصّل: باين إنه مش متاح، ومش لينك مكسور */
 .msk2-tabs a.msk2-tab--off { opacity: 0.55; cursor: default; pointer-events: none; }
 .msk2-tabs a.msk2-tab--off .msk2-tab-label small { display: block; font-size: 9.5px; font-weight: 600; opacity: 0.85; }
+
+/* ---------- إحصائيات: رسم الزيارات اليومية (CSS بس، من غير أي مكتبة) ---------- */
+
+.msk2-chart {
+  display: flex; align-items: flex-end; gap: 4px;
+  height: 148px; margin-top: 6px; padding: 4px 2px 0;
+  border-bottom: 1px solid var(--k-line);
+}
+.msk2-chart-col {
+  flex: 1 1 0; min-width: 0; height: 100%;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px;
+}
+.msk2-chart-bar {
+  width: 100%; max-width: 26px; min-height: 3px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #4f86bb, #14375a);
+}
+.msk2-chart-col.is-zero .msk2-chart-bar { background: #e2eaf2; }
+.msk2-chart-col.is-today .msk2-chart-bar { background: linear-gradient(180deg, #6aa9d8, #2f5d8a); box-shadow: 0 6px 14px -8px rgb(47 93 138 / 0.9); }
+.msk2-chart-val { font-size: 9.5px; font-weight: 700; color: var(--ds-ink-2); line-height: 1; }
+.msk2-chart-col.is-today .msk2-chart-val { color: var(--k-blue); }
+.msk2-chart-x { display: flex; gap: 4px; margin-top: 6px; padding: 0 2px; }
+.msk2-chart-x span { flex: 1 1 0; min-width: 0; text-align: center; font-size: 9.5px; color: var(--ds-ink-2); line-height: 1.2; }
+.msk2-chart-x span.is-today { font-weight: 800; color: var(--k-blue); }
+
+
+/* شبكة أرقام ثانية في صفحة الإحصائيات: من غير تمييز الكارت الأول */
+.msk2-stats--plain .msk2-stat:first-child { border-color: var(--k-line); background: #fff; color: var(--ds-ink); box-shadow: var(--k-shadow); }
+.msk2-stats--plain .msk2-stat:first-child .msk2-stat-icon { color: var(--k-blue); background: linear-gradient(150deg, #eaf1f8, #dce8f4); }
+.msk2-stats--plain .msk2-stat:first-child .msk2-stat-value { color: var(--ds-ink); }
+.msk2-stats--plain .msk2-stat:first-child .msk2-stat-label { color: var(--ds-ink-2); }
