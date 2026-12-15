@@ -1,4 +1,23 @@
 <%- include('../partials/head') %>
+<% if (typeof liveSession !== 'undefined' && liveSession) { %>
+<div class="msk2-card live-banner <%= liveSession.state === 'open' ? 'live-banner--on' : '' %>" data-reveal>
+  <div class="live-banner-body">
+    <span class="live-banner-dot <%= liveSession.state === 'open' ? 'live-banner-dot--live' : 'live-banner-dot--soon' %>" aria-hidden="true"></span>
+    <div>
+      <div class="live-banner-title">
+        <%= liveSession.state === 'open' ? 'حصة شغالة دلوقتي' : 'الحصة الجاية الساعة ' + liveSession.openAt %>
+      </div>
+      <div class="live-banner-sub"><%= liveSession.title %></div>
+    </div>
+  </div>
+  <% if (liveSession.state === 'open') { %>
+    <a class="btn primary" href="<%= liveSession.join_url %>" target="_blank" rel="noopener">ادخل الحصة</a>
+  <% } else { %>
+    <a class="btn" href="/sessions">التفاصيل</a>
+  <% } %>
+</div>
+<% } %>
+
 <%- include('../partials/hero', {
   kind: 'home',
   showLogo: true,
