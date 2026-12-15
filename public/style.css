@@ -1006,3 +1006,35 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 [data-theme="dark"] .msk2-bottomnav { background: rgb(16 26 38 / 0.97); border-top-color: var(--dk-line-2); }
 [data-theme="dark"] .msk2-bottomnav a, [data-theme="dark"] .msk2-bottomnav button { color: var(--dk-ink-2); }
 [data-theme="dark"] .msk2-bottomnav a.is-active { color: #9ec7e8; background: var(--dk-surface-3); }
+
+/* ---------- تفاعل وحركة (CSS transforms بس، من غير أي مكتبة) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .msk2-tabs a { transition: background 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease; }
+  .msk2-tabs a:hover { transform: translateY(-2px); box-shadow: 0 10px 18px -16px rgb(11 31 51 / 0.8); }
+  .msk2-tabs a:hover .msk2-tab-icon { color: var(--k-blue); }
+  .msk2-card:hover, .msk2-stat:hover, .card:hover { transform: translateY(-2px); }
+  .msk2-card, .msk2-stat, .card { transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+  .btn:hover, .msk2-btn:hover { transform: translateY(-2px); }
+  .notif-btn:hover .notif-icon { transform: scale(1.06); }
+}
+.msk2-tab-icon { transition: color 0.18s ease, transform 0.16s ease; }
+.msk2-tabs a:active { transform: scale(0.97); }
+.msk2-tabs a:active .msk2-tab-icon svg { transform: scale(0.88); }
+.msk2-tab-icon svg { transition: transform 0.14s ease; }
+.msk2-card:active, .msk2-stat:active, .card:active { transform: scale(0.99); }
+.msk2-classbtn:active .msk2-classbtn-icon { transform: scale(0.94); }
+.msk2-classbtn-icon { transition: transform 0.16s ease, box-shadow 0.2s ease; }
+.msk2-classbtn:hover .msk2-classbtn-icon { transform: translateY(-1px) scale(1.04); box-shadow: 0 14px 24px -14px rgb(11 31 51 / 0.95); }
+.notif-icon { transition: transform 0.16s ease; }
+.msk2-bell:active svg { transform: rotate(-12deg) scale(0.92); }
+.msk2-bell svg { transition: transform 0.16s ease; }
+.msk2-theme:active svg, .msk2-lang:active { transform: scale(0.92); }
+.msk2-bottomnav a:active svg, .msk2-bottomnav button:active svg { transform: scale(0.88); }
+.msk2-bottomnav svg { transition: transform 0.14s ease; }
+/* ظهور متتالي خفيف للخلايا: كل خانة بتتأخر 35ms عن اللي قبلها */
+.msk2-tabs a[data-reveal] { transition-delay: calc(var(--i, 0) * 35ms); }
+@media (prefers-reduced-motion: reduce) {
+  .msk2-tabs a, .msk2-card, .msk2-stat, .card, .btn, .msk2-btn, .msk2-classbtn-icon, .msk2-tab-icon svg,
+  .notif-icon, .msk2-bell svg, .msk2-bottomnav svg, .msk2-bottomnav a, .msk2-bottomnav button { transition: none !important; animation: none !important; }
+  .msk2-tabs a:hover, .msk2-card:hover, .msk2-stat:hover, .card:hover, .btn:hover, .msk2-btn:hover { transform: none !important; }
+}
