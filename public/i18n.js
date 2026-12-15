@@ -286,6 +286,14 @@
     'شهادة': 'Certificate',
     'الشهادة': 'Certificate',
     'بدون شهادة': 'no certificate',
+    '// تجربة': '// Trial',
+    'حصة مباشرة (تجربة)': 'Live session (trial)',
+    'الغرفة:': 'Room:',
+    'حصة مباشرة': 'Live session',
+    'تجربة': 'Trial',
+    'تجربة الحصة المباشرة': 'Live session trial',
+    'دي صفحة تجربة بس — مفيش أي بيانات محفوظة. الميتنج شغال بـ Jitsi جوه المنصة، واسمك بيتحط تلقائيًا. لو مش عاجبك، الصفحة كلها بتتمسح بكوميت واحد.': 'This is a trial page only — nothing is saved. The meeting runs on Jitsi inside the platform, and your name is filled in automatically. If you do not like it, the whole page goes away in one commit.',
+    'لو الصفحة طلبت منك إذن الكاميرا والمايك، اقبل — ده المطلوب للدخول للحصة. ولو ظهرت رسالة «moderator»، معناها إن السيرفر العام بيطلب تسجيل دخول وهنغيّره.': 'If the page asks for camera and microphone permission, accept it — that is what joining the session needs. If a moderator message appears, the public server is asking for a sign-in and we will switch it.',
     'لم يُحدد اليوم بعد': 'day not set yet',
     'لم يُحدد اليوم': 'day not set',
     'أولى ثانوي ١': 'First Secondary 1',
@@ -348,7 +356,11 @@
   ];
 
   function norm(text) {
-    return String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    return String(text == null ? '' : text)
+      .replace(/[\u00A0\u2007\u202F]/g, ' ')      // مسافات غير قابلة للكسر
+      .replace(/[\u200B\u200C\u200D\u200E\u200F\uFEFF]/g, '')  // محارف اتجاه مخفية
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   function translate(raw) {
@@ -373,6 +385,13 @@
       if (withDate.indexOf(k) !== -1) { withDate = withDate.split(k).join(MONTHS[k]); changed = true; }
     });
     if (changed && !/[\u0600-\u06FF]/.test(withDate)) return withDate;
+
+    // نص فيه أكتر من جملة: نترجم كل جملة لوحدها
+    if (t.indexOf('. ') !== -1) {
+      var sentences = t.split(/(?<=\.)\s+/);
+      var done = sentences.map(function (one) { return translate(one); });
+      if (done.every(function (x) { return x != null; })) return done.join(' ');
+    }
 
     for (var i = 0; i < RULES.length; i += 1) {
       if (RULES[i][0].test(t)) {
