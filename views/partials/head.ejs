@@ -8,7 +8,11 @@
   <meta name="apple-mobile-web-app-title" content="<%= appName %>">
   <title><%= title %> — <%= appName %></title>
   <% if (typeof user !== 'undefined' && user) { %><meta name="robots" content="noindex, nofollow"><% } %>
-  <% if (process.env.GOOGLE_SITE_VERIFICATION) { %><meta name="google-site-verification" content="<%= process.env.GOOGLE_SITE_VERIFICATION %>"><% } %>
+  <%
+    // تحقق Google Search Console: القيمة من متغير البيئة لو موجود، وإلا القيمة اللي حسام بعتها
+    const gsv = process.env.GOOGLE_SITE_VERIFICATION || 'HcYQnspA5HuukmAbKCDY6SP6Wh4rOkQc90_fAbhD7pM';
+  %>
+  <meta name="google-site-verification" content="<%= gsv %>">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
