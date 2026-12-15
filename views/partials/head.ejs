@@ -37,7 +37,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261215a" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261215j">
+  <link rel="stylesheet" href="/style.css?v=20261215k">
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
     // الخصائص الأساسية اللي التصميم مبني عليها، نقول للطالب يحدّث المتصفح
@@ -98,6 +98,12 @@
     </div>
     <% if (user) { %>
       <div style="display:flex;gap:6px;align-items:center">
+        <% if (user.role === 'student') { %>
+        <a class="msk2-bell" href="/notifications" aria-label="الإشعارات" title="الإشعارات">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.2-2 6.6-2 6.6h16s-2-1.4-2-6.6"/><path d="M13.7 19.2a2 2 0 0 1-3.4 0"/></svg>
+          <% if (unread > 0) { %><span class="msk2-bell-badge"><%= unread > 9 ? '9+' : unread %></span><% } %>
+        </a>
+        <% } %>
         <button class="msk2-lang" type="button" id="lang-toggle" aria-label="Switch to English" title="Switch to English">EN</button>
         <button class="msk2-theme" type="button" id="theme-toggle" aria-label="تبديل الوضع الفاتح والداكن" title="الوضع الفاتح / الداكن">
           <svg class="msk2-theme-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/></svg>
@@ -125,7 +131,7 @@
   </div>
   <% if (user) { %>
     <% const navItems = user.role === 'teacher'
-        ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/accounts','كشف الحسابات','key']]
+        ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/accounts','كشف الحسابات','key']]
         : (() => {
             const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/sessions','الحصص','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
             if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
