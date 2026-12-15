@@ -263,8 +263,9 @@ app.get('/', async (req, res, next) => {
     const myTrack = await db.one(
       `SELECT t.name FROM public.tracks t JOIN users u ON u.track_id = t.id WHERE u.id = $1`, [req.user.id]
     ).catch(() => null);
+    const liveSession = await currentSessionFor(req.user.class_id);
     res.render('student/home', {
-      title: 'الرئيسية', qureo, upcoming, exams, grades, courses, nextExam, cards, cert, certSubject,
+      title: 'الرئيسية', qureo, upcoming, exams, grades, courses, nextExam, cards, cert, certSubject, liveSession,
       myTrack: myTrack ? myTrack.name : '',
       qureoOn: subjects.isEnabled(enabled, 'qureo'),
       avg: grades.length ? grades.reduce((s, g) => s + Number(g.score), 0) / grades.length : null,
@@ -622,8 +623,9 @@ app.get('/admin', teacherOnly, async (req, res, next) => {
           .format(new Date(lastBackup.finished_at || lastBackup.started_at))
       : '';
     res.setHeader('Cache-Control', 'private, no-store');
+    const liveSession = await currentSessionFor(null);
     res.render('admin/home', {
-      title: 'لوحة المعلم', stats, upcoming, pending, classes, syncToken,
+      title: 'لوحة المعلم', stats, upcoming, pending, classes, syncToken, liveSession,
       lastBackup, lastBackupWhen, backupReady: backup.enabled(), backupKeep: backup.KEEP, backupHours: backup.EVERY_HOURS,
     });
   } catch (err) { next(err); }
@@ -1482,6 +1484,30 @@ function sessionState(row, now) {
   if (t < openAt) return 'soon';
   if (t <= closeAt) return 'open';
   return 'ended';
+}
+
+/* الحصة الشغالة دلوقتي أو الجاية — لكارت الرئيسية (طالب ومعلم) */
+async function currentSessionFor(classId) {
+  const rows = await db.all(
+    `SELECT s.*, c.name AS class_name FROM public.live_sessions s
+       LEFT JOIN classes c ON c.id = s.class_id
+      WHERE ($1::int IS NULL AND TRUE OR s.class_id IS NULL OR s.class_id = $1)
+        AND s.starts_at + (s.duration_min * interval '1 minute') >= now() - interval '1 minute'
+      ORDER BY s.starts_at ASC LIMIT 5`,
+    [classId || null]
+  );
+  if (!rows.length) return null;
+  const now = Date.now();
+  const live = rows.find((r) => sessionState(r, now) === 'open');
+  const pick = live || rows[0];
+  const when = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: U.TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(pick.starts_at));
+  return {
+    ...pick,
+    state: sessionState(pick, now),
+    when,
+    openAt: new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: U.TZ, hour: '2-digit', minute: '2-digit' })
+      .format(new Date(new Date(pick.starts_at).getTime() - OPEN_BEFORE_MIN * 60000)),
+  };
 }
 
 app.get('/admin/sessions', teacherOnly, async (req, res, next) => {
