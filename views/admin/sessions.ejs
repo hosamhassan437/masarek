@@ -64,7 +64,7 @@
         <% sessions.forEach((s) => { %>
           <div class="row">
             <div class="row-main">
-              <div class="row-name"><%= s.title %></div>
+              <div class="row-name"><span class="live-dot <%= s.state === 'open' ? 'live-dot--live' : (s.state === 'soon' ? 'live-dot--soon' : 'live-dot--ended') %>" aria-hidden="true"></span><%= s.title %></div>
               <div class="row-detail">
                 <%= U.fmtDate(s.starts_at) %> · <%= s.whenTime %> · <%= s.duration_min %> دقيقة · <%= s.class_name || 'كل الفصول' %>
                 <% if (s.note) { %><br><%= s.note %><% } %>
@@ -79,7 +79,7 @@
               </div>
             </div>
             <div class="row-value">
-              <span class="chip <%= s.state === 'open' ? 'ok' : (s.state === 'soon' ? '' : 'warn') %>">
+              <span class="chip <%= s.state === 'open' ? 'live' : (s.state === 'soon' ? 'soon' : 'ended') %>">
                 <%= s.state === 'open' ? 'شغالة دلوقتي' : (s.state === 'soon' ? 'لسه جاية' : 'خلصت') %>
               </span>
             </div>
