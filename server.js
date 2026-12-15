@@ -19,6 +19,7 @@ const accountsPdf = require('./src/accounts-pdf');
 const backup = require('./src/backup');
 const lessons = require('./src/lessons');
 const analytics = require('./src/analytics');
+const notify = require('./src/notify');
 
 // كاش كشوف الحسابات PDF: التوليد تقيل (SVG→PNG→PDF)، فالملف بيتحفظ في الذاكرة
 // وبيترجع فورًا لو البيانات ما اتغيرتش.
@@ -77,6 +78,15 @@ async function isFinanceClass(classId) {
   financeClassCache.set(classId, value);
   return value;
 }
+
+// عدّاد الإشعارات غير المقروءة (للطلبة بس) — استعلام واحد على فهرس
+app.use((req, res, next) => {
+  res.locals.unread = 0;
+  if (!req.user || req.user.role !== 'student') return next();
+  notify.unreadCount(req.user.id)
+    .then((n) => { res.locals.unread = n; next(); })
+    .catch(() => next());
+});
 
 app.use((req, res, next) => {
   res.locals.U = U;
@@ -443,7 +453,11 @@ app.post('/admin/books', teacherOnly, express.json({ limit: '16mb' }), auth.chec
     const raw = String(body.data || '');
     const buffer = Buffer.from(raw, 'base64');
     try {
-      await books.saveForClass({ classId, title, filename, buffer });
+      const saved = await books.saveForClass({ classId, title, filename, buffer });
+      await notify.notifyClass(classId || null, {
+        kind: 'book', title: 'كتاب جديد: ' + title.slice(0, 100),
+        body: 'مكتبة فصلك', link: '/books', dedupe: 'book:' + (saved && saved.id ? saved.id : title),
+      });
     } catch (err) {
       return res.redirect('/admin/books?err=' + encodeURIComponent(err.message));
     }
@@ -516,6 +530,13 @@ app.post('/admin/lessons', teacherOnly, express.json({ limit: '20mb' }), auth.ch
       payload.mime_type = body.mime_type || 'application/pdf';
     }
     const out = await lessons.save(payload);
+    if (payload.published && !payload.id) {
+      await notify.notifyClass(Number(payload.class_id) || null, {
+        kind: 'lesson', title: 'درس جديد: ' + String(payload.title || '').slice(0, 100),
+        body: String(payload.subject || '') + (payload.unit ? ' · ' + payload.unit : ''),
+        link: '/lessons', dedupe: 'lesson:' + out.id,
+      });
+    }
     const msg = (payload.id ? 'اتحدّث الدرس: ' : 'اتنشر الدرس: ') + String(payload.title || '').slice(0, 60);
     if (req.xhr || String(req.headers.accept || '').includes('application/json')) {
       return res.json({ ok: true, id: out.id, message: msg });
@@ -1156,9 +1177,9 @@ app.post('/admin/exams', teacherOnly, auth.checkCsrf, async (req, res, next) => 
     const classId = Number(req.body.class_id);
     const title = String(req.body.title || '').trim();
     if (!classId || !title) return res.redirect('/admin/exams?err=' + encodeURIComponent('عنوان الامتحان والفصل مطلوبين.'));
-    await db.query(
+    const examRow = await db.one(
       `INSERT INTO exams (class_id, title, subject, details, exam_date, starts_at, duration_min, status, max_score)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
       [
         classId, title,
         String(req.body.subject || ''),
@@ -1170,6 +1191,11 @@ app.post('/admin/exams', teacherOnly, auth.checkCsrf, async (req, res, next) => 
         U.num(req.body.max_score, 10) || 10,
       ]
     );
+    await notify.notifyClass(classId, {
+      kind: 'exam', title: 'امتحان جديد: ' + title.slice(0, 100),
+      body: [req.body.subject, req.body.exam_date].filter(Boolean).join(' · '),
+      link: '/exams', dedupe: 'exam:' + examRow.id,
+    });
     res.redirect('/admin/exams?ok=' + encodeURIComponent('اتضاف الامتحان.'));
   } catch (err) { next(err); }
 });
@@ -1241,10 +1267,14 @@ app.post('/admin/dates', teacherOnly, auth.checkCsrf, async (req, res, next) => 
     const title = String(req.body.title || '').trim();
     const date = req.body.event_date;
     if (!title || !date) return res.redirect('/admin/dates?err=' + encodeURIComponent('العنوان والتاريخ مطلوبين.'));
-    await db.query(
-      'INSERT INTO events (title, kind, event_date, class_id, note) VALUES ($1,$2,$3,$4,$5)',
+    const eventRow = await db.one(
+      'INSERT INTO events (title, kind, event_date, class_id, note) VALUES ($1,$2,$3,$4,$5) RETURNING id',
       [title, String(req.body.kind || 'جلسة'), date, Number(req.body.class_id) || null, String(req.body.note || '')]
     );
+    await notify.notifyClass(Number(req.body.class_id) || null, {
+      kind: 'event', title: 'موعد جديد: ' + title.slice(0, 100),
+      body: String(date || ''), link: '/dates', dedupe: 'event:' + eventRow.id,
+    });
     res.redirect('/admin/dates?ok=' + encodeURIComponent('اتضاف الموعد.'));
   } catch (err) { next(err); }
 });
@@ -1558,11 +1588,15 @@ app.post('/admin/sessions', teacherOnly, auth.checkCsrf, async (req, res, next) 
         [title, classId, startsAt, U.TZ, duration, joinUrl, note, id]
       );
     } else {
-      await db.query(
+      const sessionRow = await db.one(
         `INSERT INTO public.live_sessions (title, class_id, starts_at, duration_min, join_url, note)
-         VALUES ($1,$2,($3::timestamp AT TIME ZONE $4),$5,$6,$7)`,
+         VALUES ($1,$2,($3::timestamp AT TIME ZONE $4),$5,$6,$7) RETURNING id`,
         [title, classId, startsAt, U.TZ, duration, joinUrl, note]
       );
+      await notify.notifyClass(classId, {
+        kind: 'session', title: 'حصة مباشرة: ' + title.slice(0, 100),
+        body: date + ' · ' + time, link: '/sessions', dedupe: 'session:' + sessionRow.id,
+      });
     }
     res.redirect(back + '?ok=' + encodeURIComponent(id ? 'اتعدلت الحصة.' : 'اتضافت الحصة.'));
   } catch (err) { next(err); }
@@ -1600,6 +1634,82 @@ app.get('/sessions', studentOnly, async (req, res, next) => {
     const past = sessions.filter((x) => x.state === 'ended').reverse();
     res.setHeader('Cache-Control', 'private, no-store');
     res.render('student/sessions', { title: 'الحصص المباشرة', live, past, openBefore: OPEN_BEFORE_MIN });
+  } catch (err) { next(err); }
+});
+
+/* ============================ الإشعارات ============================ */
+
+app.get('/notifications', studentOnly, async (req, res, next) => {
+  try {
+    const items = await notify.listFor(req.user.id, 60);
+    const now = Date.now();
+    const when = (d) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      timeZone: U.TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    }).format(new Date(d));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.render('student/notifications', {
+      title: 'الإشعارات',
+      items: items.map((n) => ({ ...n, when: when(n.created_at), isNew: !n.read_at })),
+      unread: items.filter((n) => !n.read_at).length,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/notifications/:id/read', studentOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const row = await db.one(
+      `UPDATE public.notifications SET read_at = COALESCE(read_at, now())
+        WHERE id = $1 AND student_id = $2 RETURNING link`,
+      [Number(req.params.id), req.user.id]
+    );
+    const link = row && row.link && row.link.startsWith('/') ? row.link : '/notifications';
+    res.redirect(link);
+  } catch (err) { next(err); }
+});
+
+app.post('/notifications/read-all', studentOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    await db.query(
+      'UPDATE public.notifications SET read_at = now() WHERE student_id = $1 AND read_at IS NULL',
+      [req.user.id]
+    );
+    res.redirect('/notifications?ok=' + encodeURIComponent('اتعلّم الكل كمقروء.'));
+  } catch (err) { next(err); }
+});
+
+app.get('/admin/notifications', teacherOnly, async (req, res, next) => {
+  try {
+    const classes = await db.all('SELECT * FROM classes ORDER BY sort, id');
+    const sent = await db.all(
+      `SELECT kind, title, body, link, created_at, count(*)::int AS recipients, sum((read_at IS NOT NULL)::int)::int AS read_count
+         FROM public.notifications
+        WHERE kind = 'announce'
+        GROUP BY kind, title, body, link, created_at
+        ORDER BY created_at DESC LIMIT 12`
+    );
+    const when = (d) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      timeZone: U.TZ, dateStyle: 'short', timeStyle: 'short',
+    }).format(new Date(d));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.render('admin/notifications', {
+      title: 'الإشعارات', classes,
+      sent: sent.map((r) => ({ ...r, when: when(r.created_at) })),
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/notifications', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const title = String(req.body.title || '').trim();
+    const body = String(req.body.body || '').trim();
+    const classId = Number(req.body.class_id) || null;
+    const link = String(req.body.link || '').trim();
+    if (!title) return res.redirect('/admin/notifications?err=' + encodeURIComponent('عنوان الإشعار مطلوب.'));
+    const n = await notify.notifyClass(classId, {
+      kind: 'announce', title: title.slice(0, 160), body: body.slice(0, 400),
+      link: link.startsWith('/') ? link : '', dedupe: '',
+    });
+    res.redirect('/admin/notifications?ok=' + encodeURIComponent(`اتبعت الإشعار لـ${n} طالب.`));
   } catch (err) { next(err); }
 });
 
