@@ -1639,39 +1639,6 @@ app.get('/sessions', studentOnly, async (req, res, next) => {
 
 /* ============================ الإشعارات ============================ */
 
-// مؤقت — تنضيف بيانات الاختبار اللي اتولدت وقت التطوير (بيتمسح بعد الاستخدام)
-app.get('/admin/maintenance/purge-test', teacherOnly, async (req, res, next) => {
-  try {
-    const out = {};
-    const st = await db.query(
-      "SELECT id, code, name FROM public.users WHERE role = 'student' AND code IN ('TEST-01','TEST-02')"
-    );
-    out.students = st.rows;
-    if (st.rows.length) {
-      await db.query('DELETE FROM public.users WHERE id = ANY($1::int[])', [st.rows.map((r) => r.id)]);
-    }
-    const ls = await db.query(
-      "DELETE FROM public.live_sessions WHERE title = 'حصة تجريبية — مراجعة' RETURNING id, title"
-    );
-    out.sessions = ls.rows;
-    const nt = await db.query(
-      "DELETE FROM public.notifications WHERE title LIKE '%مراجعة يوم الخميس%' RETURNING id, title"
-    );
-    out.notifications = nt.rows;
-    const counts = await db.query(
-      `SELECT c.name, count(u.id)::int AS n
-         FROM public.classes c
-         LEFT JOIN public.users u ON u.class_id = c.id AND u.role = 'student'
-        GROUP BY c.name ORDER BY c.name`
-    );
-    out.counts = counts.rows;
-    out.total = counts.rows.reduce((a, r) => a + r.n, 0);
-    out.suspectLessons = (await db.query("SELECT id, title FROM public.lessons WHERE title ILIKE '%تجريب%'")).rows;
-    out.suspectBooks = (await db.query("SELECT id, title FROM public.books WHERE title ILIKE '%تجريب%'")).rows;
-    res.json(out);
-  } catch (e) { next(e); }
-});
-
 app.get('/notifications', studentOnly, async (req, res, next) => {
   try {
     const items = await notify.listFor(req.user.id, 60);
