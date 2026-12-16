@@ -16,6 +16,7 @@ const certIssue = require('./src/cert-issue');
 const assistant = require('./src/assistant');
 const books = require('./src/books');
 const bookIndex = require('./src/book-index');
+const bookText = require('./src/book-text');
 const accountsPdf = require('./src/accounts-pdf');
 const backup = require('./src/backup');
 const lessons = require('./src/lessons');
@@ -453,7 +454,29 @@ app.get('/books/:id/page/:n', signedIn, async (req, res, next) => {
       text = (pg && pg.content) || '';
     } catch (e) { /* الصفحة ممكن تكون مش مفهرسة */ }
     res.setHeader('Cache-Control', 'no-store');
-    res.render('student/book-page', { title: row.title, book: row, page, text });
+    let hasImage = false;
+    try {
+      const im = await db.one('SELECT 1 AS ok FROM public.book_page_images WHERE book_id = $1 AND page_no = $2', [id, page]);
+      hasImage = !!(im && im.ok);
+    } catch (e) { /* الجدول ممكن يكون لسه مش موجود */ }
+    res.render('student/book-page', { title: row.title, book: row, page, text: bookText.displayText(text), hasImage });
+  } catch (err) { next(err); }
+});
+
+// صورة صفحة الكتاب — مترندرة مسبقًا (مش بتترندر جوه السيرفر عشان الذاكرة)
+app.get('/books/:id/page/:n/image', signedIn, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const page = Math.max(1, Math.min(3000, Number(req.params.n) || 1));
+    const row = await db.one('SELECT id, class_id FROM books WHERE id = $1', [id]);
+    if (!row) return res.status(404).send('الكتاب مش موجود.');
+    if (req.user.role !== 'teacher' && row.class_id !== req.user.class_id) return res.status(403).send('الكتاب مش تبع فصلك.');
+    const img = await db.one('SELECT mime, bytes FROM public.book_page_images WHERE book_id = $1 AND page_no = $2', [id, page]);
+    if (!img || !img.bytes) return res.status(404).send('صورة الصفحة مش متاحة.');
+    res.setHeader('Content-Type', img.mime || 'image/jpeg');
+    res.setHeader('Content-Length', img.bytes.length);
+    res.setHeader('Cache-Control', 'private, max-age=2592000');
+    return res.end(img.bytes);
   } catch (err) { next(err); }
 });
 

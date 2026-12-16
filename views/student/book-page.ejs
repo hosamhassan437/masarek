@@ -10,17 +10,28 @@
     </div>
   </div>
 
-  <div class="msk2-card" style="margin-top:12px">
-    <div class="card-title">
-      <span class="card-icon"><%- include('../partials/icon', { name: 'book', size: 17 }) %></span>
-      نص الصفحة <%= page %>
-    </div>
-    <% if (text) { %>
-      <p class="msk2-note" style="margin:0 0 8px;font-size:12px">النص ده مستخرج من نفس صفحة الـPDF اللي فكر قرأها.</p>
-      <p dir="rtl" style="margin:0;line-height:2;font-size:15px;white-space:pre-wrap"><%= text %></p>
+  <div class="msk2-card" style="margin-top:12px;padding:8px">
+    <% if (hasImage) { %>
+      <img src="/books/<%= book.id %>/page/<%= page %>/image"
+           alt="صفحة <%= page %> من <%= book.title %>"
+           style="display:block;width:100%;height:auto;border-radius:12px;background:#fff"
+           onerror="this.style.display='none';var f=document.getElementById('pgImgFallback');if(f)f.style.display='block'">
+      <p id="pgImgFallback" class="msk2-note" style="display:none;margin:10px 4px 4px">صورة الصفحة مش متاحة دلوقتي — استخدم «افتح الصفحة في PDF» فوق.</p>
     <% } else { %>
-      <p class="msk2-note" style="margin:0">الصفحة دي لسه مش مفهرسة. استخدم «افتح الصفحة في PDF» فوق.</p>
+      <p class="msk2-note" style="margin:4px">صورة الصفحة دي لسه مش جاهزة — استخدم «افتح الصفحة في PDF» فوق.</p>
     <% } %>
   </div>
+
+  <details class="msk2-card" style="margin-top:12px">
+    <summary style="cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'book', size: 17 }) %></span>
+      نص الصفحة <%= page %> (للقراءة السريعة)
+    </summary>
+    <% if (text) { %>
+      <p dir="rtl" style="margin:12px 0 0;line-height:2;font-size:15px;white-space:pre-wrap"><%= text %></p>
+    <% } else { %>
+      <p class="msk2-note" style="margin:12px 0 0">الصفحة دي لسه مش مفهرسة نصيًا. الصورة فوق هي المرجع.</p>
+    <% } %>
+  </details>
 </section>
 <%- include('../partials/foot') %>
