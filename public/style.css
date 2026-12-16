@@ -1073,3 +1073,153 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 [data-theme="dark"] .msk2-social-mail { color: #ff7a6e; }
 .msk2-social-mail:hover { color: #fff; background: #d93025; border-color: #d93025; box-shadow: 0 10px 18px -12px rgb(217 48 37 / 0.85); }
 [data-theme="dark"] .msk2-social-mail:hover { color: #fff; background: #d93025; border-color: #d93025; }
+
+/* ---------- Liquid Glass: أسطح زجاجية زي iOS ---------- */
+:root {
+  --lg-sheen: linear-gradient(158deg, rgb(255 255 255 / 0.86) 0%, rgb(255 255 255 / 0.52) 38%, rgb(255 255 255 / 0.34) 64%, rgb(255 255 255 / 0.66) 100%);
+  --lg-edge: inset 0 1px 0 rgb(255 255 255 / 0.92), inset 0 -1px 0 rgb(255 255 255 / 0.34);
+  --lg-shadow: 0 1px 1px rgb(18 38 61 / 0.05), 0 14px 30px -22px rgb(18 38 61 / 0.55);
+  --lg-tint: rgb(255 255 255 / 0.42);
+  --lg-tint-strong: rgb(255 255 255 / 0.72);
+}
+[data-theme="dark"] {
+  --lg-sheen: linear-gradient(158deg, rgb(58 78 102 / 0.72) 0%, rgb(30 44 62 / 0.6) 40%, rgb(18 28 40 / 0.55) 70%, rgb(44 62 84 / 0.62) 100%);
+  --lg-edge: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.05);
+  --lg-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 0 16px 32px -24px rgb(0 0 0 / 0.95);
+  --lg-tint: rgb(255 255 255 / 0.07);
+  --lg-tint-strong: rgb(255 255 255 / 0.13);
+}
+
+/* أيقونات الهيدر: الجرس والوضع واللغة والحساب */
+.msk2-bell, .msk2-theme, #lang-toggle, .msk2-acct > summary {
+  border: 1px solid rgb(255 255 255 / 0.55) !important;
+  border-color: rgb(255 255 255 / 0.55) !important;
+  background: var(--lg-sheen) !important;
+  box-shadow: var(--lg-edge), var(--lg-shadow) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  transition: transform 0.16s cubic-bezier(0.22, 0.7, 0.25, 1), box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+[data-theme="dark"] .msk2-bell, [data-theme="dark"] .msk2-theme, [data-theme="dark"] #lang-toggle,
+[data-theme="dark"] .msk2-acct > summary {
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+.msk2-bell:hover, .msk2-theme:hover, #lang-toggle:hover, .msk2-acct > summary:hover {
+  color: var(--k-blue);
+  transform: translateY(-1px);
+  box-shadow: var(--lg-edge), 0 16px 26px -18px rgb(18 38 61 / 0.5) !important;
+}
+[data-theme="dark"] .msk2-bell:hover, [data-theme="dark"] .msk2-theme:hover,
+[data-theme="dark"] #lang-toggle:hover, [data-theme="dark"] .msk2-acct > summary:hover { color: #9ec7e8; }
+.msk2-bell:active, .msk2-theme:active, #lang-toggle:active, .msk2-acct > summary:active {
+  transform: scale(0.95);
+  filter: brightness(1.04);
+}
+
+/* شبكة أقسام الرئيسية: حاوية زجاجية + خانة نشطة زجاجية */
+.msk2-tabs {
+  border: 1px solid rgb(255 255 255 / 0.6);
+  background: var(--lg-sheen);
+  box-shadow: var(--lg-edge), var(--lg-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+[data-theme="dark"] .msk2-tabs { border-color: rgb(255 255 255 / 0.12); }
+.msk2-tabs a { border-radius: 13px; }
+.msk2-tabs a:hover { background: var(--lg-tint); }
+.msk2-tabs a[aria-current="page"],
+.msk2-tabs a[aria-current="page"]:hover {
+  color: #fff;
+  background: linear-gradient(150deg, rgb(94 148 200 / 0.95), rgb(28 66 104 / 0.95) 72%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 12px 22px -16px rgb(8 24 39 / 0.9);
+  -webkit-backdrop-filter: blur(6px) saturate(150%);
+  backdrop-filter: blur(6px) saturate(150%);
+}
+[data-theme="dark"] .msk2-tabs a[aria-current="page"] {
+  background: linear-gradient(150deg, rgb(72 118 164 / 0.9), rgb(24 54 86 / 0.92) 74%);
+}
+.msk2-tab-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 10px;
+  background: var(--lg-tint);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+[data-theme="dark"] .msk2-tab-icon { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); }
+.msk2-tabs a[aria-current="page"] .msk2-tab-icon { background: rgb(255 255 255 / 0.18); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28); }
+
+/* شريط التنقل السفلي: زجاج حقيقي ببلور */
+.msk2-bottomnav {
+  background: rgb(255 255 255 / 0.68) !important;
+  border-top: 1px solid rgb(255 255 255 / 0.7) !important;
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 0.5), 0 -14px 30px -24px rgb(11 31 51 / 0.6) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+[data-theme="dark"] .msk2-bottomnav {
+  background: rgb(14 22 33 / 0.7) !important;
+  border-top-color: rgb(255 255 255 / 0.1) !important;
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 0.06), 0 -14px 30px -24px rgb(0 0 0 / 0.9) !important;
+}
+.msk2-bottomnav a, .msk2-bottomnav button { border-radius: 14px; }
+.msk2-bottomnav a.is-active {
+  color: var(--k-blue);
+  background: var(--lg-tint-strong);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 8px 16px -14px rgb(18 38 61 / 0.6);
+}
+[data-theme="dark"] .msk2-bottomnav a.is-active {
+  color: #a9d1f0;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.msk2-bottomnav a:active, .msk2-bottomnav button:active { background: var(--lg-tint); }
+
+/* الكروت: سطح زجاجي شفاف بحواف لامعة (من غير بلور تقيل عشان الأداء) */
+.msk2-stat, .msk2-card, .msk2-lang, .live-banner {
+  border: 1px solid rgb(255 255 255 / 0.6);
+  background: var(--lg-sheen);
+  box-shadow: var(--lg-edge), var(--lg-shadow);
+}
+[data-theme="dark"] .msk2-stat, [data-theme="dark"] .msk2-card,
+[data-theme="dark"] .msk2-lang, [data-theme="dark"] .live-banner { border-color: rgb(255 255 255 / 0.12); }
+.msk2-stat:first-child {
+  border-color: rgb(255 255 255 / 0.22);
+  background: linear-gradient(150deg, rgb(74 124 172 / 0.96), rgb(19 52 84 / 0.96) 78%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 20px 34px -24px rgb(8 24 39 / 0.95);
+}
+.msk2-stat-icon {
+  background: var(--lg-tint-strong);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+[data-theme="dark"] .msk2-stat-icon { background: rgb(255 255 255 / 0.1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14); }
+.msk2-stat:first-child .msk2-stat-icon { background: rgb(255 255 255 / 0.18); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
+.msk2-card:hover, .msk2-stat:hover, .msk2-lang:hover { box-shadow: var(--lg-edge), 0 18px 30px -22px rgb(18 38 61 / 0.6); }
+
+/* أيقونات الفوتر */
+.msk2-social-link {
+  border: 1px solid rgb(255 255 255 / 0.65);
+  background: var(--lg-sheen);
+  box-shadow: var(--lg-edge), var(--lg-shadow);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+}
+[data-theme="dark"] .msk2-social-link { border-color: rgb(255 255 255 / 0.13); background: var(--lg-sheen); }
+.msk2-social-fb:hover, .msk2-social-wa:hover, .msk2-social-yt:hover, .msk2-social-mail:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 14px 24px -16px rgb(18 38 61 / 0.6);
+}
+
+/* البلور تقيل على الموبايل: نقلّل الطبقات على الشاشات الصغيرة */
+@media (max-width: 719px) {
+  .msk2-card, .msk2-stat, .msk2-lang, .live-banner { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .msk2-tabs, .msk2-bottomnav, .msk2-bell, .msk2-theme, #lang-toggle, .msk2-acct > summary, .msk2-social-link {
+    background: #fff !important;
+  }
+  [data-theme="dark"] .msk2-tabs, [data-theme="dark"] .msk2-bottomnav, [data-theme="dark"] .msk2-bell,
+  [data-theme="dark"] .msk2-theme, [data-theme="dark"] #lang-toggle,
+  [data-theme="dark"] .msk2-acct > summary, [data-theme="dark"] .msk2-social-link { background: var(--dk-surface-2) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msk2-bell, .msk2-theme, #lang-toggle, .msk2-acct > summary, .msk2-social-link { transition: none !important; }
+  .msk2-bell:hover, .msk2-theme:hover, #lang-toggle:hover, .msk2-acct > summary:hover { transform: none !important; }
+}
