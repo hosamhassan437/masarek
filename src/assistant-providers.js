@@ -136,7 +136,7 @@ function systemText(system, context) {
 function geminiModels() {
   const raw = String(process.env.ASSISTANT_MODELS || process.env.ASSISTANT_MODEL || '').trim();
   const list = raw ? raw.split(',').map((x) => x.trim()).filter(Boolean) : [];
-  return list.length ? list : ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  return list.length ? list : ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash'];
 }
 
 async function callGeminiModel({ key, model, system, context, messages, maxTokens, timeoutMs, webSearch }) {
