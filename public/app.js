@@ -80,7 +80,9 @@ document.addEventListener('click', function (event) {
   var trigger = event.target && event.target.closest ? event.target.closest('[data-fikr-open]') : null;
   if (!trigger) return;
   event.preventDefault();
+  event.stopPropagation();
   var fab = document.querySelector('.fikr-fab');
-  if (fab) fab.click();
-  else window.location.href = '/notifications';
+  if (!fab) { window.location.href = '/notifications'; return; }
+  // نتأخر لحظة عشان مايتقفلش فورًا بسبب مستمع الإغلاق عند الضغط خارج المساعد
+  setTimeout(function () { fab.click(); }, 0);
 });
