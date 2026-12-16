@@ -1,5 +1,7 @@
 <%# شبكة أقسام المنصة — بتتحط في الرئيسية بعد كارت الترحيب %>
 <% if (typeof user !== 'undefined' && user) { %>
+<% const TONES = {'/':'blue','/admin':'blue','/curriculum':'green','/admin/courses':'green','/lessons':'sky','/admin/lessons':'sky','/sessions':'teal','/admin/sessions':'teal','/books':'amber','/admin/books':'amber','/dates':'red','/admin/dates':'red','/exams':'orange','/admin/exams':'orange','/qureo':'navy','/certificate':'gold','/progress':'violet','/admin/progress':'violet','/admin/students':'indigo','/admin/stats':'teal','/admin/notifications':'pink','/admin/assistant':'purple','/admin/accounts':'slate','/finance':'emerald'}; %>
+
 <% const navItems = user.role === 'teacher'
     ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/assistant','فكر','spark'],['/admin/accounts','كشف الحسابات','key']]
     : (() => {
@@ -13,18 +15,18 @@
       <% if (href === '/finance') { %>
         <% if (typeof finlitUrl !== 'undefined' && finlitUrl) { %>
           <a href="<%= finlitUrl %>" target="_blank" rel="noopener">
-            <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+            <span class="msk2-tab-icon msk2-app msk2-app--<%= TONES[href] || 'blue' %>"><%- include('icon', { name: icon, size: 22 }) %></span>
             <span class="msk2-tab-label"><%= label %></span>
           </a>
         <% } else { %>
           <a class="msk2-tab--off" aria-disabled="true" title="منصة الثقافة المالية لسه مش متوصلة">
-            <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+            <span class="msk2-tab-icon msk2-app msk2-app--<%= TONES[href] || 'blue' %>"><%- include('icon', { name: icon, size: 22 }) %></span>
             <span class="msk2-tab-label"><%= label %><small>لسه مش متاح</small></span>
           </a>
         <% } %>
       <% } else { %>
       <a href="<%= href %>" data-reveal style="--i:<%= ni %>" <%= active ? 'aria-current="page"' : '' %>>
-        <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+        <span class="msk2-tab-icon msk2-app msk2-app--<%= TONES[href] || 'blue' %>"><%- include('icon', { name: icon, size: 22 }) %></span>
         <span class="msk2-tab-label"><%= label %></span>
       </a>
       <% } %>

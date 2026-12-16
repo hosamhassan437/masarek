@@ -1230,3 +1230,72 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 .fikr-sources a { font-size: 11.5px; color: var(--k-blue); text-decoration: none; word-break: break-word; }
 .fikr-sources a:hover { text-decoration: underline; }
 [data-theme="dark"] .fikr-sources a { color: #9ec7e8; }
+
+/* ---------- أيقونات أقسام بشكل أيقونات iOS (squircle ملوّن + لمعة) ---------- */
+.msk2-tab-icon.msk2-app {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 46px; height: 46px;
+  border-radius: 30%;
+  color: #fff !important;
+  background: linear-gradient(180deg, var(--app-1, #5aa2f0) 0%, var(--app-2, #1d4ed8) 100%) !important;
+  box-shadow:
+    0 8px 16px -10px rgb(11 31 51 / 0.75),
+    0 2px 4px -2px rgb(11 31 51 / 0.25),
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14);
+  overflow: hidden;
+  isolation: isolate;
+}
+.msk2-tab-icon.msk2-app::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.38) 0%, rgb(255 255 255 / 0.10) 42%, rgb(255 255 255 / 0) 62%);
+}
+.msk2-tab-icon.msk2-app::after {
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
+  left: 7%; right: 7%; top: 3%; height: 40%;
+  border-radius: 46% 46% 40% 40% / 64% 64% 36% 36%;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0));
+}
+.msk2-tab-icon.msk2-app svg {
+  position: relative; z-index: 1;
+  width: 23px; height: 23px;
+  stroke-width: 2.1;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.22));
+}
+.msk2-tabs a[aria-current="page"] .msk2-tab-icon.msk2-app { background: linear-gradient(180deg, var(--app-1, #5aa2f0), var(--app-2, #1d4ed8)) !important; }
+.msk2-tabs a:hover .msk2-tab-icon.msk2-app { filter: brightness(1.06); }
+.msk2-tabs a:active .msk2-tab-icon.msk2-app { transform: scale(0.94); }
+
+/* ألوان الأقسام */
+.msk2-app--blue    { --app-1: #6ab0ff; --app-2: #1d4ed8; }
+.msk2-app--teal    { --app-1: #5fd6c8; --app-2: #0f8f84; }
+.msk2-app--indigo  { --app-1: #8aa4ff; --app-2: #3b3fbe; }
+.msk2-app--violet  { --app-1: #b18cff; --app-2: #6d28d9; }
+.msk2-app--purple  { --app-1: #cf8dff; --app-2: #8b2fd6; }
+.msk2-app--orange  { --app-1: #ffb15c; --app-2: #e0620d; }
+.msk2-app--amber   { --app-1: #ffcf6b; --app-2: #d98a04; }
+.msk2-app--gold    { --app-1: #ffd97a; --app-2: #c98a00; }
+.msk2-app--red     { --app-1: #ff8a8a; --app-2: #d81f3a; }
+.msk2-app--pink    { --app-1: #ff9ec7; --app-2: #c81f6b; }
+.msk2-app--green   { --app-1: #7fdd8f; --app-2: #1f8f43; }
+.msk2-app--emerald { --app-1: #5fe0a8; --app-2: #0d8a5f; }
+.msk2-app--sky     { --app-1: #7ec8ff; --app-2: #1570c9; }
+.msk2-app--navy    { --app-1: #5b7fae; --app-2: #0b2440; }
+.msk2-app--slate   { --app-1: #9fb3c8; --app-2: #47607a; }
+
+[data-theme="dark"] .msk2-tab-icon.msk2-app {
+  box-shadow:
+    0 10px 20px -12px rgb(0 0 0 / 0.95),
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28);
+}
+[data-theme="dark"] .msk2-tab-icon.msk2-app::before { background: linear-gradient(180deg, rgb(255 255 255 / 0.26) 0%, rgb(255 255 255 / 0.05) 45%, rgb(255 255 255 / 0) 64%); }
+
+@media (max-width: 380px) {
+  .msk2-tab-icon.msk2-app { width: 42px; height: 42px; }
+  .msk2-tab-icon.msk2-app svg { width: 21px; height: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msk2-tabs a:active .msk2-tab-icon.msk2-app { transform: none; }
+}
