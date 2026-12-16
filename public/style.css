@@ -1862,6 +1862,10 @@ html.vt-fallback.is-ready main.wrap { animation: page-in 230ms cubic-bezier(0.22
 /* ===== [20261216m] فكر: chat head عائم + لوحة شات صغيرة (bottom sheet / popover) ===== */
 /* الزرار: دايرة صغيرة 52px، قابلة للسحب، ظاهرة في كل الصفحات حتى الرئيسية */
 .fikr-fab {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: contain;
   width: 52px !important;
   height: 52px !important;
   min-height: 52px !important;

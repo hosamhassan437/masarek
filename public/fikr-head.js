@@ -1,4 +1,11 @@
-/* زرار فكر العائم: chat head قابل للسحب، بيفضل في مكانه، ويفتح لوحة شات صغيرة. */
+/* زرار فكر العائم: chat head قابل للسحب بسلاسة على الموبايل، بيفضل في مكانه، ويفتح لوحة شات صغيرة.
+ *
+ * مبادئ الأداء (عشان مفيش لاج أثناء السحب):
+ * - مفيش أي layout read جوه pointermove (مفيش offsetWidth ولا getBoundingClientRect).
+ *   كل الأبعاد بتتقاس مرة واحدة عند pointerdown.
+ * - الكتابة على الشاشة بتتم بـ transform: translate3d بس (compositor-only).
+ * - مفيش transition أثناء السحب، ولا rAF loop.
+ */
 (function () {
   var fab = document.getElementById('fikr-fab');
   if (!fab) return;
@@ -6,14 +13,11 @@
   var M = 8;                 // هامش من حواف الشاشة
   var TOP_SAFE = 66;         // مساحة الهيدر
   var BOT_SAFE = 78;         // مساحة الشريط السفلي
-  var pos = null;
+  var pos = { x: 0, y: 0 };
+  var off = { x: 0, y: 0 };
+  var dims = null;           // أبعاد مقاسة عند بداية اللمس
   var dragging = false, moved = false, startX = 0, startY = 0, baseX = 0, baseY = 0, pid = null;
 
-  function size() { return fab.offsetWidth || 52; }
-
-  // الأب المتحيط للعنصر الثابت ممكن يكون مزحوم/موسّع (خصوصًا في RTL أو مع تكبير الصفحة)،
-  // فبنقيس مكانه الطبيعي مرة واحدة ونعوّض الفرق.
-  var off = { x: 0, y: 0 };
   function measureOff() {
     var prev = fab.style.transform;
     fab.style.transform = 'translate3d(0px,0px,0px)';
@@ -23,7 +27,7 @@
   }
 
   function bounds() {
-    var W = window.innerWidth, H = window.innerHeight, s = size();
+    var W = window.innerWidth, H = window.innerHeight, s = fab.offsetWidth || 52;
     return {
       minX: M,
       maxX: Math.max(M, W - s - M),
@@ -32,11 +36,11 @@
     };
   }
 
-  function apply() {
-    fab.style.transform = 'translate3d(' + Math.round(pos.x - off.x) + 'px,' + Math.round(pos.y - off.y) + 'px,0)';
+  function paint(x, y) {
+    fab.style.transform = 'translate3d(' + Math.round(x - off.x) + 'px,' + Math.round(y - off.y) + 'px,0)';
   }
 
-  function clamp() {
+  function clampPos() {
     var b = bounds();
     pos.x = Math.max(b.minX, Math.min(b.maxX, pos.x));
     pos.y = Math.max(b.minY, Math.min(b.maxY, pos.y));
@@ -49,48 +53,73 @@
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') { pos.x = saved.x; pos.y = saved.y; }
   } catch (e) {}
-  clamp(); apply();
+  clampPos();
+  paint(pos.x, pos.y);
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (e) {} }
 
+  /* بداية اللمس: كل القياسات هنا مرة واحدة بس */
   function down(e) {
     if (e.button !== undefined && e.button !== 0) return;
     dragging = true; moved = false; pid = e.pointerId;
-    startX = e.clientX; startY = e.clientY; baseX = pos.x; baseY = pos.y;
+    startX = e.clientX; startY = e.clientY;
+    baseX = pos.x; baseY = pos.y;
+    dims = {
+      size: fab.offsetWidth || 52,
+      W: window.innerWidth,
+      H: window.innerHeight
+    };
     fab.style.transition = 'none';
+    fab.style.willChange = 'transform';
     if (fab.setPointerCapture && pid != null) { try { fab.setPointerCapture(pid); } catch (err) {} }
   }
 
+  /* الحركة: كتابة transform بس، مفيش أي قراءة من الـDOM */
   function move(e) {
-    if (!dragging) return;
-    var dx = e.clientX - startX, dy = e.clientY - startY;
-    if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
-    moved = true;
-    pos.x = baseX + dx; pos.y = baseY + dy;
-    clamp(); apply();
-    e.preventDefault();
+    if (!dragging || !dims) return;
+    var dx = e.clientX - startX;
+    var dy = e.clientY - startY;
+    if (!moved) {
+      if (Math.abs(dx) + Math.abs(dy) < 4) return;
+      moved = true;
+      fab.dataset.dragging = '1';
+    }
+    var x = baseX + dx;
+    var y = baseY + dy;
+    var maxX = Math.max(M, dims.W - dims.size - M);
+    var maxY = Math.max(TOP_SAFE, dims.H - dims.size - BOT_SAFE);
+    if (x < M) x = M; else if (x > maxX) x = maxX;
+    if (y < TOP_SAFE) y = TOP_SAFE; else if (y > maxY) y = maxY;
+    pos.x = x; pos.y = y;
+    paint(x, y);
+    if (e.cancelable) e.preventDefault();
   }
 
   function up() {
     if (!dragging) return;
     dragging = false;
-    fab.style.transition = 'transform 220ms cubic-bezier(0.22,0.7,0.3,1)';
+    fab.style.willChange = '';
     if (moved) {
-      // لزق هادي على أقرب حافة (يمين/شمال) مع الحفاظ على الارتفاع
-      var b = bounds();
-      pos.x = (pos.x < (b.minX + b.maxX) / 2) ? b.minX : b.maxX;
-      apply(); save();
-      fab.dataset.dragged = '1';
-      setTimeout(function () { fab.dataset.dragged = '0'; }, 260);
+      var maxX = Math.max(M, (dims ? dims.W : window.innerWidth) - (dims ? dims.size : 52) - M);
+      var minX = M;
+      fab.style.transition = 'transform 200ms cubic-bezier(0.22,0.7,0.3,1)';
+      pos.x = (pos.x < (minX + maxX) / 2) ? minX : maxX;
+      paint(pos.x, pos.y);
+      save();
+      setTimeout(function () { fab.style.transition = ''; fab.dataset.dragging = '0'; }, 220);
     }
-    fab.style.transition = '';
+    dims = null;
   }
 
-  fab.addEventListener('pointerdown', down);
-  fab.addEventListener('pointermove', move);
+  fab.addEventListener('pointerdown', down, { passive: true });
+  fab.addEventListener('pointermove', move, { passive: false });
   fab.addEventListener('pointerup', up);
   fab.addEventListener('pointercancel', up);
-  window.addEventListener('resize', function () { measureOff(); clamp(); apply(); });
+  /* منع قائمة الضغط الطويل أثناء السحب */
+  fab.addEventListener('contextmenu', function (e) { if (dragging || moved) e.preventDefault(); });
+  /* لو الحركة عدت حد صغير، الضغطة متتحسبش click (ميفتحش اللوحة بالغلط) */
+  fab.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+  window.addEventListener('resize', function () { measureOff(); clampPos(); paint(pos.x, pos.y); });
 
   /* سحب اللوحة لتحت للإغلاق (موبايل) */
   var panel = document.getElementById('fikr');
