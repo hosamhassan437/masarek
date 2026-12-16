@@ -44,10 +44,10 @@ async function vectorSearch(classId, vec, k = 6) {
               1 - (v.embedding <=> $1::vector) AS score
          FROM public.book_vectors v
          JOIN public.books b ON b.id = v.book_id
-        WHERE v.class_id = $2 AND v.dim > 0
+        WHERE v.dim > 0 AND ($2::int IS NULL OR v.class_id = $2)
         ORDER BY v.embedding <=> $1::vector
         LIMIT $3`,
-      [vectorLiteral(vec), classId, k]
+      [vectorLiteral(vec), classId || null, k]
     );
   } catch (e) {
     console.error('[book-rag] vector search failed:', e.message);
@@ -67,10 +67,10 @@ async function lexicalSearch(classId, question, k = 6) {
               ts_rank_cd(to_tsvector('simple', v.norm), to_tsquery('simple', $2)) AS score
          FROM public.book_vectors v
          JOIN public.books b ON b.id = v.book_id
-        WHERE v.class_id = $1 AND to_tsvector('simple', v.norm) @@ to_tsquery('simple', $2)
+        WHERE ($1::int IS NULL OR v.class_id = $1) AND to_tsvector('simple', v.norm) @@ to_tsquery('simple', $2)
         ORDER BY score DESC
         LIMIT $3`,
-      [classId, q, k]
+      [classId || null, q, k]
     );
   } catch (e) {
     return [];
@@ -94,7 +94,7 @@ function dedupe(list) {
  * inBooks=false يعني مفيش مقطع فوق الحد ⇒ الإجابة مش من المنهج.
  */
 async function search(classId, question, { k = 6 } = {}) {
-  if (!classId) return { chunks: [], context: '', sources: [], best: 0, rephrased: '', inBooks: false };
+  if (classId === undefined) return { chunks: [], context: '', sources: [], best: 0, rephrased: '', inBooks: false };
   const rephrased = await rephrase(question);
 
   let vec = null;

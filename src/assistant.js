@@ -200,7 +200,7 @@ async function ask(user, question) {
   let bookSources = [];
   let inBooks = false;
   try {
-    const rag = await bookRag.search(user.class_id, q, { k: LIMITS.topK });
+    const rag = await bookRag.search(user.role === 'teacher' ? null : user.class_id, q, { k: LIMITS.topK });
     bookCtx = rag.context;
     bookSources = rag.sources;
     inBooks = rag.inBooks;
