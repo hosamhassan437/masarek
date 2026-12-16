@@ -59,20 +59,39 @@ async function vectorSearch(classId, vec, k = 6) {
 async function lexicalSearch(classId, question, k = 6) {
   const words = bookSearch.keywords(question);
   if (!words.length) return [];
-  const q = words.map((w) => w + ':*').join(' & ');
+  const run = async (tsq) => db.all(
+    `SELECT v.book_id, v.page_no, v.heading, v.content,
+            b.title AS book_title,
+            ts_rank_cd(to_tsvector('simple', v.norm), to_tsquery('simple', $2)) AS score
+       FROM public.book_vectors v
+       JOIN public.books b ON b.id = v.book_id
+      WHERE ($1::int IS NULL OR v.class_id = $1) AND to_tsvector('simple', v.norm) @@ to_tsquery('simple', $2)
+      ORDER BY score DESC
+      LIMIT $3`,
+    [classId || null, tsq, k]
+  );
+  const andQ = words.map((w) => w + ':*').join(' & ');
+  const orQ = words.map((w) => w + ':*').join(' | ');
   try {
+    let rows = await run(andQ);
+    if (rows.length) return rows;
+    rows = await run(orQ);              // أي كلمة من كلمات السؤال
+    if (rows.length) return rows;
+    // آخر حل: تشابه نصي (pg_trgm) على أطول كلمة
+    const longest = [...words].sort((a, b) => b.length - a.length)[0];
     return await db.all(
       `SELECT v.book_id, v.page_no, v.heading, v.content,
               b.title AS book_title,
-              ts_rank_cd(to_tsvector('simple', v.norm), to_tsquery('simple', $2)) AS score
+              similarity(v.norm, $2) AS score
          FROM public.book_vectors v
          JOIN public.books b ON b.id = v.book_id
-        WHERE ($1::int IS NULL OR v.class_id = $1) AND to_tsvector('simple', v.norm) @@ to_tsquery('simple', $2)
+        WHERE ($1::int IS NULL OR v.class_id = $1) AND v.norm ILIKE '%' || $2 || '%'
         ORDER BY score DESC
         LIMIT $3`,
-      [classId || null, q, k]
+      [classId || null, longest, k]
     );
   } catch (e) {
+    console.error('[book-rag] lexical search failed:', e.message);
     return [];
   }
 }

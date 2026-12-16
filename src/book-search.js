@@ -20,6 +20,8 @@ function normAr(text) {
     .replace(/[\u0640]/g, '')
     .replace(/[\u064b-\u0652\u0670\u06d6-\u06ed]/g, '')
     .replace(/[إأآٱ]/g, 'ا')
+    // نص الـPDF بيكتب «االصطناعي» بدل «الاصطناعي» (قلب الألف واللام من الليجاتشر) — بنصلّحها
+    .replace(/اال/g, 'الا')
     .replace(/ى/g, 'ي')
     .replace(/ؤ/g, 'و')
     .replace(/ئ/g, 'ي')
