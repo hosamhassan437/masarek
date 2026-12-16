@@ -40,7 +40,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261215g" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261216f">
+  <link rel="stylesheet" href="/style.css?v=20261216g">
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
     // الخصائص الأساسية اللي التصميم مبني عليها، نقول للطالب يحدّث المتصفح
@@ -87,7 +87,7 @@
   </script>
 </head>
 <% const bare = (typeof hideTopbar !== 'undefined') && hideTopbar; %>
-<body<%= (typeof currentPath !== 'undefined' && (currentPath === '/' || currentPath === '/admin')) ? ' class="is-home"' : '' %>>
+<body<%- (typeof currentPath !== 'undefined' && (currentPath === '/' || currentPath === '/admin')) ? ' class="is-home"' : '' %>>
 <div class="msk2-app">
 <% if (!bare) { %>
 <div class="wrap" style="padding-bottom:0">
