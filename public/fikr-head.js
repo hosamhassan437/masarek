@@ -21,9 +21,13 @@
   var dragging = false, moved = false, pid = null;
   var startX = 0, startY = 0, baseX = 0, baseY = 0, W = 0, H = 0;
 
+  /* clientWidth/clientHeight بيستثنوا السكرول بار — أدق من innerWidth على الموبايل */
+  function vw() { return document.documentElement.clientWidth || window.innerWidth; }
+  function vh() { return document.documentElement.clientHeight || window.innerHeight; }
+
   function clamp(x, y) {
-    var maxX = Math.max(M, window.innerWidth - SIZE - M);
-    var maxY = Math.max(M, window.innerHeight - SIZE - M);
+    var maxX = Math.max(M, vw() - SIZE - M);
+    var maxY = Math.max(M, vh() - SIZE - M);
     return { x: Math.min(Math.max(M, x), maxX), y: Math.min(Math.max(M, y), maxY) };
   }
 
@@ -67,7 +71,7 @@
     var r = fab.getBoundingClientRect();       // القراءة الوحيدة
     baseX = pos.x = r.left; baseY = pos.y = r.top;
     startX = e.clientX; startY = e.clientY;
-    W = window.innerWidth; H = window.innerHeight;
+    W = vw(); H = vh();
     dragging = true; moved = false; pid = e.pointerId;
     var g = makeGhost();
     g.style.transition = 'none';
