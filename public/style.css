@@ -1584,6 +1584,30 @@ small { line-height: 1.6; }
   backdrop-filter: blur(18px) saturate(190%);
   overflow: hidden;
 }
+/* الموبايل: الزرار اللي بيتسحب من غير أي زجاج ولا فلتر ولا ظل كبير.
+   كل حاجة بتتعاد رسمها كل فريم على الموبايل هي تكلفة، والزرار بيتحرك كتير. */
+@media (max-width: 720px) {
+  .fikr-fab {
+    width: 52px; height: 52px; min-height: 52px; padding: 0 !important; gap: 0 !important;
+    justify-content: center; align-items: center;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: linear-gradient(150deg, #4f8ac4, #17405f) !important;
+    border: 1px solid rgb(255 255 255 / 0.28) !important;
+    box-shadow: 0 6px 14px -10px rgb(11 31 51 / 0.75) !important;
+    overflow: visible !important;
+    contain: strict;
+    will-change: transform;
+    transform: translateZ(0);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fikr-fab::before { display: none !important; }
+  .fikr-fab.is-dragging {
+    box-shadow: none !important;
+    border-color: rgb(255 255 255 / 0.16) !important;
+    background: #2b5d88 !important;
+  }
+}
 /* أثناء السحب: نشيل الـbackdrop blur (أغلى حاجة على الموبايل) والظل الكبير
    عشان الحركة تفضل على الـcompositor بس. بترجع تلقائيًا أول ما تسيب. */
 .fikr-fab.is-dragging {

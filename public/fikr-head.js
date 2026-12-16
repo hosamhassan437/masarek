@@ -11,6 +11,9 @@
   var fab = document.getElementById('fikr-fab');
   if (!fab) return;
   window.__fikrHeadInit = true;
+  /* نتأكد إن الزرار ابن مباشر لـbody: لو فيه أب عنده transform/filter الـposition:fixed
+     بيتحسب عليه ويبقى كل فريم بيعيد رسم الأب كله */
+  try { if (fab.parentNode && fab.parentNode !== document.body) document.body.appendChild(fab); } catch (e) {}
   var KEY = 'fikr.pos.v2';   // v2: إحداثيات مطلقة من أعلى-يسار الشاشة
   var M = 8;                 // هامش من حواف الشاشة
   var TOP_SAFE = 66;         // مساحة الهيدر
