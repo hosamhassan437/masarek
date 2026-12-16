@@ -11,6 +11,17 @@
 
   function size() { return fab.offsetWidth || 52; }
 
+  // الأب المتحيط للعنصر الثابت ممكن يكون مزحوم/موسّع (خصوصًا في RTL أو مع تكبير الصفحة)،
+  // فبنقيس مكانه الطبيعي مرة واحدة ونعوّض الفرق.
+  var off = { x: 0, y: 0 };
+  function measureOff() {
+    var prev = fab.style.transform;
+    fab.style.transform = 'translate3d(0px,0px,0px)';
+    var r = fab.getBoundingClientRect();
+    fab.style.transform = prev;
+    off = { x: r.left, y: r.top };
+  }
+
   function bounds() {
     var W = window.innerWidth, H = window.innerHeight, s = size();
     return {
@@ -22,7 +33,7 @@
   }
 
   function apply() {
-    fab.style.transform = 'translate3d(' + Math.round(pos.x) + 'px,' + Math.round(pos.y) + 'px,0)';
+    fab.style.transform = 'translate3d(' + Math.round(pos.x - off.x) + 'px,' + Math.round(pos.y - off.y) + 'px,0)';
   }
 
   function clamp() {
@@ -31,6 +42,7 @@
     pos.y = Math.max(b.minY, Math.min(b.maxY, pos.y));
   }
 
+  measureOff();
   var b0 = bounds();
   pos = { x: b0.maxX, y: b0.maxY };   // افتراضي: تحت على اليمين
   try {
@@ -78,7 +90,7 @@
   fab.addEventListener('pointermove', move);
   fab.addEventListener('pointerup', up);
   fab.addEventListener('pointercancel', up);
-  window.addEventListener('resize', function () { clamp(); apply(); });
+  window.addEventListener('resize', function () { measureOff(); clamp(); apply(); });
 
   /* سحب اللوحة لتحت للإغلاق (موبايل) */
   var panel = document.getElementById('fikr');
