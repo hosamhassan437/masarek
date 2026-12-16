@@ -1304,7 +1304,6 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
 }
 
 /* زرار فكر العائم بيختفي في الرئيسية (فيها شبكة الأقسام وزرار فكر في الشريط السفلي) */
-body.is-home .fikr-fab { display: none !important; }
 /* وفي باقي الصفحات: أصغر شوية وأخف عشان ما يغطيش المحتوى */
 @media (max-width: 560px) {
   .fikr-fab { min-height: 48px; padding: 0 14px 0 10px; gap: 8px; font-size: 12.5px; opacity: 0.94; }
@@ -1605,21 +1604,6 @@ small { line-height: 1.6; }
     -webkit-tap-highlight-color: transparent;
   }
   .fikr-fab::before { display: none !important; }
-  .fikr-fab.is-dragging {
-    box-shadow: none !important;
-    border-color: rgb(255 255 255 / 0.16) !important;
-    background: #2b5d88 !important;
-  }
-}
-/* أثناء السحب: نشيل الـbackdrop blur (أغلى حاجة على الموبايل) والظل الكبير
-   عشان الحركة تفضل على الـcompositor بس. بترجع تلقائيًا أول ما تسيب. */
-.fikr-fab.is-dragging {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  background: linear-gradient(150deg, #5b93c8, #17405f) !important;
-  box-shadow: 0 10px 22px -14px rgb(11 31 51 / 0.85) !important;
-  transition: none !important;
-  will-change: transform;
 }
 .fikr-fab::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
