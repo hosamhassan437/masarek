@@ -447,8 +447,13 @@ app.get('/books/:id/page/:n', signedIn, async (req, res, next) => {
     const row = await db.one('SELECT id, title, class_id, filename FROM books WHERE id = $1', [id]);
     if (!row) return res.status(404).send('الكتاب مش موجود.');
     if (req.user.role !== 'teacher' && row.class_id !== req.user.class_id) return res.status(403).send('الكتاب مش تبع فصلك.');
+    let text = '';
+    try {
+      const pg = await db.one('SELECT content FROM public.book_pages WHERE book_id = $1 AND page_no = $2', [id, page]);
+      text = (pg && pg.content) || '';
+    } catch (e) { /* الصفحة ممكن تكون مش مفهرسة */ }
     res.setHeader('Cache-Control', 'no-store');
-    res.render('student/book-page', { title: row.title, book: row, page });
+    res.render('student/book-page', { title: row.title, book: row, page, text });
   } catch (err) { next(err); }
 });
 

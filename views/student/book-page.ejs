@@ -3,17 +3,24 @@
   <%- include('../partials/section', { eyebrow: '// الكتاب', title: book.title, note: 'صفحة ' + page }) %>
 
   <div class="msk2-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-    <p class="msk2-note" style="margin:0">بتقرأ صفحة <strong><%= page %></strong> من الكتاب — ده المصدر اللي «فكر» استند عليه.</p>
+    <p class="msk2-note" style="margin:0">دي صفحة <strong><%= page %></strong> من الكتاب — المصدر اللي «فكر» استند عليه في الإجابة.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px;white-space:nowrap" href="/books/<%= book.id %>/file#page=<%= page %>" target="_blank" rel="noopener">افتح في تاب جديد</a>
-      <a class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 14px;white-space:nowrap" href="/books/<%= book.id %>/file" download>نزّل الكتاب</a>
+      <a class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 14px;white-space:nowrap" href="/books/<%= book.id %>/file#page=<%= page %>" target="_blank" rel="noopener">افتح الصفحة في PDF</a>
+      <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px;white-space:nowrap" href="/books/<%= book.id %>/file" download>نزّل الكتاب</a>
     </div>
   </div>
 
-  <div class="msk2-card" style="margin-top:12px;padding:0;overflow:hidden">
-    <object data="/books/<%= book.id %>/file#page=<%= page %>&view=FitH&toolbar=0" type="application/pdf" width="100%" height="820" style="display:block;border:0">
-      <iframe src="/books/<%= book.id %>/file#page=<%= page %>&view=FitH" width="100%" height="820" style="border:0"></iframe>
-    </object>
+  <div class="msk2-card" style="margin-top:12px">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'book', size: 17 }) %></span>
+      نص الصفحة <%= page %>
+    </div>
+    <% if (text) { %>
+      <p class="msk2-note" style="margin:0 0 8px;font-size:12px">النص ده مستخرج من نفس صفحة الـPDF اللي فكر قرأها.</p>
+      <p dir="rtl" style="margin:0;line-height:2;font-size:15px;white-space:pre-wrap"><%= text %></p>
+    <% } else { %>
+      <p class="msk2-note" style="margin:0">الصفحة دي لسه مش مفهرسة. استخدم «افتح الصفحة في PDF» فوق.</p>
+    <% } %>
   </div>
 </section>
 <%- include('../partials/foot') %>
