@@ -142,12 +142,25 @@ async function callGemini({ key, system, context, messages, maxTokens, timeoutMs
     generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4 },
   };
   if (webSearch) body.tools = [{ google_search: {} }];
-  const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
+  const send = (payload) => fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body),
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(timeoutMs),
   });
+  let res = await send(body);
+  // بعض الموديلات مش بتدعم أداة بحث جوجل: لو رفضها، بنعيد من غيرها بدل ما الطلب يفشل
+  if (!res.ok && body.tools) {
+    const first = await res.text().catch(() => '');
+    if (res.status === 400) {
+      delete body.tools;
+      res = await send(body);
+    } else {
+      const err = new Error(`gemini ${res.status}: ${first.slice(0, 160)}`);
+      err.status = res.status;
+      throw err;
+    }
+  }
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
     const err = new Error(`gemini ${res.status}: ${detail.slice(0, 160)}`);
