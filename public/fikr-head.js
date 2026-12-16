@@ -7,8 +7,10 @@
  * - مفيش transition أثناء السحب، ولا rAF loop.
  */
 (function () {
+  if (window.__fikrHeadInit) return;   // متحصنش مرتين لو السكربت اتحمّل تاني
   var fab = document.getElementById('fikr-fab');
   if (!fab) return;
+  window.__fikrHeadInit = true;
   var KEY = 'fikr.pos.v2';   // v2: إحداثيات مطلقة من أعلى-يسار الشاشة
   var M = 8;                 // هامش من حواف الشاشة
   var TOP_SAFE = 66;         // مساحة الهيدر
@@ -82,7 +84,7 @@
     if (!moved) {
       if (Math.abs(dx) + Math.abs(dy) < 4) return;
       moved = true;
-      fab.dataset.dragging = '1';
+      fab.classList.add('is-dragging');   // شيل الـblur طول السحب بس
     }
     var x = baseX + dx;
     var y = baseY + dy;
@@ -99,6 +101,7 @@
     if (!dragging) return;
     dragging = false;
     fab.style.willChange = '';
+    fab.classList.remove('is-dragging');
     if (moved) {
       var maxX = Math.max(M, (dims ? dims.W : window.innerWidth) - (dims ? dims.size : 52) - M);
       var minX = M;
@@ -106,7 +109,7 @@
       pos.x = (pos.x < (minX + maxX) / 2) ? minX : maxX;
       paint(pos.x, pos.y);
       save();
-      setTimeout(function () { fab.style.transition = ''; fab.dataset.dragging = '0'; }, 220);
+      setTimeout(function () { fab.style.transition = ''; }, 220);
     }
     dims = null;
   }

@@ -632,7 +632,7 @@ img, svg, video { max-width: 100%; }
 }
 
 /* ===== «فكر» — مساعد الدراسة (لانشر + ويدجت) ===== */
-.fikr-fab { position: fixed; inset-block-end: 18px; inset-inline-start: 18px; z-index: 60; display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(140deg, #3f74a8, #14375a); box-shadow: 0 18px 34px -16px rgb(11 31 51 / 0.9); font: inherit; cursor: pointer; transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.18s ease; }
+.fikr-fab { position: fixed; touch-action: none; -webkit-user-select: none; user-select: none; inset-block-end: 18px; inset-inline-start: 18px; z-index: 60; display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(140deg, #3f74a8, #14375a); box-shadow: 0 18px 34px -16px rgb(11 31 51 / 0.9); font: inherit; cursor: pointer; transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.18s ease; }
 .fikr-fab:hover { transform: translateY(-2px); box-shadow: 0 22px 38px -16px rgb(11 31 51 / 0.95); }
 .fikr-fab:active { transform: translateY(0) scale(0.98); }
 .fikr-fab:focus-visible { outline: 2px solid #14375a; outline-offset: 3px; }
@@ -1583,6 +1583,16 @@ small { line-height: 1.6; }
   -webkit-backdrop-filter: blur(18px) saturate(190%);
   backdrop-filter: blur(18px) saturate(190%);
   overflow: hidden;
+}
+/* أثناء السحب: نشيل الـbackdrop blur (أغلى حاجة على الموبايل) والظل الكبير
+   عشان الحركة تفضل على الـcompositor بس. بترجع تلقائيًا أول ما تسيب. */
+.fikr-fab.is-dragging {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: linear-gradient(150deg, #5b93c8, #17405f) !important;
+  box-shadow: 0 10px 22px -14px rgb(11 31 51 / 0.85) !important;
+  transition: none !important;
+  will-change: transform;
 }
 .fikr-fab::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
