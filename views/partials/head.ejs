@@ -37,7 +37,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261215g" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261215q">
+  <link rel="stylesheet" href="/style.css?v=20261215r">
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
     // الخصائص الأساسية اللي التصميم مبني عليها، نقول للطالب يحدّث المتصفح
@@ -138,31 +138,6 @@
             items.push(['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
             return items;
           })(); %>
-    <% const isHomePage = currentPath === '/' || currentPath === '/admin'; %>
-    <% if (isHomePage) { %>
-    <nav class="msk2-tabs" aria-label="أقسام المنصة">
-      <% navItems.forEach(([href, label, icon], ni) => { const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
-        <% if (href === '/finance') { %>
-          <% if (typeof finlitUrl !== 'undefined' && finlitUrl) { %>
-            <a href="<%= finlitUrl %>" target="_blank" rel="noopener">
-              <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
-              <span class="msk2-tab-label"><%= label %></span>
-            </a>
-          <% } else { %>
-            <a class="msk2-tab--off" aria-disabled="true" title="منصة الثقافة المالية لسه مش متوصلة">
-              <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
-              <span class="msk2-tab-label"><%= label %><small>لسه مش متاح</small></span>
-            </a>
-          <% } %>
-        <% } else { %>
-        <a href="<%= href %>" data-reveal style="--i:<%= ni %>" <%= active ? 'aria-current="page"' : '' %>>
-          <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
-          <span class="msk2-tab-label"><%= label %></span>
-        </a>
-        <% } %>
-      <% }) %>
-    </nav>
-    <% } %>
   <% } %>
 </div>
 <% } %>
