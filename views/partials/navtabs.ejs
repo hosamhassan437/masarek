@@ -1,0 +1,33 @@
+<%# شبكة أقسام المنصة — بتتحط في الرئيسية بعد كارت الترحيب %>
+<% if (typeof user !== 'undefined' && user) { %>
+<% const navItems = user.role === 'teacher'
+    ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/accounts','كشف الحسابات','key']]
+    : (() => {
+        const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/sessions','الحصص','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
+        if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
+        items.push(['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
+        return items;
+      })(); %>
+  <nav class="msk2-tabs" aria-label="أقسام المنصة">
+    <% navItems.forEach(([href, label, icon], ni) => { const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
+      <% if (href === '/finance') { %>
+        <% if (typeof finlitUrl !== 'undefined' && finlitUrl) { %>
+          <a href="<%= finlitUrl %>" target="_blank" rel="noopener">
+            <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+            <span class="msk2-tab-label"><%= label %></span>
+          </a>
+        <% } else { %>
+          <a class="msk2-tab--off" aria-disabled="true" title="منصة الثقافة المالية لسه مش متوصلة">
+            <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+            <span class="msk2-tab-label"><%= label %><small>لسه مش متاح</small></span>
+          </a>
+        <% } %>
+      <% } else { %>
+      <a href="<%= href %>" data-reveal style="--i:<%= ni %>" <%= active ? 'aria-current="page"' : '' %>>
+        <span class="msk2-tab-icon"><%- include('icon', { name: icon, size: 17 }) %></span>
+        <span class="msk2-tab-label"><%= label %></span>
+      </a>
+      <% } %>
+    <% }) %>
+  </nav>
+<% } %>
