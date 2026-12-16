@@ -15,6 +15,7 @@ const certificates = require('./src/certificates');
 const certIssue = require('./src/cert-issue');
 const assistant = require('./src/assistant');
 const books = require('./src/books');
+const bookIndex = require('./src/book-index');
 const accountsPdf = require('./src/accounts-pdf');
 const backup = require('./src/backup');
 const lessons = require('./src/lessons');
@@ -422,9 +423,12 @@ app.get('/books', studentOnly, async (req, res, next) => {
 });
 
 // تحميل/فتح الكتاب — بيتأكد إن الكتاب تبع فصل الطالب
-app.get('/books/:id/file', studentOnly, async (req, res, next) => {
+app.get('/books/:id/file', signedIn, async (req, res, next) => {
   try {
-    const row = await books.fileForStudent(Number(req.params.id), req.user.class_id);
+    const wantId = Number(req.params.id);
+    const row = req.user.role === 'teacher'
+      ? await db.one('SELECT id, title, filename, mime_type, byte_size, data FROM books WHERE id = $1', [wantId])
+      : await books.fileForStudent(wantId, req.user.class_id);
     if (!row) return res.status(404).send('الكتاب مش موجود.');
     const safe = String(row.filename || 'book.pdf').replace(/["\\\r\n]/g, '');
     res.setHeader('Content-Type', row.mime_type || 'application/pdf');
@@ -432,6 +436,19 @@ app.get('/books/:id/file', studentOnly, async (req, res, next) => {
     res.setHeader('Content-Disposition', `inline; filename="book-${row.id}.pdf"; filename*=UTF-8''${encodeURIComponent(safe)}`);
     res.setHeader('Cache-Control', 'private, max-age=600');
     return res.end(row.data);
+  } catch (err) { next(err); }
+});
+
+// صفحة كتاب مفتوحة على رقم صفحة معيّن (فكر بيستخدمها كمصدر للرد)
+app.get('/books/:id/page/:n', signedIn, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const page = Math.max(1, Math.min(3000, Number(req.params.n) || 1));
+    const row = await db.one('SELECT id, title, class_id, filename FROM books WHERE id = $1', [id]);
+    if (!row) return res.status(404).send('الكتاب مش موجود.');
+    if (req.user.role !== 'teacher' && row.class_id !== req.user.class_id) return res.status(403).send('الكتاب مش تبع فصلك.');
+    res.setHeader('Cache-Control', 'no-store');
+    res.render('student/book-page', { title: row.title, book: row, page });
   } catch (err) { next(err); }
 });
 
@@ -455,6 +472,10 @@ app.post('/admin/books', teacherOnly, express.json({ limit: '16mb' }), auth.chec
     const buffer = Buffer.from(raw, 'base64');
     try {
       const saved = await books.saveForClass({ classId, title, filename, buffer });
+      // فهرسة أوتوماتيك للكتاب الجديد (نص + صفحات + embeddings) — في الخلفية
+      if (saved && saved.id) {
+        bookIndex.indexBook(saved.id).catch((e) => console.error('[books] index failed:', e.message));
+      }
       await notify.notifyClass(classId || null, {
         kind: 'book', title: 'كتاب جديد: ' + title.slice(0, 100),
         body: 'مكتبة فصلك', link: '/books', dedupe: 'book:' + (saved && saved.id ? saved.id : title),
@@ -463,6 +484,34 @@ app.post('/admin/books', teacherOnly, express.json({ limit: '16mb' }), auth.chec
       return res.redirect('/admin/books?err=' + encodeURIComponent(err.message));
     }
     return res.redirect('/admin/books?ok=' + encodeURIComponent('اتحفظ الكتاب: ' + title));
+  } catch (err) { next(err); }
+});
+
+// إعادة فهرسة كل الكتب (يدوي من لوحة المعلم)
+let reindexing = false;
+app.post('/admin/books/reindex', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    if (reindexing) return res.redirect('/admin/books?ok=' + encodeURIComponent('الفهرسة شغالة بالفعل…'));
+    reindexing = true;
+    bookIndex.indexAll({ force: true })
+      .then((out) => console.log('[books] reindex done:', out.map((o) => `${o.bookId}:${o.chunks || 0}`).join(' ')))
+      .catch((e) => console.error('[books] reindex failed:', e.message))
+      .finally(() => { reindexing = false; });
+    return res.redirect('/admin/books?ok=' + encodeURIComponent('بدأت الفهرسة في الخلفية — بتاخد دقيقة أو دقيقتين.'));
+  } catch (err) { next(err); }
+});
+
+// حالة الفهرسة (للمعلم)
+app.get('/admin/books/index-status', teacherOnly, async (req, res, next) => {
+  try {
+    const rows = await db.all(
+      `SELECT b.id, b.title,
+              (SELECT count(*)::int FROM public.book_pages p WHERE p.book_id = b.id) AS pages,
+              (SELECT count(*)::int FROM public.book_vectors v WHERE v.book_id = b.id) AS chunks,
+              (SELECT count(*)::int FROM public.book_vectors v WHERE v.book_id = b.id AND v.dim > 0) AS vectors
+         FROM books b ORDER BY b.id`
+    );
+    res.json({ reindexing, books: rows });
   } catch (err) { next(err); }
 });
 

@@ -6,7 +6,7 @@ const subjects = require('./subjects');
 const certIssue = require('./cert-issue');
 const certificates = require('./certificates');
 const U = require('./util');
-const bookSearch = require('./book-search');
+const bookRag = require('./book-rag');
 
 /**
  * «فكر» — المساعد الدراسي على المنصة.
@@ -197,14 +197,22 @@ async function ask(user, question) {
 
   // بحث محلي في كتب صفّه (مفيش embeddings ومفيش تكلفة زيادة)
   let bookCtx = '';
-  let chunks = [];
+  let bookSources = [];
+  let inBooks = false;
   try {
-    chunks = await bookSearch.search(user.class_id, q, LIMITS.topK);
-    bookCtx = bookSearch.asContext(chunks);
+    const rag = await bookRag.search(user.class_id, q, { k: LIMITS.topK });
+    bookCtx = rag.context;
+    bookSources = rag.sources;
+    inBooks = rag.inBooks;
   } catch (err) {
     console.error('[assistant] book search failed:', err.message);
   }
   const fullContext = [ctx, bookCtx].filter(Boolean).join('\n\n');
+  // تعليمات الاستشهاد: الإجابة من المنهج بالصفحة، وإلا يقول إنها من بره المنهج
+  const citeRule = bookCtx
+    ? 'قواعد إلزامية: (١) اعتمد على المقتطفات اللي فوق كمرجعك الأساسي. (٢) في آخر الإجابة اكتب سطر: «📖 المصدر: <اسم الكتاب> — صفحة <رقم الصفحة>». (٣) لو السؤال مش موجود في المقتطفات، اكتب في أول الإجابة: «ده مش موجود في المنهج» وبعدها لو هتجاوب من معرفتك قول: «الإجابة دي من بره المنهج» واذكر مصدرًا موثوقًا. (٤) متخترعش رقم صفحة مش موجود في المقتطفات.'
+    : 'قواعد إلزامية: مفيش مقتطفات من كتب المنهج للسؤال ده، فابدأ الإجابة بـ«ده مش موجود في المنهج» وبعدها لو هتجاوب من معرفتك قول: «الإجابة دي من بره المنهج» واذكر مصدرًا موثوقًا. متخترعش أرقام صفحات.';
+  const systemWithRule = SYSTEM + '\n\n' + citeRule;
 
   const past = await history(user.id);
 
@@ -223,7 +231,7 @@ async function ask(user, question) {
       chain,
       role: user.role,
       webSearch: isTeacher,
-      system: SYSTEM,
+      system: systemWithRule,
       context: fullContext,
       messages,
       maxTokens: LIMITS.maxTokens,
@@ -245,7 +253,9 @@ async function ask(user, question) {
 
   return {
     answer: out.text,
-    sources: out.sources || [],
+    sources: (out.sources && out.sources.length ? out.sources : bookSources),
+    bookSources,
+    inBooks,
     provider: out.provider || 'gemini',
     providerLabel: providers.LABELS[out.provider] || out.provider,
     remaining: Math.max(0, LIMITS.perDay - counts.day - 1),

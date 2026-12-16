@@ -357,6 +357,57 @@ async function testEmbedding({ key, model, timeoutMs = 15000 }) {
   return { dim };
 }
 
+/** تضمين دفعة نصوص مرة واحدة (batchEmbedContents) — أسرع وأقل طلبات. */
+async function embedTexts({ model, texts, dim = 768, timeoutMs = 60000 }) {
+  const base = String(process.env.ASSISTANT_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const key = (await keys()).gemini;
+  if (!key) throw Object.assign(new Error('مفيش مفتاح Gemini'), { status: 0 });
+  const requests = texts.map((t) => {
+    const r = { model: `models/${model}`, content: { parts: [{ text: String(t || '').slice(0, 8000) }] } };
+    if (dim) r.outputDimensionality = dim;
+    return r;
+  });
+  const res = await fetch(`${base}/models/${encodeURIComponent(model)}:batchEmbedContents`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ requests }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`batch embed ${res.status}: ${detail.slice(0, 140)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  return (data.embeddings || []).map((e) => e.values || []);
+}
+
+/** تضمين نص واحد (لمحرك بحث الكتب). */
+async function embedText({ model, text, dim = 768, timeoutMs = 20000 }) {
+  const base = String(process.env.ASSISTANT_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const key = (await keys()).gemini;
+  if (!key) throw Object.assign(new Error('مفيش مفتاح Gemini'), { status: 0 });
+  const body = { model: `models/${model}`, content: { parts: [{ text: String(text || '').slice(0, 8000) }] } };
+  if (dim) body.outputDimensionality = dim;
+  const res = await fetch(`${base}/models/${encodeURIComponent(model)}:embedContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`embed ${model} ${res.status}: ${detail.slice(0, 140)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const values = (data.embedding && data.embedding.values) || [];
+  if (!values.length) throw new Error('embedding فاضي');
+  return values;
+}
+
 /**
  * تشخيص حقيقي: بيبعت طلب صغير جدًا لكل مزوّد (ولكل موديل Gemini) وبيرجّع كود الحالة.
  * مستخدم في زرار «اختبار الاتصال» في /admin/assistant.
@@ -438,5 +489,5 @@ function readySync() {
 
 module.exports = {
   PROVIDERS, LABELS, readySync, keys, available, masked, saveKey, clearKey, forget,
-  generate, diagnose, geminiModels, embeddingModels, testEmbedding, usageToday, noteUsage, sourceOf,
+  generate, embedText, embedTexts, diagnose, geminiModels, embeddingModels, testEmbedding, usageToday, noteUsage, sourceOf,
 };

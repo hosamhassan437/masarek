@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// الكتاب', title: book.title, note: 'صفحة ' + page }) %>
+
+  <div class="msk2-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <p class="msk2-note" style="margin:0">بتقرأ صفحة <strong><%= page %></strong> من الكتاب — ده المصدر اللي «فكر» استند عليه.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px;white-space:nowrap" href="/books/<%= book.id %>/file#page=<%= page %>" target="_blank" rel="noopener">افتح في تاب جديد</a>
+      <a class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 14px;white-space:nowrap" href="/books/<%= book.id %>/file" download>نزّل الكتاب</a>
+    </div>
+  </div>
+
+  <div class="msk2-card" style="margin-top:12px;padding:0;overflow:hidden">
+    <object data="/books/<%= book.id %>/file#page=<%= page %>&view=FitH&toolbar=0" type="application/pdf" width="100%" height="820" style="display:block;border:0">
+      <iframe src="/books/<%= book.id %>/file#page=<%= page %>&view=FitH" width="100%" height="820" style="border:0"></iframe>
+    </object>
+  </div>
+</section>
+<%- include('../partials/foot') %>
