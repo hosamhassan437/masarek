@@ -159,13 +159,25 @@ async function callGeminiModel({ key, model, system, context, messages, maxToken
     await new Promise((r) => setTimeout(r, 1500));
     res = await send(body);
   }
-  // بعض الموديلات مش بتدعم أداة بحث جوجل: لو رفضها، بنعيد من غيرها بدل ما الطلب يفشل
-  if (!res.ok && body.tools) {
+  // بعض الموديلات مش بتدعم أداة بحث جوجل، أو البحث نفسه خلص حدّه (429): بنعيد من غير الأداة
+  // بدل ما الطلب يفشل — الإجابة بتيجي من غير مصادر بس المستخدم يلاقي رد.
+  if (!res.ok && body.tools && (res.status === 400 || res.status === 429)) {
     const first = await res.text().catch(() => '');
-    if (res.status === 400) {
+    {
       delete body.tools;
       res = await send(body);
-    } else {
+    }
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      const err = new Error(`gemini ${model} ${res.status}: ${detail.slice(0, 160)}`);
+      err.status = res.status;
+      err.model = model;
+      if (res.status === 429) err.code = 'quota';
+      throw err;
+    }
+  } else if (!res.ok && body.tools) {
+    const first = await res.text().catch(() => '');
+    {
       const err = new Error(`gemini ${model} ${res.status}: ${first.slice(0, 160)}`);
       err.status = res.status;
       err.model = model;
