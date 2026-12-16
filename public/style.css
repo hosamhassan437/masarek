@@ -1651,3 +1651,40 @@ label { font-size: 11.5px; font-weight: 700; color: var(--ds-ink-2); }
   border-color: var(--dk-line-2);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 18px 40px -28px rgb(0 0 0 / 0.85);
 }
+
+/* ===== [20261216i] خلفية محيطية ملوّنة عشان الزجاج يبان فعلاً ===== */
+/* من غير خلفية فيها لون، الزجاج الشفاف على أبيض = أبيض. الخلفية دي هي اللي بتخلي الشفافية تتحس. */
+body {
+  background-color: #eef4fb;
+  background-image:
+    radial-gradient(52% 42% at 10% 2%, rgb(104 160 224 / 0.42), rgb(104 160 224 / 0) 72%),
+    radial-gradient(46% 38% at 96% 12%, rgb(96 190 176 / 0.34), rgb(96 190 176 / 0) 72%),
+    radial-gradient(60% 46% at 78% 62%, rgb(148 156 232 / 0.28), rgb(148 156 232 / 0) 74%),
+    radial-gradient(58% 44% at 22% 96%, rgb(120 178 226 / 0.30), rgb(120 178 226 / 0) 74%),
+    linear-gradient(178deg, #f4f9ff 0%, #e9f1fa 52%, #eef3fb 100%) !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+}
+[data-theme="dark"] body {
+  background-color: #0a1420;
+  background-image:
+    radial-gradient(54% 44% at 8% 0%, rgb(46 104 168 / 0.55), rgb(46 104 168 / 0) 72%),
+    radial-gradient(48% 40% at 98% 14%, rgb(24 132 122 / 0.40), rgb(24 132 122 / 0) 72%),
+    radial-gradient(62% 48% at 76% 66%, rgb(84 70 168 / 0.34), rgb(84 70 168 / 0) 74%),
+    radial-gradient(60% 46% at 18% 98%, rgb(34 88 148 / 0.42), rgb(34 88 148 / 0) 74%),
+    linear-gradient(178deg, #0d1a27 0%, #0a131d 55%, #0b1622 100%) !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+}
+
+/* الزجاج يبان أكتر على الخلفية الملوّنة: حافة أوضح وظل أهدى */
+.card, .day, .msk2-card, .msk2-stat, .msk2-lang, .live-banner, .msk2-progress-card {
+  border-color: rgb(255 255 255 / 0.66) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 18px 40px -30px rgb(16 42 70 / 0.55) !important;
+}
+[data-theme="dark"] .card, [data-theme="dark"] .day, [data-theme="dark"] .msk2-card,
+[data-theme="dark"] .msk2-stat, [data-theme="dark"] .msk2-lang, [data-theme="dark"] .live-banner,
+[data-theme="dark"] .msk2-progress-card {
+  border-color: rgb(255 255 255 / 0.14) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), 0 20px 44px -32px rgb(0 0 0 / 0.9) !important;
+}
