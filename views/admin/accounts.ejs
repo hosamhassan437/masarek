@@ -79,8 +79,8 @@
         <form method="post" action="/admin/tracks/add" style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="hidden" name="back" value="/admin/accounts?class=<%= current.id %>">
-          <input name="name" placeholder="اسم المسار (مثال: مسار الإدارة)" required style="min-height:42px;padding:0 12px;font-size:13px;border-radius:10px;border:1px solid #d5dfe9">
-          <input name="sort" type="number" placeholder="الترتيب" style="min-height:42px;width:110px;padding:0 12px;font-size:13px;border-radius:10px;border:1px solid #d5dfe9">
+          <input name="name" placeholder="اسم المسار (مثال: مسار الإدارة)" required>
+          <input name="sort" type="number" placeholder="الترتيب" style="width:110px">
           <button type="submit" class="msk2-btn msk2-btn--soft" style="min-height:42px;font-size:13px">أضف المسار</button>
         </form>
       </details>

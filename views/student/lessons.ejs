@@ -3,7 +3,7 @@
   <%- include('../partials/section', { eyebrow: '// الدروس', title: 'دروس وفيديوهات ' + (user.class_name || 'فصلك'), note: rows.length + ' درس' }) %>
 
   <form method="get" action="/lessons" class="no-print" style="display:flex;gap:8px;margin:6px 0 16px">
-    <input name="q" value="<%= q %>" placeholder="ابحث في الدروس…" style="flex:1;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #d5dfe9;font-size:14px;background:#fff">
+    <input name="q" value="<%= q %>" placeholder="ابحث في الدروس…" style="flex:1">
     <button class="msk2-btn msk2-btn--primary" style="margin-top:0;min-height:44px;padding:0 18px;font-size:13px" type="submit">بحث</button>
   </form>
 
@@ -43,7 +43,7 @@
                 <% } %>
               </div>
               <% if (r.kind === 'youtube') { %>
-                <div style="position:relative;padding-top:56.25%;margin-top:10px;border-radius:14px;overflow:hidden;background:#0b1f33">
+                <div style="position:relative;padding-top:56.25%;margin-top:10px;overflow:hidden">
                   <iframe src="https://www.youtube-nocookie.com/embed/<%= r.url %>" title="<%= r.title %>" loading="lazy"
                           allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                           allowfullscreen referrerpolicy="strict-origin-when-cross-origin"

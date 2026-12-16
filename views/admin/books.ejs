@@ -47,7 +47,7 @@
             <a class="msk2-btn msk2-btn--ghost" style="min-height:38px;font-size:12px;padding:0 12px" href="/books/<%= b.id %>/file" target="_blank" rel="noopener">افتح</a>
             <form method="post" action="/admin/books/<%= b.id %>/delete" data-confirm="تحذف الكتاب ده؟">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
-              <button class="msk2-btn msk2-btn--soft" style="margin-top:0;min-height:38px;font-size:12px;padding:0 12px;color:#a3231f" type="submit">حذف</button>
+              <button class="msk2-btn msk2-btn--soft" style="margin-top:0" type="submit">حذف</button>
             </form>
           </div>
         </div>
