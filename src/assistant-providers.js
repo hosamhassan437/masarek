@@ -149,6 +149,11 @@ async function callGemini({ key, system, context, messages, maxTokens, timeoutMs
     signal: AbortSignal.timeout(timeoutMs),
   });
   let res = await send(body);
+  // 429 (خلص الحد) أو 5xx: محاولة تانية واحدة بعد وقفة قصيرة
+  if (!res.ok && (res.status === 429 || res.status >= 500)) {
+    await new Promise((r) => setTimeout(r, 1500));
+    res = await send(body);
+  }
   // بعض الموديلات مش بتدعم أداة بحث جوجل: لو رفضها، بنعيد من غيرها بدل ما الطلب يفشل
   if (!res.ok && body.tools) {
     const first = await res.text().catch(() => '');
@@ -165,6 +170,7 @@ async function callGemini({ key, system, context, messages, maxTokens, timeoutMs
     const detail = await res.text().catch(() => '');
     const err = new Error(`gemini ${res.status}: ${detail.slice(0, 160)}`);
     err.status = res.status;
+    if (res.status === 429) err.code = 'quota';
     throw err;
   }
   const data = await res.json();

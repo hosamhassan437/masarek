@@ -232,6 +232,7 @@ async function ask(user, question) {
   } catch (err) {
     console.error('[assistant] provider failed:', err.message);
     if (err.code === 'not_configured') return { error: 'not_configured' };
+    if (err.cause && err.cause.code === 'quota') return { error: 'quota' };
     return { error: 'provider', status: err.status };
   }
 
