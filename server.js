@@ -474,7 +474,7 @@ app.post('/admin/books', teacherOnly, express.json({ limit: '16mb' }), auth.chec
       const saved = await books.saveForClass({ classId, title, filename, buffer });
       // فهرسة أوتوماتيك للكتاب الجديد (نص + صفحات + embeddings) — في الخلفية
       if (saved && saved.id) {
-        bookIndex.indexBook(saved.id).catch((e) => console.error('[books] index failed:', e.message));
+        bookIndex.indexBook(saved.id, { embeddings: false }).catch((e) => console.error('[books] index failed:', e.message));
       }
       await notify.notifyClass(classId || null, {
         kind: 'book', title: 'كتاب جديد: ' + title.slice(0, 100),
@@ -493,7 +493,7 @@ app.post('/admin/books/reindex', teacherOnly, auth.checkCsrf, async (req, res, n
   try {
     if (reindexing) return res.redirect('/admin/books?ok=' + encodeURIComponent('الفهرسة شغالة بالفعل…'));
     reindexing = true;
-    bookIndex.indexAll({ force: true })
+    bookIndex.indexAll({ force: true, embeddings: false })
       .then((out) => console.log('[books] reindex done:', out.map((o) => `${o.bookId}:${o.chunks || 0}`).join(' ')))
       .catch((e) => console.error('[books] reindex failed:', e.message))
       .finally(() => { reindexing = false; });

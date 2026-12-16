@@ -14,7 +14,9 @@ const { normAr } = require('./book-search');
 const DIM = Number(process.env.BOOK_EMBED_DIM || 768);
 const MODEL = String(process.env.ASSISTANT_EMBEDDING_MODEL || 'gemini-embedding-001').trim();
 const MAX_CHARS = 1100;
-const BATCH = 60;
+const BATCH = 20;            // عدد النصوص في طلب التضمين
+const BATCH_PAUSE_MS = 1200;  // تباعد بين الطلبات عشان حد الطبقة المجانية
+const RSS_LIMIT_MB = Number(process.env.BOOK_RSS_LIMIT_MB || 380); // فوق كده نوقف قبل ما السيرفر يعمل restart
 
 let schemaReady = false;
 
@@ -54,6 +56,9 @@ async function ensureSchema() {
   schemaReady = true;
 }
 
+function rssMb() { return Math.round(process.memoryUsage().rss / (1024 * 1024)); }
+function tooHeavy() { return rssMb() > RSS_LIMIT_MB; }
+
 /** استخراج نص كل صفحة من PDF في الذاكرة. */
 async function extractPages(buffer) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -62,9 +67,12 @@ async function extractPages(buffer) {
     useSystemFonts: false,
     disableFontFace: true,
     isEvalSupported: false,
+    isOffscreenCanvasSupported: false,
+    verbosity: 0,
   }).promise;
   const pages = [];
   for (let p = 1; p <= doc.numPages; p += 1) {
+    if (tooHeavy()) { console.error('[book-index] إيقاف مؤقت: الذاكرة ' + rssMb() + 'MB'); break; }
     try {
       const page = await doc.getPage(p);
       const tc = await page.getTextContent();
@@ -98,19 +106,23 @@ function splitPage(text) {
 
 async function embedBatch(texts) {
   const out = [];
+  let quotaHit = false;
   for (let i = 0; i < texts.length; i += BATCH) {
     const slice = texts.slice(i, i + BATCH);
+    if (quotaHit) { out.push(...slice.map(() => null)); continue; }
     try {
       const vecs = await providers.embedTexts({ model: MODEL, texts: slice, dim: DIM });
-      if (vecs.length === slice.length) { out.push(...vecs); continue; }
-      throw new Error('عدد المتجهات مش مطابق');
+      if (vecs.length === slice.length) { out.push(...vecs); }
+      else { out.push(...slice.map(() => null)); }
     } catch (e) {
-      console.error('[book-index] batch embed failed, fallback one-by-one:', e.message);
-      for (const text of slice) {
-        try { out.push(await providers.embedText({ model: MODEL, text, dim: DIM })); }
-        catch (err) { out.push(null); }
+      console.error('[book-index] batch embed failed:', e.message);
+      out.push(...slice.map(() => null));
+      if (e.status === 429) {
+        quotaHit = true;
+        console.error('[book-index] خلص حد التضمين المجاني — هيكمّل من غير متجهات وهيبقى البحث بالكلمات');
       }
     }
+    await new Promise((r) => setTimeout(r, BATCH_PAUSE_MS));
   }
   return out;
 }
@@ -120,12 +132,13 @@ function vectorLiteral(vec) {
 }
 
 /** فهرسة كتاب واحد (بيستبدل أي فهرسة قديمة له). */
-async function indexBook(bookId) {
+async function indexBook(bookId, { embeddings = true } = {}) {
   await ensureSchema();
   const book = await db.one('SELECT id, class_id, title, data FROM public.books WHERE id = $1', [bookId]);
   if (!book) throw new Error('الكتاب مش موجود.');
 
   const pages = await extractPages(book.data);
+  book.data = null; // نسيب الذاكرة تتحرر
   if (!pages.length) throw new Error('مفيش نص مستخرج من الكتاب.');
 
   await db.query('DELETE FROM public.book_pages WHERE book_id = $1', [bookId]);
@@ -154,7 +167,7 @@ async function indexBook(bookId) {
     });
   }
 
-  const vectors = await embedBatch(rows.map((r) => r.content));
+  const vectors = embeddings ? await embedBatch(rows.map((r) => r.content)) : rows.map(() => null);
   let stored = 0;
   for (let i = 0; i < rows.length; i += 1) {
     const r = rows[i];
@@ -174,7 +187,7 @@ async function indexBook(bookId) {
 }
 
 /** فهرسة كل الكتب (أو الناقص منها). */
-async function indexAll({ force = false } = {}) {
+async function indexAll({ force = false, embeddings = true } = {}) {
   await ensureSchema();
   const books = await db.all('SELECT id, title FROM public.books ORDER BY id');
   const out = [];
@@ -182,7 +195,7 @@ async function indexAll({ force = false } = {}) {
     const have = await db.one('SELECT count(*)::int AS n FROM public.book_vectors WHERE book_id = $1 AND dim > 0', [b.id]);
     if (!force && have && have.n > 0) { out.push({ bookId: b.id, skipped: true, title: b.title }); continue; }
     try {
-      out.push(await indexBook(b.id));
+      out.push(await indexBook(b.id, { embeddings }));
     } catch (e) {
       console.error('[book-index] فشل كتاب', b.id, e.message);
       out.push({ bookId: b.id, error: e.message, title: b.title });
@@ -191,4 +204,4 @@ async function indexAll({ force = false } = {}) {
   return out;
 }
 
-module.exports = { ensureSchema, indexBook, indexAll, extractPages, splitPage, DIM, MODEL };
+module.exports = { ensureSchema, indexBook, indexAll, extractPages, splitPage, embedBatch, rssMb, DIM, MODEL };
