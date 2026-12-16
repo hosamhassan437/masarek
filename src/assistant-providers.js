@@ -331,6 +331,22 @@ async function diagnose() {
     if (!k[p]) { entry.error = 'مفيش مفتاح متظبط'; out.push(entry); continue; }
     const t0 = Date.now();
     if (p === 'gemini') {
+      // أول حاجة: نجيب قائمة الموديلات المتاحة فعلًا بالمفتاح ده
+      try {
+        const base = String(process.env.ASSISTANT_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+        const lr = await fetch(`${base}/models?pageSize=100`, { headers: { 'x-goog-api-key': k[p] }, signal: AbortSignal.timeout(12000) });
+        if (lr.ok) {
+          const ld = await lr.json();
+          entry.available = (ld.models || [])
+            .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+            .map((m) => String(m.name || '').replace(/^models\//, ''))
+            .filter(Boolean);
+        } else {
+          entry.listStatus = lr.status;
+        }
+      } catch (e) {
+        entry.listStatus = 0;
+      }
       for (const model of geminiModels()) {
         const mt = Date.now();
         try {
