@@ -134,7 +134,7 @@
   </div>
   <% if (user) { %>
     <% const navItems = user.role === 'teacher'
-        ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/accounts','كشف الحسابات','key']]
+        ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/accounts','الحسابات','key']]
         : (() => {
             const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/sessions','الحصص','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
             if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
