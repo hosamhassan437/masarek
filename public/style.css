@@ -1962,11 +1962,8 @@ body.is-home .fikr-fab.is-hidden { display: inline-flex !important; }
 /* زر فكر: ثابت في مكانه (مش بيتسحب) — تحت على اليمين فوق الشريط السفلي */
 .fikr-fab {
   top: auto !important;
-  left: auto !important;
-  right: auto !important;
   bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
-  inset-block-end: auto !important;
-  inset-inline-start: 16px !important;
+  inset-block-end: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
   margin: 0 !important;
 }
 
