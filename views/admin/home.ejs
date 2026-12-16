@@ -1,4 +1,21 @@
 <%- include('../partials/head') %>
+<%- include('../partials/hero', {
+  kind: 'admin',
+  showLogo: true,
+  logoSize: 'sm',
+  nameDir: 'ltr',
+  eyebrow: '// لوحة المعلم',
+  name: teacher.nameAr,
+  nameEn: teacher.nameEn,
+  chips: [
+    { icon: 'users', text: stats.students + ' طالبًا' },
+    { icon: 'layers', text: stats.classes + ' فصول' },
+    { icon: 'award', text: stats.certificates + ' شهادة' }
+  ],
+}) %>
+
+<%- include('../partials/navtabs') %>
+
 <% if (typeof liveSession !== 'undefined' && liveSession) { %>
 <div class="msk2-card live-banner <%= liveSession.state === 'open' ? 'live-banner--on' : '' %>" data-reveal>
   <div class="live-banner-body">
@@ -18,20 +35,6 @@
 </div>
 <% } %>
 
-<%- include('../partials/hero', {
-  kind: 'admin',
-  showLogo: true,
-  logoSize: 'sm',
-  nameDir: 'ltr',
-  eyebrow: '// لوحة المعلم',
-  name: teacher.nameAr,
-  nameEn: teacher.nameEn,
-  chips: [
-    { icon: 'users', text: stats.students + ' طالبًا' },
-    { icon: 'layers', text: stats.classes + ' فصول' },
-    { icon: 'award', text: stats.certificates + ' شهادة' }
-  ],
-}) %>
 
 <section class="msk2-section msk2-section--first">
   <%- include('../partials/section', { eyebrow: '// اختار الصف', title: 'طلبة كل صف', note: classes.length + ' فصول' }) %>
