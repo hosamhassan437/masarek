@@ -472,8 +472,8 @@ app.post('/admin/books', teacherOnly, express.json({ limit: '16mb' }), auth.chec
     const buffer = Buffer.from(raw, 'base64');
     try {
       const saved = await books.saveForClass({ classId, title, filename, buffer });
-      // فهرسة أوتوماتيك للكتاب الجديد (نص + صفحات + embeddings) — في الخلفية
-      if (saved && saved.id) {
+      // فهرسة أوتوماتيك للكتاب الجديد — مقفولة افتراضيًا لحد ما نتأكد إنها آمنة على نسخة 512MB
+      if (saved && saved.id && process.env.BOOK_INDEX_ENABLED === '1') {
         bookIndex.indexBook(saved.id, { embeddings: false }).catch((e) => console.error('[books] index failed:', e.message));
       }
       await notify.notifyClass(classId || null, {
@@ -491,6 +491,9 @@ app.post('/admin/books', teacherOnly, express.json({ limit: '16mb' }), auth.chec
 let reindexing = false;
 app.post('/admin/books/reindex', teacherOnly, auth.checkCsrf, async (req, res, next) => {
   try {
+    if (process.env.BOOK_INDEX_ENABLED !== '1') {
+      return res.redirect('/admin/books?err=' + encodeURIComponent('الفهرسة متوقفة مؤقتًا لحد ما ننقلها لعملية منفصلة (كانت بتعمل restart للسيرفر).'));
+    }
     if (reindexing) return res.redirect('/admin/books?ok=' + encodeURIComponent('الفهرسة شغالة بالفعل…'));
     reindexing = true;
     bookIndex.indexAll({ force: true, embeddings: false })
