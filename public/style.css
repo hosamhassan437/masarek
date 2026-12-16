@@ -1882,3 +1882,13 @@ body.is-home .fikr-fab.is-hidden { display: inline-flex !important; }
 @media (prefers-reduced-motion: reduce) {
   .fikr, .fikr-fab { animation: none !important; transition: none !important; }
 }
+
+/* ضبط عرض لوحة فكر على الموبايل (RTL: right يغلب) */
+@media (max-width: 719px) {
+  .fikr {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    inset-inline-start: 8px !important;
+    inset-inline-end: 8px !important;
+  }
+}
