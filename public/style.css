@@ -1479,3 +1479,118 @@ input[type="file"]::file-selector-button {
 }
 input[type="file"]::file-selector-button:hover { transform: translateY(-1px); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--k-blue); }
+
+/* ============================================================
+   جولة الشفافية الحقيقية + الفونت + اللمعة المصوبة (specular)
+   ============================================================ */
+
+/* 1) الفونت: IBM Plex Sans Arabic للعربي وInter للاتيني */
+:root {
+  --k-sans: "IBM Plex Sans Arabic", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+body {
+  font-family: var(--k-sans) !important;
+  font-size: 15px;
+  line-height: 1.68;
+  letter-spacing: 0;
+  background:
+    radial-gradient(120% 90% at 8% -12%, #e8f1fb 0%, #f6faff 42%, #ffffff 100%) fixed;
+}
+[data-theme="dark"] body {
+  background:
+    radial-gradient(120% 90% at 8% -12%, #1b2f45 0%, #111d2b 45%, #0a131d 100%) fixed;
+}
+h1 { font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-weight: 700; letter-spacing: -0.005em; }
+h3 { font-weight: 600; }
+.msk2-note, .hint, .row-detail, p { line-height: 1.7; }
+small { line-height: 1.6; }
+
+/* 2) شفافية حقيقية: تعبئة خفيفة جدًا والبلور هو اللي بيدي الشكل */
+:root {
+  --g-l1: linear-gradient(158deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06));
+  --g-l2: linear-gradient(158deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.10));
+  --g-l3: linear-gradient(158deg, rgb(255 255 255 / 0.44), rgb(255 255 255 / 0.22));
+  --g-edge: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(255 255 255 / 0.22);
+  --g-line: rgb(255 255 255 / 0.55);
+}
+[data-theme="dark"] {
+  --g-l1: linear-gradient(158deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.02));
+  --g-l2: linear-gradient(158deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035));
+  --g-l3: linear-gradient(158deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.07));
+  --g-edge: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+  --g-line: rgb(255 255 255 / 0.14);
+}
+.card, .day, .msk2-card, .msk2-stat, .msk2-lang, .live-banner, .msk2-progress-card {
+  -webkit-backdrop-filter: blur(16px) saturate(190%);
+  backdrop-filter: blur(16px) saturate(190%);
+}
+.msk2-appbar { background: var(--g-l2); -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); }
+.msk2-tabs {
+  background: var(--g-l2) !important;
+  border-color: var(--g-line) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+}
+.msk2-bottomnav {
+  background: linear-gradient(158deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.16)) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+  backdrop-filter: blur(26px) saturate(190%) !important;
+}
+[data-theme="dark"] .msk2-bottomnav {
+  background: linear-gradient(158deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.04)) !important;
+}
+.msk2-bell, .msk2-theme, #lang-toggle, .msk2-acct > summary {
+  background: var(--g-l2) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) !important;
+  backdrop-filter: blur(18px) saturate(190%) !important;
+}
+.fikr, .msk2-acct-menu, dialog, .toast {
+  background: var(--g-l3) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+}
+
+/* 3) لمعة مصوبة على أيقونات الأقسام (زجاج مصبوب) */
+.msk2-tab-icon.msk2-app::before {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.10) 34%, rgb(255 255 255 / 0) 56%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 46%);
+}
+.msk2-tab-icon.msk2-app::after {
+  left: 12%; right: 12%; top: auto; bottom: 5%; height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(60% 100% at 50% 100%, rgb(255 255 255 / 0.30), rgb(255 255 255 / 0) 70%);
+}
+.msk2-tabs a:active .msk2-tab-icon.msk2-app::before {
+  animation: app-sweep 0.52s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+@keyframes app-sweep {
+  0%   { background-position: -140% 0, 0 0; }
+  100% { background-position: 240% 0, 0 0; }
+}
+.msk2-tab-icon.msk2-app::before { background-size: 220% 100%, 100% 100%; background-repeat: no-repeat; }
+
+/* 4) زرار فكر: لامع أكتر وزجاج تحته */
+.fikr-fab {
+  background: linear-gradient(150deg, rgb(120 176 228 / 0.96), rgb(20 62 100 / 0.98)) !important;
+  border: 1px solid rgb(255 255 255 / 0.34) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(0 0 0 / 0.16),
+    0 18px 36px -18px rgb(20 62 100 / 0.95),
+    0 0 0 6px rgb(255 255 255 / 0.10) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(18px) saturate(190%);
+  overflow: hidden;
+}
+.fikr-fab::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.40) 0%, rgb(255 255 255 / 0.08) 40%, rgb(255 255 255 / 0) 62%);
+}
+.fikr-fab-mark { background: rgb(255 255 255 / 0.20); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5); }
+
+/* 5) احترام تقليل الحركة */
+@media (prefers-reduced-motion: reduce) {
+  .msk2-tabs a:active .msk2-tab-icon.msk2-app::before { animation: none; }
+}
