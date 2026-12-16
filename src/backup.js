@@ -20,6 +20,11 @@ const TOKEN = String(process.env.BACKUP_GH_TOKEN || '').trim();
 const BRANCH = String(process.env.BACKUP_GH_BRANCH || 'main').trim();
 const KEEP = Number(process.env.BACKUP_KEEP || 14);
 const EVERY_HOURS = Number(process.env.BACKUP_EVERY_HOURS || 20);
+// التشغيل التلقائي مقفول افتراضيًا: تفريغ القاعدة بيتم في ذاكرة العملية، وعلى
+// نسخة 512MB ده بيقتل السيرفر (OOM) ويعمل loop إعادة تشغيل = 502. لازم
+// BACKUP_AUTO=1 عشان يشتغل، وبعد ما التفريغ بقى على القرص مش في الذاكرة.
+const AUTO = /^(1|true|yes|on)$/i.test(String(process.env.BACKUP_AUTO || ''));
+const RSS_LIMIT_MB = Number(process.env.BACKUP_RSS_LIMIT_MB || 300);
 const DIR = 'dumps';
 
 const enabled = () => !!(TOKEN && REPO);
@@ -223,6 +228,11 @@ async function lastRun() {
 /** التفريغ + الرفع + تسجيل النتيجة. */
 async function runBackup(reason = 'auto') {
   if (!enabled()) throw new Error('النسخ الاحتياطي مش مضبوط: BACKUP_GH_TOKEN / BACKUP_GH_REPO ناقصين.');
+  // حماية: من غيرها التفريغ بياكل الذاكرة ويوقّع العملية كلها (502 للسايت).
+  const rssMb = process.memoryUsage().rss / 1048576;
+  if (rssMb > RSS_LIMIT_MB) {
+    throw new Error(`الذاكرة مش كفاية للنسخة الاحتياطية دلوقتي (${rssMb.toFixed(0)} ميجا من ${RSS_LIMIT_MB}) — جرّب تاني بعد شوية.`);
+  }
   await ensureTable();
   const started = await db.one(
     `INSERT INTO ${RUNS} (status, reason) VALUES ('running', $1) RETURNING id`, [reason]
@@ -254,7 +264,7 @@ let lastCheck = 0;
 
 /** بينده من أي طلب: لو عدّى الوقت المحدد من آخر نسخة ناجحة، يعمل واحدة في الخلفية. */
 function maybeAutoRun() {
-  if (!enabled()) return;
+  if (!enabled() || !AUTO) return;
   const now = Date.now();
   if (checking || now - lastCheck < 10 * 60 * 1000) return;
   lastCheck = now;
@@ -277,4 +287,4 @@ function maybeAutoRun() {
   })();
 }
 
-module.exports = { enabled, buildDump, runBackup, lastRun, maybeAutoRun, REPO, KEEP, EVERY_HOURS };
+module.exports = { enabled, auto: () => AUTO, buildDump, runBackup, lastRun, maybeAutoRun, REPO, KEEP, EVERY_HOURS };
