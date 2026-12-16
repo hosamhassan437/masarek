@@ -1790,3 +1790,30 @@ html.vt-fallback.is-ready main.wrap { animation: page-in 230ms cubic-bezier(0.22
   .msk2-hero--admin .msk2-hero-logo--sm { height: 90px; }
   .msk2-hero-name { font-size: 25px; }
 }
+
+/* ===== [20261216l] شبكة أقسام مضغوطة ومرتبة: أيقونات أصغر، اسم تحت الأيقونة في سطر واحد ===== */
+.msk2-tabs { --cols: 4; --gap: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); padding: 7px; }
+.msk2-tabs a,
+.msk2-tabs > button.msk2-tabs-fikr {
+  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  max-width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  min-height: 0; padding: 8px 3px 7px; gap: 5px; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+}
+.msk2-tabs > button.msk2-tabs-fikr {
+  font: inherit; font-size: 10.5px; font-weight: 600; color: var(--ds-ink-2);
+  border: 0; background: transparent; box-shadow: none; cursor: pointer;
+}
+.msk2-tabs > button.msk2-tabs-fikr:hover { background: var(--k-tint); color: var(--k-blue); transform: none; }
+.msk2-tabs .msk2-tab-label {
+  display: block; width: 100%; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  font-size: 10.5px; line-height: 1.45;
+}
+.msk2-tabs .msk2-tab-icon.msk2-app { width: 40px; height: 40px; border-radius: 13px; }
+.msk2-tabs .msk2-tab-icon.msk2-app svg { width: 19px; height: 19px; }
+@media (min-width: 520px)  { .msk2-tabs { --cols: 5; } }
+@media (min-width: 780px)  { .msk2-tabs { --cols: 6; --gap: 8px; } .msk2-tabs .msk2-tab-icon.msk2-app { width: 38px; height: 38px; } }
+@media (min-width: 1100px) { .msk2-tabs { --cols: 7; --gap: 8px; } }
+.fikr-gear { margin-inline-start: auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 15px; opacity: 0.8; }
+.fikr-gear:hover { opacity: 1; background: rgb(255 255 255 / 0.14); }

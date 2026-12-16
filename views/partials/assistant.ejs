@@ -9,6 +9,7 @@
       <strong>فكر</strong>
       <small id="fikr-status"><%= assistantReady ? 'متصل' : 'مش متاح دلوقتي' %></small>
     </span>
+    <% if (typeof user !== 'undefined' && user && user.role === 'teacher') { %><a class="fikr-gear" href="/admin/assistant" aria-label="إعدادات فكر" title="إعدادات فكر">⚙</a><% } %>
     <button type="button" class="fikr-close" id="fikr-close" aria-label="إغلاق">&times;</button>
   </div>
   <div class="fikr-body" id="fikr-body" aria-live="polite"></div>

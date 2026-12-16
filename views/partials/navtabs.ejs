@@ -3,7 +3,7 @@
 <% const TONES = {'/':'blue','/admin':'blue','/curriculum':'green','/admin/courses':'green','/lessons':'sky','/admin/lessons':'sky','/sessions':'teal','/admin/sessions':'teal','/books':'amber','/admin/books':'amber','/dates':'red','/admin/dates':'red','/exams':'orange','/admin/exams':'orange','/qureo':'navy','/certificate':'gold','/progress':'violet','/admin/progress':'violet','/admin/students':'indigo','/admin/stats':'teal','/admin/notifications':'pink','/admin/assistant':'purple','/admin/accounts':'slate','/finance':'emerald'}; %>
 
 <% const navItems = user.role === 'teacher'
-    ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/assistant','فكر','spark'],['/admin/accounts','كشف الحسابات','key']]
+    ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/accounts','كشف الحسابات','key']]
     : (() => {
         const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/sessions','الحصص','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
         if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
@@ -31,5 +31,9 @@
       </a>
       <% } %>
     <% }) %>
+    <button type="button" class="msk2-tabs-fikr" data-fikr-open aria-label="فكر — مساعد الدراسة" title="فكر — مساعد الدراسة">
+      <span class="msk2-tab-icon msk2-app msk2-app--purple"><%- include('icon', { name: 'spark', size: 22 }) %></span>
+      <span class="msk2-tab-label">فكر</span>
+    </button>
   </nav>
 <% } %>

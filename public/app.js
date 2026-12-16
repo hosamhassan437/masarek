@@ -74,3 +74,13 @@ setTimeout(() => { document.querySelectorAll('.alert.ok').forEach((el) => { el.s
     flash(copyBtn, ok);
   });
 })();
+
+// فتح مساعد فكر من أي عنصر عليه data-fikr-open (زي أيقونة فكر في شبكة الأقسام)
+document.addEventListener('click', function (event) {
+  var trigger = event.target && event.target.closest ? event.target.closest('[data-fikr-open]') : null;
+  if (!trigger) return;
+  event.preventDefault();
+  var fab = document.querySelector('.fikr-fab');
+  if (fab) fab.click();
+  else window.location.href = '/notifications';
+});
