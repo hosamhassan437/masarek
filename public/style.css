@@ -1997,3 +1997,18 @@ body.is-home .fikr-fab.is-hidden { display: inline-flex !important; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   أداء الزجاج على الموبايل:
+   - أي سطح خلفيته شبه معتمة مش محتاج blur أصلًا (الـblur مش بيتشاف) → بيتشال.
+   - باقي الأسطح: نصف قطر البلور بيقل (18-22px → 12px) — نفس الشكل تقريبًا
+     بتكلفة GPU أقل بكتير، وده اللي بيفرق على موبايل متوسط.
+   ============================================================ */
+@media (max-width: 720px) {
+  .msk2-bottomnav { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .msk2-appbar { -webkit-backdrop-filter: blur(12px) saturate(170%) !important; backdrop-filter: blur(12px) saturate(170%) !important; }
+  .msk2-tabs, .msk2-acct-menu, .fikr, .toast, dialog, .savebar, .msk2-card, .card, .msk2-stat, .live-banner {
+    -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+    backdrop-filter: blur(12px) saturate(160%) !important;
+  }
+}
