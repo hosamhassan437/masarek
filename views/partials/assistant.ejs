@@ -1,4 +1,4 @@
-<% if (typeof user !== 'undefined' && user && user.role === 'student') { %>
+<% if (typeof user !== 'undefined' && user && (user.role === 'student' || user.role === 'teacher')) { %>
 <% const fikrFirst = String(user.name || '').trim().split(/\s+/)[0] || 'يا بطل'; %>
 <div class="fikr" id="fikr" hidden data-ready="<%= assistantReady ? '1' : '0' %>" data-csrf="<%= csrf %>" data-first="<%= fikrFirst %>" role="dialog" aria-label="فكر — مساعد الدراسة">
   <div class="fikr-head">
