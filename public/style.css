@@ -1793,8 +1793,8 @@ html.vt-fallback.is-ready main.wrap { animation: page-in 230ms cubic-bezier(0.22
 
 /* ===== [20261216p] شبكة أقسام متمركزة: أعمدة ثابتة صغيرة، فراغ صغير متساوي، مش ممدودة على عرض الشاشة ===== */
 .msk2-tabs {
-  --cols: 4;
-  --tile: 72px;
+  --cols: 5;
+  --tile: 62px;
   --gap: 8px;
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--tile));
