@@ -98,6 +98,12 @@
               li.textContent = '• ' + m.model + ' — ' + (m.ok ? '200 شغال' : 'كود ' + (m.status || '—')) + ' · ' + m.ms + 'ms';
               row.appendChild(li);
             });
+            (r.embeddings || []).forEach(function (m) {
+              var li = document.createElement('p');
+              li.className = 'msk2-note';
+              li.textContent = '• تضمين ' + m.model + ' — ' + (m.ok ? '200 شغال · ' + m.dim + ' بُعد' : 'كود ' + (m.status || '—')) + ' · ' + m.ms + 'ms';
+              row.appendChild(li);
+            });
             if (r.error && !(r.models || []).length) {
               var e = document.createElement('p');
               e.className = 'msk2-note';

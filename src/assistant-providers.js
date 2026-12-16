@@ -331,6 +331,32 @@ async function generate({ chain, system, context, messages, maxTokens = 350, tim
   throw err;
 }
 
+function embeddingModels() {
+  const raw = String(process.env.ASSISTANT_EMBEDDING_MODELS || '').trim();
+  const list = raw ? raw.split(',').map((x) => x.trim()).filter(Boolean) : [];
+  return list.length ? list : ['gemini-embedding-001', 'text-embedding-004', 'gemini-embedding-exp-03-07'];
+}
+
+/** اختبار موديل embeddings: بيرجّع البُعد (dim) وكود الحالة. */
+async function testEmbedding({ key, model, timeoutMs = 15000 }) {
+  const base = String(process.env.ASSISTANT_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const res = await fetch(`${base}/models/${encodeURIComponent(model)}:embedContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ model: `models/${model}`, content: { parts: [{ text: 'اختبار تضمين عربي' }] } }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`embed ${model} ${res.status}: ${detail.slice(0, 140)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const dim = Number((data.embedding && data.embedding.values && data.embedding.values.length) || 0);
+  return { dim };
+}
+
 /**
  * تشخيص حقيقي: بيبعت طلب صغير جدًا لكل مزوّد (ولكل موديل Gemini) وبيرجّع كود الحالة.
  * مستخدم في زرار «اختبار الاتصال» في /admin/assistant.
@@ -358,6 +384,16 @@ async function diagnose() {
         }
       } catch (e) {
         entry.listStatus = 0;
+      }
+      entry.embeddings = [];
+      for (const em of embeddingModels()) {
+        const et = Date.now();
+        try {
+          const r = await testEmbedding({ key: k[p], model: em });
+          entry.embeddings.push({ model: em, ok: true, status: 200, dim: r.dim, ms: Date.now() - et });
+        } catch (e) {
+          entry.embeddings.push({ model: em, ok: false, status: e.status || 0, ms: Date.now() - et, error: String(e.message || '').slice(0, 100) });
+        }
       }
       for (const model of geminiModels()) {
         const mt = Date.now();
@@ -402,5 +438,5 @@ function readySync() {
 
 module.exports = {
   PROVIDERS, LABELS, readySync, keys, available, masked, saveKey, clearKey, forget,
-  generate, diagnose, geminiModels, usageToday, noteUsage, sourceOf,
+  generate, diagnose, geminiModels, embeddingModels, testEmbedding, usageToday, noteUsage, sourceOf,
 };
