@@ -10,12 +10,14 @@
   var dragging = false, moved = false, startX = 0, startY = 0, baseX = 0, baseY = 0, pid = null;
 
   function bounds() {
-    var w = window.innerWidth, h = window.innerHeight;
-    var r = fab.getBoundingClientRect();
-    var size = r.width || 52;
+    var W = window.innerWidth, H = window.innerHeight;
+    var size = fab.offsetWidth || 52;
+    // الأصل: left 16px / bottom 16px. pos.x يزوّد لليمين، pos.y يرفع لفوق.
     return {
-      minX: M - (w - size - 16), maxX: 16,
-      minY: -(h - size - 16 - TOP_SAFE), maxY: BOT_SAFE
+      minX: 0,
+      maxX: Math.max(0, W - size - 32),
+      minY: Math.max(0, BOT_SAFE - 16),
+      maxY: Math.max(0, H - size - 16 - TOP_SAFE)
     };
   }
 
@@ -62,7 +64,7 @@
     if (moved) {
       // لزق هادي على أقرب حافة (يمين/شمال) مع الحفاظ على الارتفاع
       var b = bounds();
-      pos.x = (Math.abs(pos.x - b.minX) < Math.abs(pos.x - b.maxX)) ? b.minX : b.maxX;
+      pos.x = (pos.x < (b.minX + b.maxX) / 2) ? b.minX : b.maxX;
       apply(); save();
       fab.dataset.dragged = '1';
       setTimeout(function () { fab.dataset.dragged = '0'; }, 260);
