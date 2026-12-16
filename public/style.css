@@ -1994,3 +1994,9 @@ body.is-home .fikr-fab.is-hidden { display: inline-flex !important; }
     backdrop-filter: blur(12px) saturate(160%) !important;
   }
 }
+
+/* ============================================================
+   منع أي سكرول أفقي (كان بيزح الصفحة 12px ويأثر على مكان الزرار الثابت)
+   ============================================================ */
+html { overflow-x: clip; }
+body { overflow-x: clip; }
