@@ -48,6 +48,76 @@
 
   <div class="card" style="margin-top:14px">
     <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'spark', size: 17 }) %></span>
+      اختبار الاتصال
+    </div>
+    <p class="hint">بيبعت طلب صغير جدًا لكل مزوّد ولكل موديل Gemini ويرجّع كود الحالة الحقيقي — عشان تعرف فورًا إذا المشكلة في المفتاح ولا الخدمة عليها ضغط.</p>
+    <div class="form-actions">
+      <button class="btn primary" type="button" id="fikr-test">اختبار المزوّدين</button>
+      <span class="msk2-note" id="fikr-test-state"></span>
+    </div>
+    <div id="fikr-test-out" class="msk2-list" style="margin-top:10px"></div>
+    <script>
+    (function () {
+      var btn = document.getElementById('fikr-test');
+      var out = document.getElementById('fikr-test-out');
+      var state = document.getElementById('fikr-test-state');
+      if (!btn) return;
+      btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        state.textContent = 'بجرّب…';
+        out.innerHTML = '';
+        try {
+          var res = await fetch('/admin/assistant/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ _csrf: '<%= csrf %>' }),
+          });
+          var data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'فشل');
+          state.textContent = 'خلص الاختبار';
+          data.results.forEach(function (r) {
+            var row = document.createElement('div');
+            row.className = 'msk2-card';
+            var head = document.createElement('div');
+            head.className = 'msk2-row-main';
+            var h = document.createElement('h3');
+            h.className = 'msk2-h3';
+            h.textContent = r.label + (r.configured ? '' : ' — مش متظبط');
+            var note = document.createElement('p');
+            note.className = 'msk2-note';
+            note.textContent = r.configured
+              ? (r.ok ? 'شغال · 200 · ' + (r.model || '') + ' · ' + r.ms + 'ms' : 'فشل · كود ' + (r.status || '—'))
+              : 'مفيش مفتاح متظبط';
+            head.appendChild(h);
+            head.appendChild(note);
+            row.appendChild(head);
+            (r.models || []).forEach(function (m) {
+              var li = document.createElement('p');
+              li.className = 'msk2-note';
+              li.textContent = '• ' + m.model + ' — ' + (m.ok ? '200 شغال' : 'كود ' + (m.status || '—')) + ' · ' + m.ms + 'ms';
+              row.appendChild(li);
+            });
+            if (r.error && !(r.models || []).length) {
+              var e = document.createElement('p');
+              e.className = 'msk2-note';
+              e.textContent = r.error;
+              row.appendChild(e);
+            }
+            out.appendChild(row);
+          });
+        } catch (err) {
+          state.textContent = 'الاختبار فشل: ' + (err.message || '');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+    </script>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="card-title">
       <span class="card-icon"><%- include('../partials/icon', { name: 'chart', size: 17 }) %></span>
       استهلاك النهاردة
     </div>

@@ -621,6 +621,17 @@ app.post('/assistant/ask', signedIn, express.json({ limit: '8kb' }), auth.checkC
 
 /* ============================ لوحة المعلم ============================ */
 
+// اختبار حقيقي للمزوّدين: بيبعت طلب صغير ويرجّع كود الحالة لكل مزوّد ولكل موديل Gemini
+app.post('/admin/assistant/test', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    const results = await assistant.providers.diagnose();
+    res.json({ ok: true, results });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message || 'الاختبار فشل.' });
+  }
+});
+
 // إعدادات «فكر»: مفاتيح المزوّدين + عدّاد الاستخدام النهاردة
 app.get('/admin/assistant', teacherOnly, async (req, res, next) => {
   try {

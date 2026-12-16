@@ -133,9 +133,14 @@ function systemText(system, context) {
   return [system, context].filter(Boolean).join('\n\n');
 }
 
-async function callGemini({ key, system, context, messages, maxTokens, timeoutMs, webSearch }) {
+function geminiModels() {
+  const raw = String(process.env.ASSISTANT_MODELS || process.env.ASSISTANT_MODEL || '').trim();
+  const list = raw ? raw.split(',').map((x) => x.trim()).filter(Boolean) : [];
+  return list.length ? list : ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+}
+
+async function callGeminiModel({ key, model, system, context, messages, maxTokens, timeoutMs, webSearch }) {
   const base = String(process.env.ASSISTANT_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
-  const model = String(process.env.ASSISTANT_MODEL || 'gemini-3.5-flash-lite').trim();
   const body = {
     systemInstruction: { parts: [{ text: systemText(system, context) }] },
     contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '') }] })),
@@ -161,15 +166,17 @@ async function callGemini({ key, system, context, messages, maxTokens, timeoutMs
       delete body.tools;
       res = await send(body);
     } else {
-      const err = new Error(`gemini ${res.status}: ${first.slice(0, 160)}`);
+      const err = new Error(`gemini ${model} ${res.status}: ${first.slice(0, 160)}`);
       err.status = res.status;
+      err.model = model;
       throw err;
     }
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    const err = new Error(`gemini ${res.status}: ${detail.slice(0, 160)}`);
+    const err = new Error(`gemini ${model} ${res.status}: ${detail.slice(0, 160)}`);
     err.status = res.status;
+    err.model = model;
     if (res.status === 429) err.code = 'quota';
     throw err;
   }
@@ -184,7 +191,31 @@ async function callGemini({ key, system, context, messages, maxTokens, timeoutMs
     if (w.uri) sources.push({ title: w.title || w.uri, url: w.uri });
   });
   const usage = data.usageMetadata || {};
-  return { text, sources, tokensIn: Number(usage.promptTokenCount) || 0, tokensOut: Number(usage.candidatesTokenCount) || 0 };
+  return { text, sources, tokensIn: Number(usage.promptTokenCount) || 0, tokensOut: Number(usage.candidatesTokenCount) || 0, model };
+}
+
+/** بيلف على موديلات Gemini بالترتيب: لو موديل خلص حدّه (429) أو مش موجود (404) بيجرّب اللي بعده بنفس المفتاح. */
+async function callGemini(opts) {
+  const models = opts.model ? [opts.model] : geminiModels();
+  const attempts = [];
+  let lastErr = null;
+  for (const model of models) {
+    try {
+      const out = await callGeminiModel({ ...opts, model });
+      if (!out.text) throw Object.assign(new Error(`gemini ${model}: رد فاضي`), { status: 0, model });
+      if (attempts.length) console.error('[assistant] gemini switched to model:', model);
+      return { ...out, attempts };
+    } catch (e) {
+      attempts.push({ model, status: e.status || 0, error: String(e.message || '').slice(0, 140) });
+      console.error(`[assistant] gemini model ${model} failed:`, e.message);
+      lastErr = e;
+    }
+  }
+  const err = new Error((lastErr && lastErr.message) || 'gemini failed');
+  err.status = (lastErr && lastErr.status) || 0;
+  err.code = attempts.length && attempts.every((a) => a.status === 429) ? 'quota' : 'provider';
+  err.attempts = attempts;
+  throw err;
 }
 
 async function callOpenai({ key, system, context, messages, maxTokens, timeoutMs, webSearch }) {
@@ -288,11 +319,60 @@ async function generate({ chain, system, context, messages, maxTokens = 350, tim
   throw err;
 }
 
+/**
+ * تشخيص حقيقي: بيبعت طلب صغير جدًا لكل مزوّد (ولكل موديل Gemini) وبيرجّع كود الحالة.
+ * مستخدم في زرار «اختبار الاتصال» في /admin/assistant.
+ */
+async function diagnose() {
+  const k = await keys();
+  const out = [];
+  for (const p of PROVIDERS) {
+    const entry = { provider: p, label: LABELS[p], configured: !!k[p], ok: false, status: 0, model: '', ms: 0, models: [] };
+    if (!k[p]) { entry.error = 'مفيش مفتاح متظبط'; out.push(entry); continue; }
+    const t0 = Date.now();
+    if (p === 'gemini') {
+      for (const model of geminiModels()) {
+        const mt = Date.now();
+        try {
+          const r = await callGeminiModel({
+            key: k[p], model, system: 'اختبار اتصال قصير.', context: '',
+            messages: [{ role: 'user', content: 'قل: تمام' }], maxTokens: 16, timeoutMs: 15000, webSearch: false,
+          });
+          entry.models.push({ model, ok: true, status: 200, ms: Date.now() - mt, text: (r.text || '').slice(0, 40) });
+          if (!entry.ok) { entry.ok = true; entry.status = 200; entry.model = model; }
+        } catch (e) {
+          entry.models.push({ model, ok: false, status: e.status || 0, ms: Date.now() - mt, error: String(e.message || '').slice(0, 120) });
+          if (!entry.status) entry.status = e.status || 0;
+        }
+      }
+    } else {
+      try {
+        const call = CALLS[p];
+        const r = await call({
+          key: k[p], system: 'اختبار اتصال قصير.', context: '',
+          messages: [{ role: 'user', content: 'قل: تمام' }], maxTokens: 16, timeoutMs: 15000, webSearch: false,
+        });
+        entry.ok = !!(r && r.text);
+        entry.status = entry.ok ? 200 : 0;
+        entry.model = r && r.model ? r.model : '';
+        entry.ms = Date.now() - t0;
+      } catch (e) {
+        entry.status = e.status || 0;
+        entry.error = String(e.message || '').slice(0, 120);
+        entry.ms = Date.now() - t0;
+      }
+    }
+    if (!entry.ms) entry.ms = Date.now() - t0;
+    out.push(entry);
+  }
+  return out;
+}
+
 function readySync() {
   return dbReady || PROVIDERS.some((p) => !!String(process.env[ENV_KEYS[p]] || '').trim());
 }
 
 module.exports = {
   PROVIDERS, LABELS, readySync, keys, available, masked, saveKey, clearKey, forget,
-  generate, usageToday, noteUsage, sourceOf,
+  generate, diagnose, geminiModels, usageToday, noteUsage, sourceOf,
 };
