@@ -296,3 +296,21 @@ CREATE TABLE IF NOT EXISTS public.notifications (
 CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe_idx ON public.notifications (student_id, dedupe_key) WHERE dedupe_key <> '';
 CREATE INDEX IF NOT EXISTS notifications_student_idx ON public.notifications (student_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS notifications_unread_idx ON public.notifications (student_id) WHERE read_at IS NULL;
+
+-- مفاتيح مزوّدي «فكر» (مشفّرة) — بتتضاف من لوحة المعلم ومش بتتطبع في أي لوج.
+CREATE TABLE IF NOT EXISTS public.assistant_keys (
+  provider    TEXT PRIMARY KEY,               -- gemini | openai | anthropic
+  key_enc     TEXT NOT NULL,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- عدّاد استخدام بسيط لكل مزوّد (عدد الطلبات والتوكنز) عشان نعرف نقرب من الحد.
+CREATE TABLE IF NOT EXISTS public.assistant_usage (
+  id          SERIAL PRIMARY KEY,
+  provider    TEXT NOT NULL,
+  role        TEXT NOT NULL DEFAULT 'student',
+  tokens_in   INTEGER NOT NULL DEFAULT 0,
+  tokens_out  INTEGER NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS assistant_usage_day_idx ON public.assistant_usage (created_at DESC, provider);

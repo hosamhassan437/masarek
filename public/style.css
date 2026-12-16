@@ -1223,3 +1223,10 @@ html[data-lang="en"] body { font-family: -apple-system, "Segoe UI", system-ui, "
   .msk2-bell, .msk2-theme, #lang-toggle, .msk2-acct > summary, .msk2-social-link { transition: none !important; }
   .msk2-bell:hover, .msk2-theme:hover, #lang-toggle:hover, .msk2-acct > summary:hover { transform: none !important; }
 }
+
+/* ---------- مصادر «فكر» ---------- */
+.fikr-sources { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--k-line); display: flex; flex-direction: column; gap: 4px; }
+.fikr-sources-title { font-size: 10.5px; font-weight: 700; color: var(--ds-ink-2); }
+.fikr-sources a { font-size: 11.5px; color: var(--k-blue); text-decoration: none; word-break: break-word; }
+.fikr-sources a:hover { text-decoration: underline; }
+[data-theme="dark"] .fikr-sources a { color: #9ec7e8; }

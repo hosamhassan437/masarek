@@ -188,10 +188,29 @@
       const data = await res.json().catch(() => ({}));
       typing.remove();
       if (data.answer) {
-        bubble('assistant', data.answer);
-        setNote(typeof data.remaining === 'number'
+        const el = bubble('assistant', data.answer);
+        if (el && data.sources && data.sources.length) {
+          const wrap = document.createElement('div');
+          wrap.className = 'fikr-sources';
+          const t = document.createElement('div');
+          t.className = 'fikr-sources-title';
+          t.textContent = 'المصادر';
+          wrap.appendChild(t);
+          data.sources.slice(0, 5).forEach((src) => {
+            if (!src || !src.url) return;
+            const a = document.createElement('a');
+            a.href = src.url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = src.title || src.url;
+            wrap.appendChild(a);
+          });
+          if (wrap.children.length > 1) el.appendChild(wrap);
+        }
+        const who = data.providerLabel ? ('رد من ' + data.providerLabel + '. ') : '';
+        setNote(who + (typeof data.remaining === 'number'
           ? ('فاضل لك ' + data.remaining + ' رسالة النهاردة.')
-          : HINT);
+          : HINT));
       } else {
         bubble('assistant', SAY[data.error] || SAY.provider);
         setNote(HINT);

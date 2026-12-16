@@ -1,6 +1,7 @@
 'use strict';
 const db = require('./db');
 const provider = require('./assistant-provider');
+const providers = require('./assistant-providers');
 const subjects = require('./subjects');
 const certIssue = require('./cert-issue');
 const certificates = require('./certificates');
@@ -31,7 +32,7 @@ const LIMITS = {
 
 /** هل المفتاح متظبط على السيرفر؟ */
 function ready() {
-  return provider.ready();
+  return providers.readySync();
 }
 
 const SYSTEM = [
@@ -214,9 +215,14 @@ async function ask(user, question) {
     { role: 'user', content: q },
   ];
 
+  const isTeacher = user.role === 'teacher';
+  const chain = isTeacher ? providers.PROVIDERS : ['gemini'];
   let out;
   try {
-    out = await provider.generate({
+    out = await providers.generate({
+      chain,
+      role: user.role,
+      webSearch: isTeacher,
       system: SYSTEM,
       context: fullContext,
       messages,
@@ -225,6 +231,7 @@ async function ask(user, question) {
     });
   } catch (err) {
     console.error('[assistant] provider failed:', err.message);
+    if (err.code === 'not_configured') return { error: 'not_configured' };
     return { error: 'provider', status: err.status };
   }
 
@@ -235,7 +242,14 @@ async function ask(user, question) {
     [user.id, out.text, out.tokensIn || 0, out.tokensOut || 0]
   );
 
-  return { answer: out.text, remaining: Math.max(0, LIMITS.perDay - counts.day - 1), limit: LIMITS.perDay };
+  return {
+    answer: out.text,
+    sources: out.sources || [],
+    provider: out.provider || 'gemini',
+    providerLabel: providers.LABELS[out.provider] || out.provider,
+    remaining: Math.max(0, LIMITS.perDay - counts.day - 1),
+    limit: LIMITS.perDay,
+  };
 }
 
-module.exports = { ready, ask, history, context, LIMITS, provider, SYSTEM };
+module.exports = { ready, ask, history, context, LIMITS, provider, providers, SYSTEM };

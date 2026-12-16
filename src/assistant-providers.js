@@ -1,0 +1,279 @@
+'use strict';
+const db = require('./db');
+const secrets = require('./secrets');
+
+/**
+ * طبقة مزوّدين لـ«فكر»: Gemini وOpenAI وAnthropic.
+ *
+ * - المفاتيح بتتحفظ مشفّرة في جدول assistant_keys (مش في الكود ولا في الريبو)،
+ *   ولو مش موجودة في القاعدة بنقراها من متغيرات البيئة كخط تاني.
+ * - أي مزود مش متظبط أو بيرجع خطأ أو خلص حدّه: بنجرّب اللي بعده تلقائيًا.
+ * - البحث في الويب بيستخدم أدوات المزوّد نفسه (Google Search grounding /
+ *   web search)، والمصادر بترجع لينكات تتحط تحت الإجابة.
+ */
+
+const PROVIDERS = ['gemini', 'openai', 'anthropic'];
+
+const ENV_KEYS = {
+  gemini: 'GEMINI_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+};
+
+const LABELS = { gemini: 'Gemini', openai: 'ChatGPT', anthropic: 'Claude' };
+
+const cache = { keys: null, at: 0 };
+let dbReady = false;
+const CACHE_MS = 15000;
+
+function decryptSafe(payload) {
+  try { return secrets.decrypt(payload); } catch (e) { return ''; }
+}
+
+/** مفاتيح المزوّدين: القاعدة أولًا، وبعدها متغيرات البيئة. */
+async function keys() {
+  if (cache.keys && Date.now() - cache.at < CACHE_MS) return cache.keys;
+  const out = {};
+  let rows = [];
+  try {
+    rows = (await db.query('SELECT provider, key_enc FROM assistant_keys')).rows;
+  } catch (e) {
+    rows = [];
+  }
+  rows.forEach((r) => {
+    const v = decryptSafe(r.key_enc);
+    if (v) { out[r.provider] = v; dbReady = true; }
+  });
+  PROVIDERS.forEach((p) => {
+    if (!out[p]) {
+      const env = String(process.env[ENV_KEYS[p]] || '').trim();
+      if (env) out[p] = env;
+    }
+  });
+  cache.keys = out;
+  cache.at = Date.now();
+  return out;
+}
+
+function forget() { cache.keys = null; cache.at = 0; }
+
+/** المزوّدون المتاحين فعلًا. */
+async function available() {
+  const k = await keys();
+  return PROVIDERS.filter((p) => !!k[p]);
+}
+
+/** هل المزوّد ده جاي من القاعدة (المعلم حطّه) ولا من متغيرات البيئة؟ */
+async function sourceOf(provider) {
+  try {
+    const r = await db.query('SELECT 1 FROM assistant_keys WHERE provider = $1', [provider]);
+    if (r.rows.length) return 'db';
+  } catch (e) { /* تجاهل */ }
+  return process.env[ENV_KEYS[provider]] ? 'env' : '';
+}
+
+async function saveKey(provider, rawKey) {
+  if (!PROVIDERS.includes(provider)) throw new Error('مزوّد مش معروف.');
+  const key = String(rawKey || '').trim();
+  if (!key) return false;
+  if (!secrets.hasKey()) throw new Error('QUREO_ENC_KEY مش متظبط على السيرفر، مينفعش نحفظ مفتاح مشفّر.');
+  const enc = secrets.encrypt(key);
+  await db.query(
+    `INSERT INTO assistant_keys (provider, key_enc, updated_at) VALUES ($1, $2, now())
+     ON CONFLICT (provider) DO UPDATE SET key_enc = EXCLUDED.key_enc, updated_at = now()`,
+    [provider, enc]
+  );
+  forget();
+  return true;
+}
+
+async function clearKey(provider) {
+  await db.query('DELETE FROM assistant_keys WHERE provider = $1', [provider]);
+  forget();
+}
+
+async function masked() {
+  const k = await keys();
+  const out = {};
+  for (const p of PROVIDERS) {
+    const v = k[p] || '';
+    out[p] = v ? { set: true, last4: v.slice(-4), source: await sourceOf(p) } : { set: false };
+  }
+  return out;
+}
+
+async function noteUsage(provider, role, tokensIn, tokensOut) {
+  try {
+    await db.query(
+      `INSERT INTO assistant_usage (provider, role, tokens_in, tokens_out) VALUES ($1, $2, $3, $4)`,
+      [provider, role || 'student', tokensIn || 0, tokensOut || 0]
+    );
+  } catch (e) { /* العداد مش حرج */ }
+}
+
+async function usageToday() {
+  const r = await db.query(
+    `SELECT provider, count(*)::int AS calls, COALESCE(sum(tokens_in), 0)::int AS tokens_in,
+            COALESCE(sum(tokens_out), 0)::int AS tokens_out
+       FROM assistant_usage
+      WHERE created_at >= date_trunc('day', now())
+      GROUP BY provider`
+  );
+  const out = {};
+  PROVIDERS.forEach((p) => { out[p] = { calls: 0, tokensIn: 0, tokensOut: 0 }; });
+  r.rows.forEach((row) => {
+    out[row.provider] = { calls: row.calls, tokensIn: row.tokens_in, tokensOut: row.tokens_out };
+  });
+  return out;
+}
+
+/* ------------------------------ المزوّدون ------------------------------ */
+
+function systemText(system, context) {
+  return [system, context].filter(Boolean).join('\n\n');
+}
+
+async function callGemini({ key, system, context, messages, maxTokens, timeoutMs, webSearch }) {
+  const base = String(process.env.ASSISTANT_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const model = String(process.env.ASSISTANT_MODEL || 'gemini-3.5-flash-lite').trim();
+  const body = {
+    systemInstruction: { parts: [{ text: systemText(system, context) }] },
+    contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '') }] })),
+    generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4 },
+  };
+  if (webSearch) body.tools = [{ google_search: {} }];
+  const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`gemini ${res.status}: ${detail.slice(0, 160)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const cand = (data.candidates && data.candidates[0]) || {};
+  const parts = (cand.content && cand.content.parts) || [];
+  const text = parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
+  const sources = [];
+  const meta = cand.groundingMetadata || {};
+  (meta.groundingChunks || []).forEach((c) => {
+    const w = c.web || {};
+    if (w.uri) sources.push({ title: w.title || w.uri, url: w.uri });
+  });
+  const usage = data.usageMetadata || {};
+  return { text, sources, tokensIn: Number(usage.promptTokenCount) || 0, tokensOut: Number(usage.candidatesTokenCount) || 0 };
+}
+
+async function callOpenai({ key, system, context, messages, maxTokens, timeoutMs, webSearch }) {
+  const model = String(process.env.OPENAI_MODEL || 'gpt-4.1-mini').trim();
+  const input = [{ role: 'system', content: [{ type: 'input_text', text: systemText(system, context) }] }]
+    .concat(messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: [{ type: 'input_text', text: String(m.content || '') }] })));
+  const body = { model, input, max_output_tokens: maxTokens };
+  if (webSearch) body.tools = [{ type: 'web_search' }];
+  const res = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`openai ${res.status}: ${detail.slice(0, 160)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  let text = '';
+  const sources = [];
+  (data.output || []).forEach((item) => {
+    if (item.type !== 'message') return;
+    (item.content || []).forEach((c) => {
+      if (c.type === 'output_text' || c.type === 'text') {
+        text += c.text || '';
+        (c.annotations || []).forEach((a) => {
+          if (a.type === 'url_citation' && a.url) sources.push({ title: a.title || a.url, url: a.url });
+        });
+      }
+    });
+  });
+  const usage = data.usage || {};
+  return { text: text.trim(), sources, tokensIn: Number(usage.input_tokens) || 0, tokensOut: Number(usage.output_tokens) || 0 };
+}
+
+async function callAnthropic({ key, system, context, messages, maxTokens, timeoutMs, webSearch }) {
+  const model = String(process.env.ANTHROPIC_MODEL || 'claude-3-5-haiku-latest').trim();
+  const body = {
+    model,
+    max_tokens: maxTokens,
+    system: systemText(system, context),
+    messages: messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') })),
+  };
+  if (webSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }];
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`anthropic ${res.status}: ${detail.slice(0, 160)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+  const sources = [];
+  (data.content || []).forEach((c) => {
+    (c.citations || []).forEach((cit) => {
+      if (cit.url) sources.push({ title: cit.title || cit.url, url: cit.url });
+    });
+  });
+  const usage = data.usage || {};
+  return { text, sources, tokensIn: Number(usage.input_tokens) || 0, tokensOut: Number(usage.output_tokens) || 0 };
+}
+
+const CALLS = { gemini: callGemini, openai: callOpenai, anthropic: callAnthropic };
+
+/**
+ * يجرّب المزوّدين بالترتيب ويرجّع أول رد ناجح.
+ * @returns {Promise<{text, sources, provider, tokensIn, tokensOut}>}
+ */
+async function generate({ chain, system, context, messages, maxTokens = 350, timeoutMs = 30000, webSearch = false, role = 'student' }) {
+  const k = await keys();
+  const order = (chain && chain.length ? chain : PROVIDERS).filter((p) => !!k[p]);
+  if (!order.length) {
+    const err = new Error('مفيش مزوّد متظبط.');
+    err.code = 'not_configured';
+    throw err;
+  }
+  let lastErr = null;
+  for (const p of order) {
+    try {
+      const out = await CALLS[p]({ key: k[p], system, context, messages, maxTokens, timeoutMs, webSearch });
+      if (!out || !out.text) throw new Error(`${p}: رد فاضي`);
+      await noteUsage(p, role, out.tokensIn, out.tokensOut);
+      return { ...out, provider: p };
+    } catch (e) {
+      lastErr = e;
+      console.error(`[assistant] ${p} failed:`, e.message);
+    }
+  }
+  const err = new Error('كل المزوّدين فشلوا.');
+  err.code = 'all_failed';
+  err.cause = lastErr;
+  throw err;
+}
+
+function readySync() {
+  return dbReady || PROVIDERS.some((p) => !!String(process.env[ENV_KEYS[p]] || '').trim());
+}
+
+module.exports = {
+  PROVIDERS, LABELS, readySync, keys, available, masked, saveKey, clearKey, forget,
+  generate, usageToday, noteUsage, sourceOf,
+};

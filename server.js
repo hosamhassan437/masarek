@@ -125,6 +125,7 @@ app.param('id', (req, res, next, id) => {
 
 const studentOnly = auth.requireRole('student');
 const teacherOnly = auth.requireRole('teacher');
+const signedIn = (req, res, next) => (req.user ? next() : res.redirect('/login'));
 
 /* ============================ الصحة ============================ */
 
@@ -593,7 +594,7 @@ app.get('/progress', studentOnly, async (req, res, next) => {
 /* ============================ مساعد «فكر» ============================ */
 
 // آخر رسائل الطالب مع المساعد (عشان المحادثة تفضل ظاهرة لما يفتح الصفحة تاني)
-app.get('/assistant/history', studentOnly, async (req, res, next) => {
+app.get('/assistant/history', signedIn, async (req, res, next) => {
   try {
     const messages = await assistant.history(req.user.id);
     res.setHeader('Cache-Control', 'no-store');
@@ -602,16 +603,59 @@ app.get('/assistant/history', studentOnly, async (req, res, next) => {
 });
 
 // سؤال جديد للمساعد — المفتاح على السيرفر بس
-app.post('/assistant/ask', studentOnly, express.json({ limit: '8kb' }), auth.checkCsrf, async (req, res, next) => {
+app.post('/assistant/ask', signedIn, express.json({ limit: '8kb' }), auth.checkCsrf, async (req, res, next) => {
   try {
     res.setHeader('Cache-Control', 'no-store');
     const result = await assistant.ask(req.user, req.body && req.body.question);
     if (result.error) return res.status(result.error === 'provider' ? 502 : 200).json({ error: result.error, limit: result.limit });
-    return res.json({ answer: result.answer, remaining: result.remaining, limit: result.limit });
+    return res.json({
+      answer: result.answer,
+      sources: result.sources || [],
+      provider: result.provider || '',
+      providerLabel: result.providerLabel || '',
+      remaining: result.remaining,
+      limit: result.limit,
+    });
   } catch (err) { next(err); }
 });
 
 /* ============================ لوحة المعلم ============================ */
+
+// إعدادات «فكر»: مفاتيح المزوّدين + عدّاد الاستخدام النهاردة
+app.get('/admin/assistant', teacherOnly, async (req, res, next) => {
+  try {
+    const masked = await assistant.providers.masked();
+    const usage = await assistant.providers.usageToday();
+    res.render('admin/assistant', {
+      title: 'إعدادات فكر',
+      masked,
+      usage,
+      labels: assistant.providers.LABELS,
+      providers: assistant.providers.PROVIDERS,
+      ready: assistant.ready(),
+      ok: req.query.ok || '',
+      err: req.query.err || '',
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/assistant', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const saved = [];
+    for (const p of assistant.providers.PROVIDERS) {
+      const field = 'key_' + p;
+      const value = String(body[field] || '').trim();
+      if (value) { await assistant.providers.saveKey(p, value); saved.push(assistant.providers.LABELS[p]); }
+      if (body['clear_' + p]) await assistant.providers.clearKey(p);
+    }
+    const msg = saved.length ? 'اتحفظ: ' + saved.join('، ') : 'مفيش مفتاح جديد اتضاف.';
+    res.redirect('/admin/assistant?ok=' + encodeURIComponent(msg));
+  } catch (err) {
+    res.redirect('/admin/assistant?err=' + encodeURIComponent(err.message || 'الحفظ فشل.'));
+  }
+});
+
 
 app.get('/admin', teacherOnly, async (req, res, next) => {
   try {

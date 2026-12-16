@@ -1,0 +1,67 @@
+<%- include('../partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('../partials/section', { eyebrow: '// فكر', title: 'إعدادات المساعد', note: 'مزوّدين ومفاتيح' }) %>
+
+  <% if (ok) { %><div class="card" style="border-color:#bfe3c8;background:#f2fbf4"><p class="msk2-note"><%= ok %></p></div><% } %>
+  <% if (err) { %><div class="card" style="border-color:#f0c8c8;background:#fdf3f3"><p class="msk2-note"><%= err %></p></div><% } %>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'spark', size: 17 }) %></span>
+      المزوّدين
+    </div>
+    <p class="hint">
+      الترتيب: Gemini الأول، وبعده ChatGPT، وبعده Claude. لو مزوّد مش متظبط أو رجّع خطأ أو خلص حدّه، فكر بيجرّب اللي بعده لوحده.
+      الطلبة بيفضلوا على Gemini زي ما هو، والمزوّدين التانيين للمعلم.
+    </p>
+    <form class="form" method="post" action="/admin/assistant">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% providers.forEach((p) => { const m = masked[p] || {}; %>
+        <div class="field">
+          <label for="key-<%= p %>">
+            <%= labels[p] %>
+            <% if (m.set) { %>
+              <span class="msk2-chip msk2-chip--ok">متظبط · ****<%= m.last4 %></span>
+            <% } else { %>
+              <span class="msk2-chip msk2-chip--soon">مش متظبط</span>
+            <% } %>
+          </label>
+          <input id="key-<%= p %>" name="key_<%= p %>" dir="ltr" style="text-align:left" autocomplete="off"
+                 placeholder="<%= m.set ? 'سيب الخانة فاضية لو مش عايز تغيّره' : 'الصق المفتاح هنا' %>">
+          <% if (m.set) { %>
+            <label class="msk2-note" style="display:flex;gap:6px;align-items:center;margin-top:6px">
+              <input type="checkbox" name="clear_<%= p %>" value="1" style="width:auto">
+              امسح المفتاح
+            </label>
+          <% } %>
+        </div>
+      <% }) %>
+      <div class="form-actions">
+        <button class="btn primary" type="submit">حفظ المفاتيح</button>
+      </div>
+    </form>
+    <p class="hint" style="margin-top:10px">
+      المفاتيح بتتحفظ مشفّرة في قاعدة البيانات، ومش بتظهر كاملة تاني — آخر 4 حروف بس.
+      <%= ready ? '' : 'مفيش أي مزوّد متظبط دلوقتي، ففكر مش هيقدر يرد.' %>
+    </p>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="card-title">
+      <span class="card-icon"><%- include('../partials/icon', { name: 'chart', size: 17 }) %></span>
+      استهلاك النهاردة
+    </div>
+    <div class="msk2-list">
+      <% providers.forEach((p) => { const u = usage[p] || { calls: 0, tokensIn: 0, tokensOut: 0 }; %>
+        <div class="msk2-card">
+          <div class="msk2-row-main">
+            <h3 class="msk2-h3"><%= labels[p] %></h3>
+            <p class="msk2-note"><%= u.calls %> طلب · <%= u.tokensIn + u.tokensOut %> توكن</p>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <p class="hint">العدّاد بيتصفّر كل يوم الساعة 12 بالليل.</p>
+  </div>
+</section>
+<%- include('../partials/foot') %>
