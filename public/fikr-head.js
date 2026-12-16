@@ -2,27 +2,27 @@
 (function () {
   var fab = document.getElementById('fikr-fab');
   if (!fab) return;
-  var KEY = 'fikr.pos.v1';
+  var KEY = 'fikr.pos.v2';   // v2: إحداثيات مطلقة من أعلى-يسار الشاشة
   var M = 8;                 // هامش من حواف الشاشة
   var TOP_SAFE = 66;         // مساحة الهيدر
   var BOT_SAFE = 78;         // مساحة الشريط السفلي
-  var pos = { x: 0, y: 0 };
+  var pos = null;
   var dragging = false, moved = false, startX = 0, startY = 0, baseX = 0, baseY = 0, pid = null;
 
+  function size() { return fab.offsetWidth || 52; }
+
   function bounds() {
-    var W = window.innerWidth, H = window.innerHeight;
-    var size = fab.offsetWidth || 52;
-    // الأصل: left 16px / bottom 16px. pos.x يزوّد لليمين، pos.y يرفع لفوق.
+    var W = window.innerWidth, H = window.innerHeight, s = size();
     return {
-      minX: 0,
-      maxX: Math.max(0, W - size - 32),
-      minY: Math.max(0, BOT_SAFE - 16),
-      maxY: Math.max(0, H - size - 16 - TOP_SAFE)
+      minX: M,
+      maxX: Math.max(M, W - s - M),
+      minY: TOP_SAFE,
+      maxY: Math.max(TOP_SAFE, H - s - BOT_SAFE)
     };
   }
 
   function apply() {
-    fab.style.transform = 'translate3d(' + pos.x + 'px,' + (-pos.y) + 'px,0)';
+    fab.style.transform = 'translate3d(' + Math.round(pos.x) + 'px,' + Math.round(pos.y) + 'px,0)';
   }
 
   function clamp() {
@@ -31,9 +31,11 @@
     pos.y = Math.max(b.minY, Math.min(b.maxY, pos.y));
   }
 
+  var b0 = bounds();
+  pos = { x: b0.maxX, y: b0.maxY };   // افتراضي: تحت على اليمين
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && typeof saved.x === 'number') { pos.x = saved.x; pos.y = saved.y; }
+    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') { pos.x = saved.x; pos.y = saved.y; }
   } catch (e) {}
   clamp(); apply();
 
@@ -52,7 +54,7 @@
     var dx = e.clientX - startX, dy = e.clientY - startY;
     if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
     moved = true;
-    pos.x = baseX + dx; pos.y = baseY - dy;
+    pos.x = baseX + dx; pos.y = baseY + dy;
     clamp(); apply();
     e.preventDefault();
   }
