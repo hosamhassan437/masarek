@@ -1596,7 +1596,7 @@ small { line-height: 1.6; }
     backdrop-filter: none !important;
     background: linear-gradient(150deg, #4f8ac4, #17405f) !important;
     border: 1px solid rgb(255 255 255 / 0.28) !important;
-    box-shadow: 0 6px 14px -10px rgb(11 31 51 / 0.75) !important;
+    box-shadow: none !important;
     overflow: visible !important;
     contain: strict;
     will-change: transform;
@@ -1959,7 +1959,8 @@ body.is-home .fikr-fab.is-hidden { display: inline-flex !important; }
   }
 }
 
-/* زر فكر: ثابت في مكانه (مش بيتسحب) — تحت على اليمين فوق الشريط السفلي */
+/* زر فكر: مكانه الافتراضي تحت على اليمين فوق الشريط السفلي.
+   JS بيحط left/top inline بعد أول سحب، فالقيم دي للبداية بس. */
 .fikr-fab {
   top: auto !important;
   bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
