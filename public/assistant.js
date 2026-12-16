@@ -155,7 +155,10 @@
     opened = false;
   };
 
-  fab.addEventListener('click', () => { if (opened) close(); else open(); });
+  fab.addEventListener('click', () => {
+    if (fab.dataset.dragged === '1') return;   // كان سحب مش ضغطة
+    if (opened) close(); else open();
+  });
   if (closeBtn) closeBtn.addEventListener('click', close);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && opened) close(); });
 
