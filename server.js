@@ -247,9 +247,18 @@ app.post('/password', auth.checkCsrf, async (req, res, next) => {
 });
 
 app.get('/', async (req, res, next) => {
-  // الصفحة الرئيسية للزائر: بنعرض فورم الدخول على نفس المسار (200 مش 302)
-  // عشان تحقق Google Search Console يلاقي الميتا في HTML الصفحة الرئيسية.
-  if (!req.user) return res.render('login', { title: 'تسجيل الدخول', code: '' });
+  // الصفحة الرئيسية للزائر: صفحة تعريفية عامة (200 مش 302) فيها اللوجو والمميزات
+  // وشرح بسيط، وزرار «دخول الطلبة» يودّي على /login. ميتا تحقق Google Search
+  // Console بتفضل في الهيد لكل الصفحات، والميتا الوصفية بتتبعت للصفحة دي بس.
+  if (!req.user) {
+    const base = String(process.env.PUBLIC_BASE_URL || 'https://masarek.onrender.com').replace(/\/+$/, '');
+    return res.render('landing', {
+      title: 'منصة طلاب الثانوي',
+      metaDescription: 'مسارك — منصة طلاب الثانوي: الدروس، كتب المنهج، الامتحانات والتصحيح التلقائي، متابعة التقدم، ومساعد الدراسة «فكر» اللي بيجاوب من كتبك. الكود وكلمة السر من المستر.',
+      ogImage: base + '/img/landing/og.png',
+      canonical: base + '/',
+    });
+  }
   if (req.user.role === 'teacher') return res.redirect('/admin');
   try {
     const classId = req.user.class_id;

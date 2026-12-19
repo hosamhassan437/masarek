@@ -1,0 +1,119 @@
+<%- include('partials/head', { hideTopbar: true, pageCss: '/landing.css?v=20261219a' }) %>
+<div class="ld">
+
+  <div class="ld-top">
+    <a class="ld-brand" href="/" aria-label="<%= appName %>">
+      <img src="/img/logo-header-light.png" alt="<%= appName %>" width="792" height="193" decoding="async">
+    </a>
+    <div class="ld-top-actions">
+      <a class="ld-top-link" href="#features">المميزات</a>
+      <a class="ld-btn ld-btn--primary" href="/login">دخول الطلبة</a>
+    </div>
+  </div>
+
+  <header class="ld-hero">
+    <div class="ld-hero-in">
+      <div>
+        <span class="ld-eyebrow">// منصة طلاب الثانوي</span>
+        <h1 class="ld-h1">مسارك<span>.</span></h1>
+        <p class="ld-lead">
+          كل موادك في مكان واحد: الدروس، الكتب، الامتحانات والتصحيح، ومتابعة تقدّمك —
+          ومعاك «فكر» مساعدك الشخصي اللي بيجاوب من كتابك ويشرحلك على مهلك.
+        </p>
+        <div class="ld-cta-row">
+          <a class="ld-btn ld-btn--light" href="/login">دخول الطلبة</a>
+          <a class="ld-btn ld-btn--ghost" href="#features">اعرف المنصة بتعمل إيه</a>
+        </div>
+        <p class="ld-note">الكود وكلمة السر من المستر. المنصة شغالة على الموبايل واللابتوب.</p>
+      </div>
+      <div class="ld-hero-shot">
+        <div class="ld-laptop">
+          <img src="/img/landing/desktop.png" alt="منصة مسارك على اللابتوب — صفحة الامتحانات" width="1200" height="750" loading="eager" decoding="async">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="ld-sec" id="features">
+    <div class="ld-sec-head">
+      <span class="ld-eyebrow">// اللي جوه</span>
+      <h2 class="ld-sec-title">المنصة بتعمل إيه</h2>
+      <p class="ld-sec-sub">حاجات بسيطة ومباشرة: تلاقي اللي بتدرسه، تذاكر منه، تتمرن، وتعرف إنت واقف فين.</p>
+    </div>
+    <div class="ld-feats">
+      <% [['monitor','الدروس','شرح كل درس خطوة بخطوة مع أوراق العمل والتمارين.'],
+           ['book','الكتب','كتب المنهج PDF جاهزة للقراءة من الموبايل أو اللابتوب.'],
+           ['clipboard','الامتحانات والتصحيح','امتحن واعرف درجتك على طول مع التصحيح التلقائي.'],
+           ['chart','متابعة التقدم','شوف خلّصت إيه وفاضل إيه في كل مادة وفي كل مسار.'],
+           ['spark','فكر — مساعدك الشخصي','مساعد ذكي بيجاوب من كتبك ويشرحلك بأسلوب بسيط.'],
+           ['award','QUREO','فصولك وجواهرك وشهادتك من منصة QUREO في مكان واحد.']].forEach((f) => { %>
+        <div class="ld-feat">
+          <span class="ld-feat-ic"><%- include('partials/icon', { name: f[0], size: 20 }) %></span>
+          <div>
+            <strong><%= f[1] %></strong>
+            <p><%= f[2] %></p>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="ld-sec">
+    <div class="ld-sec-head">
+      <span class="ld-eyebrow">// من جوه المنصة</span>
+      <h2 class="ld-sec-title">شكلها إيه على شاشتك</h2>
+      <p class="ld-sec-sub">نفس التجربة على اللابتوب والموبايل — بدون ما تحمّل أي حاجة.</p>
+    </div>
+    <div class="ld-shots">
+      <div class="ld-shot">
+        <img src="/img/landing/desktop.png" alt="صفحة الامتحانات على منصة مسارك" width="1200" height="750" loading="lazy" decoding="async">
+        <span class="ld-shot-cap">الامتحانات ومواعيدها وحالتها — على اللابتوب</span>
+      </div>
+      <div class="ld-shots-side">
+        <div class="ld-shot">
+          <img src="/img/landing/mobile.png" alt="كتب المنهج على الموبايل" width="390" height="844" loading="lazy" decoding="async">
+          <span class="ld-shot-cap">كتبك على الموبايل</span>
+        </div>
+        <div class="ld-shot">
+          <img src="/img/landing/fikr.png" alt="مساعد فكر وهو بيشرح" width="390" height="844" loading="lazy" decoding="async">
+          <span class="ld-shot-cap">فكر بيشرح</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ld-sec">
+    <div class="ld-sec-head">
+      <span class="ld-eyebrow">// إزاي تبدأ</span>
+      <h2 class="ld-sec-title">تلات خطوات وتبقى جوه</h2>
+    </div>
+    <div class="ld-steps">
+      <div class="ld-step">
+        <span class="ld-step-n">1</span>
+        <strong>خد كودك من المستر</strong>
+        <p>لكل طالب كود خاص بيه وكلمة سر معاه.</p>
+      </div>
+      <div class="ld-step">
+        <span class="ld-step-n">2</span>
+        <strong>ادخل من صفحة الدخول</strong>
+        <p>اكتب الكود وكلمة السر من أي جهاز.</p>
+      </div>
+      <div class="ld-step">
+        <span class="ld-step-n">3</span>
+        <strong>ابدأ من لوحتك</strong>
+        <p>دروسك وكتبك وامتحاناتك ومتابعة تقدّمك في مكان واحد.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ld-cta">
+    <div>
+      <h2>جاهز تبدأ؟ ادخل على لوحتك دلوقتي</h2>
+      <p>لو مش معاك كود، كلّم المستر وهو يديك واحد.</p>
+      <p class="ld-url">masarek.onrender.com/login</p>
+    </div>
+    <a class="ld-btn ld-btn--light" href="/login">دخول الطلبة</a>
+  </section>
+
+</div>
+<%- include('partials/foot') %>
