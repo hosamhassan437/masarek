@@ -50,6 +50,17 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+// صفحات HTML عمرها ما تتخزن في كاش وسيط (Cloudflare/بروكسي/متصفح قديم): كل زيارة
+// لازم تروح للسيرفر عشان الزائر الجديد يشوف النسخة الحالية، مش نسخة قديمة.
+// الملفات الثابتة (css/js/صور/خطوط) بتسيبها express.static بكاش ساعة زي ما هي.
+app.use((req, res, next) => {
+  if (req.method === 'GET' && !/\.(?:css|js|mjs|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|map|xml|txt|pdf)$/i.test(req.path)) {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
+  next();
+});
 
 app.use(auth.attachUser);
 // إحصائيات الاستخدام: بيتسجل في الخلفية على دفعات، من غير ما يبطّأ أي صفحة
