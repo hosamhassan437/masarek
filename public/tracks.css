@@ -178,7 +178,8 @@
 [data-theme="dark"] .trk-count--none strong { color: #f0b98a; }
 [data-theme="dark"] .trk-who small { color: #a9bccf; }
 
-/* الموبايل: زرار فكر يقف فوق شريط «حفظ التغييرات» بدل ما يغطيه */
+/* الموبايل: صفحة مسارات فيها قوايم كتير وشريط حفظ ثابت — زرار فكر العايم بيغطي كروت،
+   فبنخفيه هنا وبيفضل موجود في باقي الصفحات من القائمة الجانبية */
 @media (max-width: 560px) {
-  .fikr-fab { inset-block-end: calc(150px + env(safe-area-inset-bottom, 0px)) !important; }
+  .fikr-fab, .fikr-teaser { display: none !important; }
 }
