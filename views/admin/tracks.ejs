@@ -1,4 +1,4 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220t' }) %>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220u' }) %>
 <div class="page-head trk-head">
   <div>
     <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
@@ -66,7 +66,7 @@
           <small><%= r.code %></small>
         </div>
         <select class="msk2-select trk-select" name="row_<%= r.id %>" aria-label="مسار <%= r.name %>">
-          <option value="" <%= !r.track_id ? 'selected' : '' %>>مش محدد</option>
+          <option value="" <%= !r.track_id ? 'selected' : '' %>>لسه من غير مسار</option>
           <% tracks.forEach((t) => { %>
             <option value="<%= t.id %>" <%= r.track_id === t.id ? 'selected' : '' %>><%= t.name %></option>
           <% }) %>

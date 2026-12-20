@@ -177,3 +177,8 @@
 [data-theme="dark"] .trk-file-del, [data-theme="dark"] .trk-group-del { color: #ff9b8f; }
 [data-theme="dark"] .trk-count--none strong { color: #f0b98a; }
 [data-theme="dark"] .trk-who small { color: #a9bccf; }
+
+/* الموبايل: زرار فكر يقف فوق شريط «حفظ التغييرات» بدل ما يغطيه */
+@media (max-width: 560px) {
+  .fikr-fab { inset-block-end: calc(150px + env(safe-area-inset-bottom, 0px)) !important; }
+}
