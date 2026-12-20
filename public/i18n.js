@@ -98,6 +98,7 @@
     'ثقافة مالية': 'Financial Literacy',
     'البرمجة والذكاء الاصطناعي': 'Programming & AI',
     'الأمن السيبراني': 'Cybersecurity',
+    'المشروعات': 'Projects',
     'المشروعات البحثية': 'Research projects',
     'أولى ثانوي': 'First Secondary',
     'ثانية ثانوي': 'Second Secondary',
