@@ -979,6 +979,38 @@ app.post('/admin/students/names', teacherOnly, auth.checkCsrf, async (req, res, 
   } catch (err) { next(err); }
 });
 
+// حذف مجموعة طلبة مرة واحدة: صفحة تأكيد فيها الأسماء، وبعدها الحذف الفعلي
+app.get('/admin/students/delete-bulk', teacherOnly, async (req, res, next) => {
+  try {
+    const raw = [].concat(req.query.ids || []).map((x) => Number(String(x).split(',')[0])).filter((n) => n > 0);
+    const ids = [...new Set(raw)].slice(0, 300);
+    const back = String(req.query.back || '');
+    const backUrl = /^\/admin\//.test(back) ? back : '/admin/students';
+    if (!ids.length) return res.redirect(backUrl + (backUrl.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('ماختارتش أي طالب.'));
+    const students = await db.all(
+      `SELECT u.id, u.code, u.name, c.name AS class_name
+         FROM users u LEFT JOIN classes c ON c.id = u.class_id
+        WHERE u.role = 'student' AND u.id = ANY($1::int[]) ORDER BY c.sort NULLS LAST, u.code`, [ids]);
+    const counts = await db.one(
+      `SELECT (SELECT count(*)::int FROM grades WHERE student_id = ANY($1::int[])) AS grades,
+              (SELECT count(*)::int FROM certificates WHERE student_id = ANY($1::int[])) AS certificates,
+              (SELECT count(*)::int FROM assistant_messages WHERE student_id = ANY($1::int[])) AS messages,
+              (SELECT count(*)::int FROM notifications WHERE student_id = ANY($1::int[])) AS notifications`, [ids]);
+    res.render('admin/students-delete-bulk', { title: 'حذف طلبة', students, counts, back: backUrl });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/students/delete-bulk', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const rawBack = String((req.body && req.body.back) || '');
+    const back = /^\/admin\//.test(rawBack) ? rawBack : '/admin/students';
+    const ids = [].concat(req.body.ids || []).map((x) => Number(x)).filter((n) => n > 0);
+    if (!ids.length) return res.redirect(back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('ماختارتش أي طالب.'));
+    const deleted = await db.all(`DELETE FROM users WHERE role = 'student' AND id = ANY($1::int[]) RETURNING name, code`, [ids]);
+    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتمسح ${deleted.length} طالب نهائيًا.`));
+  } catch (err) { next(err); }
+});
+
 app.get('/admin/students/:id', teacherOnly, async (req, res, next) => {
   try {
     const student = await db.one(
@@ -1642,7 +1674,11 @@ app.get('/admin/students/:id/delete', teacherOnly, async (req, res, next) => {
               (SELECT count(*)::int FROM assistant_messages WHERE student_id = $1) AS messages,
               (SELECT count(*)::int FROM notifications WHERE student_id = $1) AS notifications`, [id]
     );
-    res.render('admin/student-delete', { title: 'حذف طالب', student, counts });
+    const back = String(req.query.back || '');
+    res.render('admin/student-delete', {
+      title: 'حذف طالب', student, counts,
+      back: /^\/admin\//.test(back) ? back : '/admin/students',
+    });
   } catch (err) { next(err); }
 });
 
@@ -1655,7 +1691,9 @@ app.post('/admin/students/:id/delete', teacherOnly, auth.checkCsrf, async (req, 
     // رسايل فكر، الإشعارات، تقدّم QUREO والمواد، الجلسات. أحداث التحليلات
     // بتفضل كأرقام مجهولة (user_id بيبقى NULL).
     await db.query(`DELETE FROM users WHERE id = $1 AND role = 'student'`, [id]);
-    res.redirect('/admin/tracks?ok=' + encodeURIComponent(`اتمسح الطالب نهائيًا: ${student.name} (${student.code})`));
+    const rawBack = String((req.body && req.body.back) || '');
+    const back = /^\/admin\//.test(rawBack) ? rawBack : '/admin/students';
+    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتمسح الطالب نهائيًا: ${student.name} (${student.code})`));
   } catch (err) { next(err); }
 });
 

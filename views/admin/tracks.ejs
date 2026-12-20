@@ -71,7 +71,7 @@
             <option value="<%= t.id %>" <%= r.track_id === t.id ? 'selected' : '' %>><%= t.name %></option>
           <% }) %>
         </select>
-        <a class="trk-row-del" href="/admin/students/<%= r.id %>/delete" title="حذف <%= r.name %>">حذف</a>
+        <a class="trk-row-del" href="/admin/students/<%= r.id %>/delete?back=<%= encodeURIComponent('/admin/tracks' + (current ? '?class=' + current.id : '')) %>" title="حذف <%= r.name %>">حذف</a>
         <select class="msk2-select trk-group-select" name="grp_<%= r.id %>" aria-label="مجموعة <%= r.name %>">
           <option value="" <%= !groupOf[r.id] ? 'selected' : '' %>>مش محدد</option>
           <% (typeof groups !== 'undefined' ? groups : []).forEach((g, gi) => { %>

@@ -22,7 +22,8 @@
 
   <form method="post" action="/admin/students/<%= student.id %>/delete" class="trk-del-actions">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <a class="msk2-btn" href="/admin/tracks">رجوع من غير حذف</a>
+    <input type="hidden" name="back" value="<%= back %>">
+    <a class="msk2-btn" href="<%= back %>">رجوع من غير حذف</a>
     <button class="msk2-btn trk-danger" type="submit">أيوه، احذف الطالب نهائيًا</button>
   </form>
 </div>

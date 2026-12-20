@@ -33,13 +33,20 @@
   </form>
 </div>
 
+<form method="get" action="/admin/students/delete-bulk" id="bulk-form">
+  <input type="hidden" name="back" value="/admin/students<%= q ? '?q=' + encodeURIComponent(q) + (classId ? '&class=' + classId : '') : (classId ? '?class=' + classId : '') %>">
+  <div class="bulk-bar">
+    <label class="bulk-all"><input type="checkbox" id="bulk-all"> تحديد الكل</label>
+    <button class="btn danger small" type="submit" id="bulk-go" disabled>حذف المحددين (0)</button>
+  </div>
 <div class="card">
   <% if (!students.length) { %>
     <div class="empty">مفيش نتائج.</div>
   <% } else { %>
     <div class="rows">
       <% students.forEach((s) => { %>
-        <div class="row">
+        <div class="row" data-row>
+          <input class="row-check" type="checkbox" name="ids" value="<%= s.id %>" aria-label="اختار <%= s.name %>">
           <a class="row-link row-main" href="/admin/students/<%= s.id %>">
             <div class="row-name"><%= s.name %><% if (!s.active) { %> <span class="chip">موقوف</span><% } %></div>
             <div class="row-detail">
@@ -49,12 +56,35 @@
               · <% if (s.cert_at) { %>شهادة صادرة <%= U.fmtDate(s.cert_at) %><% } else { %>بدون شهادة<% } %>
             </div>
           </a>
-          <a class="btn small danger row-del" href="/admin/students/<%= s.id %>/delete" title="حذف <%= s.name %> نهائيًا">حذف</a>
+          <a class="btn small danger row-del" href="/admin/students/<%= s.id %>/delete?back=<%= encodeURIComponent('/admin/students' + (q ? '?q=' + encodeURIComponent(q) + (classId ? '&class=' + classId : '') : (classId ? '?class=' + classId : ''))) %>" title="حذف <%= s.name %> نهائيًا">حذف</a>
         </div>
       <% }) %>
     </div>
   <% } %>
 </div>
+</form>
+
+<script>
+(function () {
+  var all = document.getElementById('bulk-all');
+  var go = document.getElementById('bulk-go');
+  var boxes = function () { return [].slice.call(document.querySelectorAll('.row-check')); };
+  function sync() {
+    var checked = boxes().filter(function (b) { return b.checked; }).length;
+    go.textContent = 'حذف المحددين (' + checked + ')';
+    go.disabled = checked === 0;
+    if (all) all.checked = checked > 0 && checked === boxes().length;
+  }
+  if (all) all.addEventListener('change', function () {
+    boxes().forEach(function (b) { b.checked = all.checked; });
+    sync();
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('row-check')) sync();
+  });
+  sync();
+})();
+</script>
 
 <div class="card">
   <div class="form-actions">

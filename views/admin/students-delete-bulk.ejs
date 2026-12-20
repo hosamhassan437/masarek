@@ -1,0 +1,34 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>حذف <%= students.length %> طالب نهائيًا</h1>
+  <p>الخطوة دي مش ليها رجوع. راجع الأسماء والأكواد قبل التأكيد.</p>
+</div>
+
+<div class="trk-card">
+  <h2 class="trk-h2">الطلبة اللي هيتحذفوا (<%= students.length %>)</h2>
+  <div class="trk-del-list">
+    <ul class="bulk-names">
+      <% students.forEach((s) => { %>
+        <li><strong><%= s.name %></strong> <span class="trk-muted"><%= s.code %><%= s.class_name ? ' · ' + s.class_name : '' %></span></li>
+      <% }) %>
+    </ul>
+    <strong>هيتمسح معاهم:</strong>
+    <ul>
+      <li>حساباتهم نفسها — مش هيقدروا يدخلوا المنصة تاني.</li>
+      <li>الدرجات (<%= counts.grades %>) والشهادات (<%= counts.certificates %>).</li>
+      <li>تقدّم QUREO وتقدّم المواد وكل بياناتهم الدراسية.</li>
+      <li>رسايل «فكر» (<%= counts.messages %>) والإشعارات (<%= counts.notifications %>).</li>
+      <li>أي مجموعات أو مسارات مربوطة بحساباتهم.</li>
+    </ul>
+    <p class="trk-muted">اللي بيفضل: عدّادات التحليلات العامة (زيارات الصفحات) لكن من غير أي ربط بالأسماء.</p>
+  </div>
+
+  <form method="post" action="/admin/students/delete-bulk" class="trk-del-actions">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="back" value="<%= back %>">
+    <% students.forEach((s) => { %><input type="hidden" name="ids" value="<%= s.id %>"><% }) %>
+    <a class="msk2-btn" href="<%= back %>">رجوع من غير حذف</a>
+    <button class="msk2-btn trk-danger" type="submit">أيوه، احذف <%= students.length %> طالب نهائيًا</button>
+  </form>
+</div>
+<%- include('../partials/foot') %>
