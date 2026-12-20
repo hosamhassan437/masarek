@@ -2545,7 +2545,9 @@ html[lang="en"] .msk2-tabs .msk2-tab-label {
   /* القص الأفقي على html/body بيكسر البلور على سفاري — بنشيله على الموبايل */
   html, body { overflow-x: visible !important; overflow-y: visible !important; }
 
-  .msk2-bottomnav {
+  .msk2-bottomnav,
+  [data-theme="dark"] .msk2-bottomnav,
+  [data-theme="light"] .msk2-bottomnav {
     background: transparent !important;
     background-image: none !important;
     border: 0 !important;
@@ -2591,6 +2593,12 @@ html[lang="en"] .msk2-tabs .msk2-tab-label {
 
   .msk2-bottomnav .bnav-dot { z-index: 1; }
   .msk2-bottomnav a, .msk2-bottomnav button { z-index: 2; }
+
+  /* الهيدر اللاصق كان بياخد margin سالب -12px فبيبقى أعرض من الشاشة بـ24px
+     (وده كان سبب سكرول أفقي 12px في RTL، واللي كان مستخبي بـoverflow-x:clip).
+     الحشوة الداخلية 12px موجودة أصلًا، فإلغاء المارجن بيدي نفس الشكل بالظبط
+     من غير أي فايض. */
+  .msk2-appbar { margin-inline: 0 !important; }
 }
 
 /* شفافية أقل في إعدادات iOS (Reduce Transparency) أو متصفح من غير دعم:
