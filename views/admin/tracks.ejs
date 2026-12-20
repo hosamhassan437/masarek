@@ -215,7 +215,7 @@
         </div>
 
         <div class="trk-files">
-          <div class="trk-files-head">ملفات المشروع <small>(PDF · PowerPoint · HTML · ZIP · صور JPG/PNG/WEBP — حد أقصى <%= projectMaxMb %> ميجا)</small></div>
+          <div class="trk-files-head">ملفات المشروع <small>(PDF · PowerPoint · HTML · ZIP · صور JPG/PNG/WEBP — لحد <%= projectMaxMb %> ميجا، رفع على أجزاء)</small></div>
           <% (g.files || []).forEach((f) => { %>
             <div class="trk-file">
               <% if (['jpg','png','webp'].indexOf(f.kind) !== -1) { %>
@@ -277,54 +277,96 @@
       return [].map.call(new Uint8Array(d), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
     });
   }
+  function sha256(file) {
+    if (!window.crypto || !window.crypto.subtle) return Promise.reject(new Error('no-subtle'));
+    return file.arrayBuffer().then(function (buf) { return crypto.subtle.digest('SHA-256', buf); }).then(function (d) {
+      return [].map.call(new Uint8Array(d), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function postJson(url, body, csrf) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'x-csrf-token': csrf },
+      body: JSON.stringify(body || {})
+    }).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'رد غير متوقع من السيرفر.' }; }); });
+  }
   var MAX = <%= projectMaxMb %> * 1024 * 1024;
+  var CHUNK = <%= Math.round((typeof projectChunkMb !== 'undefined' ? projectChunkMb : 4)) %> * 1024 * 1024;
   document.querySelectorAll('[data-upload]').forEach(function (box) {
     var btn = box.querySelector('.trk-upload-btn');
     var input = box.querySelector('.trk-upload-input');
     var title = box.querySelector('.trk-upload-title');
     var status = box.querySelector('.trk-upload-status');
+    var csrf = box.getAttribute('data-csrf');
     btn.addEventListener('click', function () {
       var file = input.files && input.files[0];
       if (!file) { status.textContent = 'اختار ملف الأول.'; return; }
       if (file.size > MAX) { status.textContent = 'الملف أكبر من <%= projectMaxMb %> ميجا — صغّره وجرّب تاني.'; return; }
       btn.disabled = true;
-      status.textContent = 'بيرفع… (' + (file.size / 1048576).toFixed(1) + ' ميجا)';
-      var reader = new FileReader();
-      reader.onload = function () {
-        var base64 = String(reader.result).split(',')[1] || '';
-        fetch('/admin/projects/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            _csrf: box.getAttribute('data-csrf'),
-            class_id: box.getAttribute('data-class'),
-            group_id: box.getAttribute('data-group'),
-            title: title.value.trim() || file.name,
-            filename: file.name,
-            mime: file.type || '',
-            data: base64
-          })
-        }).then(function (r) { return r.json().catch(function () { return {}; }); })
-          .then(function (j) {
-            if (!j.ok) { status.textContent = j.error || 'الرفع فشل.'; return; }
-            // تأكيد السلامة: نقارن بصمة الملف عندنا بالبصمة اللي السيرفر حسبها للّي وصله
-            return sha256(file).then(function (local) {
-              if (j.sha256 && local && local !== j.sha256) {
-                status.textContent = 'الملف اتخرّب في الطريق — امسحه وجرّب ترفعه تاني.';
-                return;
-              }
-              status.textContent = 'اترفع واتأكد إنه سليم.';
-              location.reload();
-            }).catch(function () {
-              status.textContent = 'اترفع.';
-              location.reload();
+      status.textContent = 'بجهّز الرفع…';
+      var totalChunks = Math.max(1, Math.ceil(file.size / CHUNK));
+      var uploadId = '';
+      sha256(file).catch(function () { return ''; }).then(function (localHash) {
+        return postJson('/admin/projects/upload/start', {
+          _csrf: csrf,
+          class_id: box.getAttribute('data-class'),
+          group_id: box.getAttribute('data-group'),
+          title: title.value.trim() || file.name,
+          filename: file.name,
+          mime: file.type || '',
+          total_bytes: file.size,
+          total_chunks: totalChunks,
+          sha256: localHash || ''
+        }, csrf).then(function (start) {
+          if (!start.ok) throw new Error(start.error || 'مقدرتش أبدأ الرفع.');
+          uploadId = start.upload_id;
+          var i = 0;
+          function nextChunk() {
+            if (i >= totalChunks) return Promise.resolve();
+            var index = i;
+            var blob = file.slice(index * CHUNK, Math.min(file.size, (index + 1) * CHUNK));
+            var tries = 0;
+            function attempt() {
+              tries += 1;
+              return fetch('/admin/projects/upload/chunk?upload_id=' + encodeURIComponent(uploadId) + '&index=' + index, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/octet-stream', 'x-csrf-token': csrf },
+                body: blob
+              }).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'رد غير متوقع.' }; }); })
+                .then(function (j) {
+                  if (j.ok) return null;
+                  throw new Error(j.error || 'الجزء ما وصلش.');
+                })
+                .catch(function (err) {
+                  if (tries >= 4) throw err;
+                  status.textContent = 'الجزء ' + (index + 1) + ' فشل — بعيد المحاولة (' + tries + ')…';
+                  return sleep(700 * tries).then(attempt);
+                });
+            }
+            return attempt().then(function () {
+              i += 1;
+              status.textContent = 'بيرفع… ' + Math.round((i / totalChunks) * 100) + '% من ' + (file.size / 1048576).toFixed(1) + ' ميجا';
+              return nextChunk();
             });
-          })
-          .catch(function (e) { status.textContent = 'الرفع فشل: ' + e.message; })
-          .finally(function () { btn.disabled = false; });
-      };
-      reader.onerror = function () { status.textContent = 'مقدرتش أقرا الملف.'; btn.disabled = false; };
-      reader.readAsDataURL(file);
+          }
+          return nextChunk().then(function () {
+            status.textContent = 'بتأكد إن الملف وصل سليم وبخزّنه…';
+            return postJson('/admin/projects/upload/finish', { _csrf: csrf, upload_id: uploadId }, csrf);
+          }).then(function (fin) {
+            if (!fin.ok) throw new Error(fin.error || 'التجميع فشل.');
+            if (localHash && fin.sha256 && localHash !== fin.sha256) {
+              status.textContent = 'الملف اتخرّب في الطريق — جرّب ترفعه تاني.';
+              return;
+            }
+            status.textContent = 'اترفع واتأكد إنه سليم.';
+            location.reload();
+          });
+        });
+      }).catch(function (err) {
+        status.textContent = 'الرفع فشل: ' + (err.message || err);
+        if (uploadId) postJson('/admin/projects/upload/cancel', { _csrf: csrf, upload_id: uploadId }, csrf).catch(function () {});
+      }).finally(function () { btn.disabled = false; });
     });
   });
 })();

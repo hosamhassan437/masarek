@@ -1,6 +1,11 @@
 'use strict';
 const crypto = require('crypto');
+const fs = require('fs');
+const fsp = require('fs/promises');
+const path = require('path');
+const { pipeline } = require('stream/promises');
 const db = require('./db');
+const storage = require('./storage');
 
 /**
  * المشروعات والمجموعات.
@@ -11,7 +16,11 @@ const db = require('./db');
  *   دائم. الرفع بييجي base64 في JSON زي الكتب، والحد الأقصى صغير عشان السيرفر.
  */
 
-const MAX_BYTES = Number(process.env.PROJECT_MAX_MB || 8) * 1024 * 1024;
+// حد الرفع الكبير: الملفات بتترفع على أجزاء وتتخزن بره القاعدة.
+const MAX_BYTES = Number(process.env.PROJECT_MAX_MB || 200) * 1024 * 1024;
+const CHUNK_BYTES = Number(process.env.PROJECT_CHUNK_MB || 4) * 1024 * 1024;
+// الرفع القديم (base64 جوه JSON) بيفضل للحد الصغير ده بس
+const INLINE_MAX_BYTES = Number(process.env.PROJECT_INLINE_MB || 8) * 1024 * 1024;
 const KINDS = {
   pdf: { mime: 'application/pdf', label: 'PDF' },
   ppt: { mime: 'application/vnd.ms-powerpoint', label: 'PowerPoint' },
@@ -62,6 +71,24 @@ function ensure() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`);
     await db.query("ALTER TABLE public.project_files ADD COLUMN IF NOT EXISTS sha256 TEXT NOT NULL DEFAULT ''");
+    await db.query("ALTER TABLE public.project_files ADD COLUMN IF NOT EXISTS storage TEXT NOT NULL DEFAULT 'db'");
+    await db.query('ALTER TABLE public.project_files ADD COLUMN IF NOT EXISTS gh_asset_id BIGINT');
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS public.project_uploads (
+        id           TEXT PRIMARY KEY,
+        user_id      INTEGER,
+        class_id     INTEGER NOT NULL,
+        group_id     INTEGER,
+        title        TEXT NOT NULL DEFAULT '',
+        file_name    TEXT NOT NULL DEFAULT '',
+        mime_type    TEXT NOT NULL DEFAULT '',
+        kind         TEXT NOT NULL DEFAULT '',
+        total_bytes  BIGINT NOT NULL DEFAULT 0,
+        chunk_size   INTEGER NOT NULL DEFAULT 0,
+        total_chunks INTEGER NOT NULL DEFAULT 0,
+        sha256       TEXT NOT NULL DEFAULT '',
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
     await db.query('CREATE INDEX IF NOT EXISTS project_files_group_idx ON public.project_files (group_id)');
   })().catch((err) => { ready = null; throw err; });
   return ready;
@@ -159,7 +186,7 @@ async function addFile({ classId, groupId, title, filename, mime, data }) {
   await ensure();
   const buf = Buffer.isBuffer(data) ? data : Buffer.from(String(data || ''), 'base64');
   if (!buf.length) throw new Error('الملف فاضي.');
-  if (buf.length > MAX_BYTES) throw new Error(`الملف أكبر من الحد (${Math.round(MAX_BYTES / 1048576)} ميجا).`);
+  if (buf.length > INLINE_MAX_BYTES) throw new Error(`الملف أكبر من ${Math.round(INLINE_MAX_BYTES / 1048576)} ميجا — ارفعه من شاشة الرفع الكبير.`);
   const kind = kindOf(filename);
   if (!kind) throw new Error('نوع الملف مش مدعوم. المسموح: PDF، PowerPoint، HTML، ZIP، صور JPG/PNG/WEBP.');
   const sha = hashOf(buf);
@@ -210,7 +237,122 @@ function checkIntegrity(file) {
   return { ok: sizeOk && hashOk, sizeOk, hashOk, hash, bytes: buf.length };
 }
 
+/** ---------------- الرفع على أجزاء ---------------- */
+
+function uploadDir(id) {
+  return path.join(storage.tmpRoot(), id);
+}
+
+function chunkPath(id, index) {
+  return path.join(uploadDir(id), String(index).padStart(4, '0') + '.part');
+}
+
+/** بيبدأ جلسة رفع: بنسجّل البيانات في القاعدة وبنعمل مجلد فاضي للأجزاء. */
+async function startUpload({ userId, classId, groupId, title, filename, mime, totalBytes, totalChunks, sha256 }) {
+  await ensure();
+  const bytes = Number(totalBytes) || 0;
+  if (!bytes) throw new Error('حجم الملف مش معروف.');
+  if (bytes > MAX_BYTES) throw new Error(`الملف أكبر من الحد (${Math.round(MAX_BYTES / 1048576)} ميجا).`);
+  const kind = kindOf(filename);
+  if (!kind) throw new Error('نوع الملف مش مدعوم. المسموح: PDF، PowerPoint، HTML، ZIP، صور JPG/PNG/WEBP.');
+  const size = Math.min(CHUNK_BYTES, bytes);
+  const chunks = Math.max(1, Math.ceil(bytes / size));
+  const id = crypto.randomUUID();
+  await fsp.mkdir(uploadDir(id), { recursive: true });
+  await db.query(
+    `INSERT INTO public.project_uploads (id, user_id, class_id, group_id, title, file_name, mime_type, kind, total_bytes, chunk_size, total_chunks, sha256)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [id, userId || null, classId, groupId || null, String(title || '').trim().slice(0, 160),
+      String(filename || 'file').slice(0, 160), String(mime || '').slice(0, 120) || KINDS[kind].mime,
+      kind, bytes, size, chunks, String(sha256 || '').toLowerCase()]
+  );
+  return { uploadId: id, chunkBytes: size, totalChunks: chunks };
+}
+
+async function getUpload(id) {
+  await ensure();
+  return db.one('SELECT * FROM public.project_uploads WHERE id = $1', [String(id || '')]);
+}
+
+/** بيستقبل جزء واحد. آمن لو العميل عاد وأعاد نفس الجزء (idempotent). */
+async function putChunk(id, index, buffer) {
+  const session = await getUpload(id);
+  if (!session) throw new Error('جلسة الرفع مش موجودة — ابدأ الرفع من الأول.');
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= Number(session.total_chunks)) throw new Error('رقم الجزء غلط.');
+  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || []);
+  if (!buf.length) throw new Error('الجزء فاضي.');
+  const expected = i === Number(session.total_chunks) - 1
+    ? Number(session.total_bytes) - Number(session.chunk_size) * i
+    : Number(session.chunk_size);
+  if (buf.length !== expected) throw new Error(`حجم الجزء ${buf.length} مش ${expected}.`);
+  await fsp.mkdir(uploadDir(id), { recursive: true });
+  const target = chunkPath(id, i);
+  await fsp.writeFile(target + '.tmp', buf);
+  await fsp.rename(target + '.tmp', target);
+  const done = (await fsp.readdir(uploadDir(id))).filter((f) => f.endsWith('.part')).length;
+  return { received: done, total: Number(session.total_chunks) };
+}
+
+async function cleanupUpload(id) {
+  await fsp.rm(uploadDir(id), { recursive: true, force: true }).catch(() => {});
+  await db.query('DELETE FROM public.project_uploads WHERE id = $1', [String(id || '')]).catch(() => {});
+}
+
+/** بيجمّع الأجزاء، بيتأكد من البصمة، بيرفع للمخزن، وبعدها بس بيسجّل الملف للطلبة. */
+async function finishUpload(id) {
+  const session = await getUpload(id);
+  if (!session) throw new Error('جلسة الرفع مش موجودة — ابدأ الرفع من الأول.');
+  const total = Number(session.total_chunks);
+  const files = (await fsp.readdir(uploadDir(id)).catch(() => [])).filter((f) => f.endsWith('.part'));
+  if (files.length !== total) throw new Error(`ناقص أجزاء: وصل ${files.length} من ${total}.`);
+
+  const assembled = path.join(uploadDir(id), 'full.bin');
+  const hash = crypto.createHash('sha256');
+  let bytes = 0;
+  const out = fs.createWriteStream(assembled);
+  for (let i = 0; i < total; i += 1) {
+    const part = await fsp.readFile(chunkPath(id, i));
+    bytes += part.length;
+    hash.update(part);
+    if (!out.write(part)) await new Promise((r) => out.once('drain', r));
+  }
+  await new Promise((resolve, reject) => { out.end((err) => (err ? reject(err) : resolve())); });
+
+  if (bytes !== Number(session.total_bytes)) {
+    await cleanupUpload(id);
+    throw new Error(`حجم الملف بعد التجميع ${bytes} مش ${session.total_bytes}.`);
+  }
+  const digest = hash.digest('hex');
+  if (session.sha256 && session.sha256 !== digest) {
+    await cleanupUpload(id);
+    throw new Error('بصمة الملف مش مطابقة — الملف اتخرّب في الطريق. جرّب ترفعه تاني.');
+  }
+  if (!storage.enabled()) {
+    await cleanupUpload(id);
+    throw new Error('التخزين الخارجي مش مضبوط على السيرفر — كلّم المطور.');
+  }
+
+  const asset = await storage.putFile(assembled, `${id.slice(0, 8)}-${session.file_name}`, session.mime_type);
+  const row = await db.one(
+    `INSERT INTO public.project_files (class_id, group_id, title, file_name, mime_type, kind, byte_size, sha256, storage, gh_asset_id, data)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'gh',$9,$10) RETURNING id`,
+    [session.class_id, session.group_id || null, session.title || session.file_name, session.file_name,
+      session.mime_type, session.kind, bytes, digest, asset.assetId, Buffer.alloc(0)]
+  );
+  await cleanupUpload(id);
+  return { id: row.id, kind: session.kind, bytes, sha256: digest };
+}
+
+/** تنضيف جلسات قديمة (ساعات) — بتتنادى مع أي رفع جديد. */
+async function sweepUploads() {
+  await ensure();
+  const old = await db.all("SELECT id FROM public.project_uploads WHERE created_at < now() - interval '6 hours'");
+  for (const row of old) await cleanupUpload(row.id);
+}
+
 module.exports = {
-  MAX_BYTES, KINDS, IMAGE_KINDS, hashOf, checkIntegrity, kindOf, ensure, listGroups, createGroup, deleteGroup, saveGroups,
+  MAX_BYTES, CHUNK_BYTES, INLINE_MAX_BYTES, KINDS, IMAGE_KINDS, hashOf, checkIntegrity, kindOf,
+  startUpload, getUpload, putChunk, finishUpload, cleanupUpload, sweepUploads, ensure, listGroups, createGroup, deleteGroup, saveGroups,
   addFile, getFile, removeFile, forStudent,
 };

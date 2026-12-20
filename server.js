@@ -24,6 +24,7 @@ const analytics = require('./src/analytics');
 const notify = require('./src/notify');
 const projects = require('./src/projects');
 const studentAdmin = require('./src/students');
+const storage = require('./src/storage');
 
 // كاش كشوف الحسابات PDF: التوليد تقيل (SVG→PNG→PDF)، فالملف بيتحفظ في الذاكرة
 // وبيترجع فورًا لو البيانات ما اتغيرتش.
@@ -1578,6 +1579,7 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
       classes: pool, current, tracks, rows, counts, tab, groupOf,
       groups: groupData.groups, groupMembers: groupData.members,
       projectMaxMb: Math.round(projects.MAX_BYTES / 1048576),
+      projectChunkMb: Math.round(projects.CHUNK_BYTES / 1048576),
     });
   } catch (err) { next(err); }
 });
@@ -1745,6 +1747,69 @@ app.post('/admin/tracks/groups/save', teacherOnly, auth.checkCsrf, async (req, r
   } catch (err) { next(err); }
 });
 
+// رفع على أجزاء: بداية جلسة → أجزاء → تجميع وتخزين
+function csrfHeaderOk(req) {
+  const sent = String(req.get('x-csrf-token') || '');
+  const expected = req.sid ? auth.csrfFor(req.sid) : '';
+  return !!(sent && expected && sent === expected);
+}
+
+app.post('/admin/projects/upload/start', teacherOnly, async (req, res, next) => {
+  try {
+    if (!csrfHeaderOk(req) && !(req.body && req.body._csrf)) return res.status(403).json({ ok: false, error: 'الجلسة انتهت — حدّث الصفحة.' });
+    if (!storage.enabled()) return res.status(503).json({ ok: false, error: 'التخزين الخارجي مش مضبوط على السيرفر.' });
+    projects.sweepUploads().catch(() => {});
+    const b = req.body || {};
+    const r = await projects.startUpload({
+      userId: req.user.id,
+      classId: Number(b.class_id) || 0,
+      groupId: Number(b.group_id) || 0,
+      title: b.title || '',
+      filename: b.filename || 'file',
+      mime: b.mime || '',
+      totalBytes: Number(b.total_bytes) || 0,
+      totalChunks: Number(b.total_chunks) || 0,
+      sha256: b.sha256 || '',
+    });
+    res.json({ ok: true, upload_id: r.uploadId, chunk_bytes: r.chunkBytes, total_chunks: r.totalChunks });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'مقدرتش أبدأ الرفع.' });
+  }
+});
+
+app.post('/admin/projects/upload/chunk', teacherOnly, express.raw({ type: '*/*', limit: '12mb' }), async (req, res, next) => {
+  try {
+    if (!csrfHeaderOk(req)) return res.status(403).json({ ok: false, error: 'الجلسة انتهت — حدّث الصفحة.' });
+    const uploadId = String(req.query.upload_id || '');
+    const index = Number(req.query.index);
+    const session = await projects.getUpload(uploadId);
+    if (!session) return res.status(404).json({ ok: false, error: 'جلسة الرفع مش موجودة.' });
+    const r = await projects.putChunk(uploadId, index, req.body);
+    res.json({ ok: true, received: r.received, total: r.total });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'الجزء ما وصلش.' });
+  }
+});
+
+app.post('/admin/projects/upload/finish', teacherOnly, express.json({ limit: '1mb' }), async (req, res, next) => {
+  try {
+    if (!csrfHeaderOk(req) && !(req.body && req.body._csrf)) return res.status(403).json({ ok: false, error: 'الجلسة انتهت — حدّث الصفحة.' });
+    const uploadId = String((req.body && req.body.upload_id) || req.query.upload_id || '');
+    const r = await projects.finishUpload(uploadId);
+    res.json({ ok: true, id: r.id, kind: r.kind, bytes: r.bytes, sha256: r.sha256 });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'التجميع فشل.' });
+  }
+});
+
+app.post('/admin/projects/upload/cancel', teacherOnly, express.json({ limit: '64kb' }), async (req, res, next) => {
+  try {
+    if (!csrfHeaderOk(req) && !(req.body && req.body._csrf)) return res.status(403).json({ ok: false });
+    await projects.cleanupUpload(String((req.body && req.body.upload_id) || ''));
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 // رفع ملف مشروع (PDF / PowerPoint / HTML / ZIP) — بييجي base64 في JSON
 app.post('/admin/projects/upload', teacherOnly, express.json({ limit: '12mb' }), auth.checkCsrf, async (req, res, next) => {
   try {
@@ -1789,6 +1854,37 @@ app.get('/projects/file/:id', signedIn, async (req, res, next) => {
       return res.status(403).send('الملف مش تبع فصلك.');
     }
     const download = String(req.query.dl || '') === '1';
+    if (file.storage === 'gh' && file.gh_asset_id) {
+      // الملف متخزن بره القاعدة: بنعمله stream من المخزن على طول (مفيش تحميل في الذاكرة)
+      let asset;
+      try {
+        asset = await storage.openAsset(file.gh_asset_id);
+      } catch (err) {
+        console.error('[projects] تعذّر فتح الملف من المخزن', file.id, err.message);
+        return res.status(502).send('مقدرتش أجيب الملف دلوقتي — جرّب تاني بعد شوية.');
+      }
+      if (asset.length && Number(file.byte_size) && asset.length !== Number(file.byte_size)) {
+        console.error('[projects] حجم الملف في المخزن مختلف', file.id, asset.length, file.byte_size);
+        return res.status(500).send('الملف ده فيه مشكلة في التخزين — كلّم المستر يرفعه تاني.');
+      }
+      res.setHeader('Content-Type', file.mime_type || 'application/octet-stream');
+      if (file.byte_size) res.setHeader('Content-Length', String(file.byte_size));
+      if (file.sha256) {
+        res.setHeader('ETag', '"sha256-' + String(file.sha256).slice(0, 32) + '"');
+        res.setHeader('X-Content-SHA256', file.sha256);
+      }
+      res.setHeader('Cache-Control', 'private, max-age=600');
+      const safe = encodeURIComponent(file.file_name || 'file');
+      res.setHeader('Content-Disposition', (download ? 'attachment' : 'inline') + "; filename*=UTF-8''" + safe);
+      if (file.kind === 'html' && !download) {
+        res.setHeader('Content-Security-Policy', 'sandbox allow-scripts allow-forms allow-popups allow-modals');
+      }
+      asset.stream.on('error', (err) => {
+        console.error('[projects] stream error', file.id, err.message);
+        res.destroy(err);
+      });
+      return asset.stream.pipe(res);
+    }
     // فحص السلامة: الملف اللي هنبعته لازم يكون بنفس الحجم والبصمة اللي اتخزنوا وقت الرفع
     const check = projects.checkIntegrity(file);
     if (!check.ok) {
