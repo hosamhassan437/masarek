@@ -37,6 +37,7 @@
   <input type="hidden" name="back" value="/admin/students<%= q ? '?q=' + encodeURIComponent(q) + (classId ? '&class=' + classId : '') : (classId ? '?class=' + classId : '') %>">
   <div class="bulk-bar">
     <label class="bulk-all"><input type="checkbox" id="bulk-all"> تحديد الكل</label>
+    <span class="bulk-hint">اضغط على اسم الطالب أو على المربع عشان تعلّم عليه</span>
     <button class="btn danger small" type="submit" id="bulk-go" disabled>حذف المحددين (0)</button>
   </div>
 <div class="card">
@@ -45,19 +46,20 @@
   <% } else { %>
     <div class="rows">
       <% students.forEach((s) => { %>
-        <div class="row" data-row>
+        <label class="row row-pick" data-row>
           <input class="row-check" type="checkbox" name="ids" value="<%= s.id %>" aria-label="اختار <%= s.name %>">
-          <a class="row-link row-main" href="/admin/students/<%= s.id %>">
-            <div class="row-name"><%= s.name %><% if (!s.active) { %> <span class="chip">موقوف</span><% } %></div>
-            <div class="row-detail">
+          <span class="row-main">
+            <span class="row-name"><%= s.name %><% if (!s.active) { %> <span class="chip">موقوف</span><% } %></span>
+            <span class="row-detail">
               <span class="code"><%= s.code %></span> · <%= s.class_name || 'من غير فصل' %>
               <% if (s.chapters_done !== null) { %> · QUREO <%= s.chapters_done %>/<%= s.chapters_total %><% } %>
               <% if (s.avg_score !== null && s.avg_score !== undefined) { %> · متوسط <%= s.avg_score %><% } %>
               · <% if (s.cert_at) { %>شهادة صادرة <%= U.fmtDate(s.cert_at) %><% } else { %>بدون شهادة<% } %>
-            </div>
-          </a>
+            </span>
+          </span>
+          <a class="btn small soft row-open" href="/admin/students/<%= s.id %>" title="افتح ملف <%= s.name %>">ملف</a>
           <a class="btn small danger row-del" href="/admin/students/<%= s.id %>/delete?back=<%= encodeURIComponent('/admin/students' + (q ? '?q=' + encodeURIComponent(q) + (classId ? '&class=' + classId : '') : (classId ? '?class=' + classId : ''))) %>" title="حذف <%= s.name %> نهائيًا">حذف</a>
-        </div>
+        </label>
       <% }) %>
     </div>
   <% } %>

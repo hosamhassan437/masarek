@@ -2082,7 +2082,14 @@ a.msk2-brand { text-decoration: none; color: inherit; }
 .bulk-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0; padding: 10px 12px;
   border: 1px solid var(--k-line); border-radius: 12px; background: #fff; position: sticky; top: 6px; z-index: 5; }
 .bulk-all { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; cursor: pointer; }
-.row-check { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: #1b4b73; cursor: pointer; }
+.row-pick { cursor: pointer; user-select: none; -webkit-user-select: none; border-radius: 12px; }
+.row-pick:hover { background: rgb(27 75 115 / 0.05); }
+.row-pick:active { background: rgb(27 75 115 / 0.09); }
+.row-pick .row-name, .row-pick .row-detail { display: block; }
+.row-check { flex: none; width: 24px; height: 24px; margin: 0 2px 0 0; accent-color: #1b4b73; cursor: pointer; }
+.row-open { flex: none; }
+.bulk-hint { font-size: 12px; color: var(--ds-ink-2); }
+@media (max-width: 560px) { .bulk-hint { display: none; } .row-check { width: 26px; height: 26px; } }
 .bulk-names { columns: 2; column-gap: 24px; }
 .bulk-names li { break-inside: avoid; margin-bottom: 4px; }
 @media (max-width: 560px) { .bulk-names { columns: 1; } }
