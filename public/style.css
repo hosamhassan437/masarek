@@ -2408,11 +2408,11 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
     grid-template-columns: repeat(5, 1fr) !important;
     padding: 6px 6px !important;
     border-radius: 999px !important;
-    border: 1px solid rgb(255 255 255 / 0.10) !important;
-    background: rgb(22 29 40 / 0.94) !important;
-    box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.65), 0 2px 6px -2px rgb(0 0 0 / 0.4) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-    backdrop-filter: blur(18px) saturate(160%) !important;
+    border: 1px solid rgb(255 255 255 / 0.16) !important;
+    background: rgb(16 24 34 / 0.58) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 14px 30px -18px rgb(0 0 0 / 0.55) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+    backdrop-filter: blur(28px) saturate(185%) !important;
   }
   .msk2-bottomnav a, .msk2-bottomnav button {
     gap: 2px !important;
@@ -2432,6 +2432,10 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
     transition: background 0.18s ease, color 0.18s ease, transform 0.16s ease;
   }
   .msk2-bottomnav .bnav-lbl { font-size: 9.5px; font-weight: 700; }
+  [data-theme="dark"] .msk2-bottomnav {
+    background: rgb(12 19 28 / 0.62) !important;
+    border-color: rgb(255 255 255 / 0.12) !important;
+  }
   .msk2-bottomnav a.is-active, .msk2-bottomnav button.is-active { color: #fff !important; background: transparent !important; }
   .msk2-bottomnav a.is-active .bnav-ico {
     background: #ffffff;
