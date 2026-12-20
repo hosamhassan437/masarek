@@ -2251,3 +2251,58 @@ body.drawer-open { overflow: hidden; }
   /* البلور التقيل على الموبايل بيتعب الأجهزة الضعيفة: نقلله شوية مع نفس الشكل */
   .msk2-drawer { -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
 }
+
+/* ===== بلور أقوى: زجاج آيفون بجد (شفافية أعلى + blur 40) ===== */
+.msk2-drawer {
+  background: rgb(255 255 255 / 0.50) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(215%);
+  backdrop-filter: blur(40px) saturate(215%);
+}
+.msk2-drawer-head { background: rgb(255 255 255 / 0.20); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.msk2-drawer-foot { background: rgb(255 255 255 / 0.18); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.msk2-drawer-link {
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
+}
+.msk2-drawer-ico { background: rgb(255 255 255 / 0.48); }
+[data-theme="dark"] .msk2-drawer {
+  background: rgb(10 18 28 / 0.55) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  backdrop-filter: blur(40px) saturate(200%);
+}
+[data-theme="dark"] .msk2-drawer-head,
+[data-theme="dark"] .msk2-drawer-foot { background: rgb(255 255 255 / 0.035); }
+[data-theme="dark"] .msk2-drawer-link { text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
+[data-theme="dark"] .msk2-drawer-ico { background: rgb(255 255 255 / 0.08); }
+
+/* الهيدر: بلور أقوى وشفافية أعلى */
+.msk2-appbar {
+  background: rgb(255 255 255 / 0.55) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(200%);
+  backdrop-filter: blur(34px) saturate(200%);
+}
+[data-theme="dark"] .msk2-appbar {
+  background: rgb(12 20 30 / 0.62) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  backdrop-filter: blur(34px) saturate(180%);
+}
+
+/* الكروت: بلور خفيف على الشاشات الكبيرة بس (الموبايل يفضل سريع) */
+@media (min-width: 900px) {
+  .msk2-stat, .msk2-card, .msk2-lang, .live-banner {
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    background: rgb(255 255 255 / 0.62);
+  }
+  [data-theme="dark"] .msk2-stat, [data-theme="dark"] .msk2-card,
+  [data-theme="dark"] .msk2-lang, [data-theme="dark"] .live-banner {
+    background: rgb(16 26 38 / 0.66);
+  }
+}
+
+/* الموبايل: بلور أقل شوية عشان الأداء مع نفس الإحساس */
+@media (max-width: 560px) {
+  .msk2-drawer { -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%); }
+  .msk2-drawer-head, .msk2-drawer-foot { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .msk2-appbar { -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+}
