@@ -2399,3 +2399,49 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
   /* زرار فكر يفضل فوق الشريط السفلي وبعيد عن حواف الكروت التفاعلية */
   .fikr-fab { inset-block-end: calc(74px + env(safe-area-inset-bottom, 0px)) !important; inset-inline-start: 12px !important; }
 }
+
+/* ===== الشريط السفلي العايم (ستايل فيسبوك): حبة مدوّرة غامقة في الوضعين ===== */
+@media (max-width: 560px) {
+  .msk2-bottomnav {
+    inset-inline: 10px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    padding: 6px 6px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgb(255 255 255 / 0.10) !important;
+    background: rgb(22 29 40 / 0.94) !important;
+    box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.65), 0 2px 6px -2px rgb(0 0 0 / 0.4) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+  }
+  .msk2-bottomnav a, .msk2-bottomnav button {
+    gap: 2px !important;
+    min-height: 46px !important;
+    padding: 3px 0 2px !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: rgb(214 224 236 / 0.60) !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.1;
+  }
+  .msk2-bottomnav .bnav-ico {
+    display: grid; place-items: center;
+    width: 32px; height: 32px;
+    border-radius: 999px;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.16s ease;
+  }
+  .msk2-bottomnav .bnav-lbl { font-size: 9.5px; font-weight: 700; }
+  .msk2-bottomnav a.is-active, .msk2-bottomnav button.is-active { color: #fff !important; background: transparent !important; }
+  .msk2-bottomnav a.is-active .bnav-ico {
+    background: #ffffff;
+    color: #14202e;
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.9);
+  }
+  .msk2-bottomnav a:active .bnav-ico, .msk2-bottomnav button:active .bnav-ico { transform: scale(0.92); }
+  /* مساحة كافية تحت المحتوى للشريط العايم */
+  body { padding-bottom: 104px !important; }
+  .fikr-fab { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+  .fikr { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+  .fikr-teaser { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; }
+}

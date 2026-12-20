@@ -240,6 +240,19 @@ app.get('/password', (req, res) => {
   res.render('password', { title: 'تغيير كلمة السر' });
 });
 
+// «حسابي» — بيانات الطالب نفسه (بند الشريط السفلي)
+app.get('/me', signedIn, async (req, res, next) => {
+  try {
+    if (req.user.role === 'teacher') return res.redirect('/password');
+    const cls = req.user.class_id ? await db.one('SELECT * FROM classes WHERE id = $1', [req.user.class_id]) : null;
+    let grp = null;
+    if (req.user.group_id) {
+      try { grp = await db.one('SELECT * FROM public.project_groups WHERE id = $1', [req.user.group_id]); } catch (e) { grp = null; }
+    }
+    res.render('me', { title: 'حسابي', cls, grp });
+  } catch (err) { next(err); }
+});
+
 app.post('/password', auth.checkCsrf, async (req, res, next) => {
   try {
     if (!req.user) return res.redirect('/login');

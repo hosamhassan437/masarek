@@ -62,8 +62,8 @@
       } catch (e) {}
     })();
   </script>
-  <script src="/i18n.js?v=20261220a" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261220w">
+  <script src="/i18n.js?v=20261220b" defer></script>
+  <link rel="stylesheet" href="/style.css?v=20261220x">
   <% if (typeof pageCss !== 'undefined' && pageCss) { %><link rel="stylesheet" href="<%= pageCss %>"><% } %>
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
@@ -181,15 +181,23 @@
 <% const bHome = user.role === 'teacher' ? '/admin' : '/'; %>
 <% const bLessons = user.role === 'teacher' ? '/admin/lessons' : '/lessons'; %>
 <% const bSessions = user.role === 'teacher' ? '/admin/sessions' : '/sessions'; %>
+<% const bNotif = user.role === 'teacher' ? '/admin/notifications' : '/notifications'; %>
+<% const bMe = user.role === 'teacher' ? '/password' : '/me'; %>
 <nav class="msk2-bottomnav" aria-label="تنقل سريع">
-  <a href="<%= bHome %>" class="<%= currentPath === bHome ? 'is-active' : '' %>">
-    <%- include('icon', { name: 'home', size: 20 }) %><span>الرئيسية</span>
+  <a href="<%= bHome %>" class="<%= currentPath === bHome ? 'is-active' : '' %>" <%= currentPath === bHome ? 'aria-current="page"' : '' %>>
+    <span class="bnav-ico"><%- include('icon', { name: 'home', size: 21 }) %></span><span class="bnav-lbl">الرئيسية</span>
   </a>
-  <a href="<%= bLessons %>" class="<%= currentPath === bLessons ? 'is-active' : '' %>">
-    <%- include('icon', { name: 'monitor', size: 20 }) %><span>الدروس</span>
+  <a href="<%= bLessons %>" class="<%= currentPath === bLessons ? 'is-active' : '' %>" <%= currentPath === bLessons ? 'aria-current="page"' : '' %>>
+    <span class="bnav-ico"><%- include('icon', { name: 'monitor', size: 21 }) %></span><span class="bnav-lbl">الدروس</span>
   </a>
-  <a href="<%= bSessions %>" class="<%= currentPath === bSessions ? 'is-active' : '' %>">
-    <%- include('icon', { name: 'calendar', size: 20 }) %><span>الحصص</span>
+  <a href="<%= bSessions %>" class="<%= currentPath === bSessions ? 'is-active' : '' %>" <%= currentPath === bSessions ? 'aria-current="page"' : '' %>>
+    <span class="bnav-ico"><%- include('icon', { name: 'calendar', size: 21 }) %></span><span class="bnav-lbl">الحصص</span>
+  </a>
+  <a href="<%= bNotif %>" class="<%= currentPath === bNotif ? 'is-active' : '' %>" <%= currentPath === bNotif ? 'aria-current="page"' : '' %>>
+    <span class="bnav-ico"><%- include('icon', { name: 'spark', size: 21 }) %></span><span class="bnav-lbl">الإشعارات</span>
+  </a>
+  <a href="<%= bMe %>" class="<%= currentPath === bMe ? 'is-active' : '' %>" <%= currentPath === bMe ? 'aria-current="page"' : '' %>>
+    <span class="bnav-ico"><%- include('icon', { name: 'users', size: 21 }) %></span><span class="bnav-lbl">حسابي</span>
   </a>
 </nav>
 <% } %>

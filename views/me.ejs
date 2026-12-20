@@ -1,0 +1,33 @@
+<%- include('partials/head') %>
+<section class="msk2-section msk2-section--first">
+  <%- include('partials/section', { eyebrow: '// حسابي', title: 'بياناتك', note: user.code }) %>
+
+  <div class="msk2-card msk2-row-card">
+    <div class="msk2-row-main">
+      <h3 class="msk2-h3"><%= user.name %></h3>
+      <p class="msk2-note"><%= user.code %><%= cls ? ' · ' + cls.name : '' %></p>
+    </div>
+  </div>
+
+  <div class="msk2-list" style="margin-top:10px">
+    <div class="msk2-card">
+      <p class="msk2-note" style="margin:0 0 4px">الاسم</p>
+      <strong><%= user.name %></strong>
+    </div>
+    <div class="msk2-card">
+      <p class="msk2-note" style="margin:0 0 4px">الكود</p>
+      <strong><%= user.code %></strong>
+    </div>
+    <div class="msk2-card">
+      <p class="msk2-note" style="margin:0 0 4px">الفصل</p>
+      <strong><%= cls ? cls.name : '—' %></strong>
+    </div>
+    <div class="msk2-card">
+      <p class="msk2-note" style="margin:0 0 4px">مجموعة المشروع</p>
+      <strong><%= grp ? (grp.name || 'مجموعة') : 'من غير مجموعة' %></strong>
+    </div>
+  </div>
+
+  <p class="hint" style="margin:12px 0 0">كلمة السر من المستر — مش بتتغير من هنا. لو نسيتها كلّم المستر.</p>
+</section>
+<%- include('partials/foot') %>
