@@ -83,30 +83,23 @@ async function listGroups(classId) {
   return { groups, members, files };
 }
 
-/** تقسيم أوتوماتيك: 5 في كل مجموعة، بالترتيب على كود الطالب. */
-async function autoSplit(classId, size = 5) {
+/** مجموعة جديدة باسم يكتبه المعلم (مفيش أي أسماء أوتوماتيك). */
+async function createGroup(classId, name) {
   await ensure();
-  const per = Math.max(1, Math.min(20, Number(size) || 5));
-  const students = await db.all(
-    `SELECT id FROM users WHERE role = 'student' AND class_id = $1 ORDER BY code`, [classId]
+  const clean = String(name || '').trim().slice(0, 80);
+  if (!clean) throw new Error('اكتب اسم المجموعة الأول.');
+  const last = await db.one('SELECT COALESCE(MAX(sort), 0) AS s FROM public.project_groups WHERE class_id = $1', [classId]);
+  const r = await db.one(
+    `INSERT INTO public.project_groups (class_id, name, sort) VALUES ($1, $2, $3) RETURNING id`,
+    [classId, clean, Number(last.s) + 10]
   );
-  if (!students.length) return { groups: 0, students: 0 };
-  const count = Math.ceil(students.length / per);
+  return { id: r.id, name: clean };
+}
 
-  const existing = await db.all('SELECT id FROM public.project_groups WHERE class_id = $1 ORDER BY sort, id', [classId]);
-  const ids = existing.map((g) => g.id);
-  for (let i = ids.length; i < count; i++) {
-    const r = await db.one(
-      `INSERT INTO public.project_groups (class_id, name, sort) VALUES ($1, $2, $3) RETURNING id`,
-      [classId, 'مجموعة ' + (i + 1), (i + 1) * 10]
-    );
-    ids.push(r.id);
-  }
-  for (let i = 0; i < students.length; i++) {
-    const groupId = ids[Math.floor(i / per)];
-    await db.query('UPDATE users SET group_id = $2 WHERE id = $1', [students[i].id, groupId]);
-  }
-  return { groups: count, students: students.length };
+async function deleteGroup(id) {
+  await ensure();
+  await db.query('UPDATE users SET group_id = NULL WHERE group_id = $1', [id]);
+  await db.query('DELETE FROM public.project_groups WHERE id = $1', [id]);
 }
 
 /** حفظ بيانات المجموعات + مهام الطلبة + نقل طالب لمجموعة تانية. */
@@ -194,6 +187,6 @@ async function forStudent(user) {
 }
 
 module.exports = {
-  MAX_BYTES, KINDS, kindOf, ensure, listGroups, autoSplit, saveGroups,
+  MAX_BYTES, KINDS, kindOf, ensure, listGroups, createGroup, deleteGroup, saveGroups,
   addFile, getFile, removeFile, forStudent,
 };

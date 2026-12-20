@@ -40,7 +40,7 @@
 
   <div class="trk-list" id="trk-list">
     <% rows.forEach((r) => { %>
-      <div class="trk-row" data-name="<%= r.name %>" data-code="<%= r.code %>" data-track="<%= r.track_id || '' %>">
+      <div class="trk-row" data-name="<%= r.name %>" data-code="<%= r.code %>" data-track="<%= r.track_id || '' %>" data-group="<%= groupOf[r.id] || '' %>">
         <div class="trk-who">
           <strong><%= r.name %></strong>
           <small><%= r.code %></small>
@@ -49,6 +49,12 @@
           <option value="" <%= !r.track_id ? 'selected' : '' %>>مش محدد</option>
           <% tracks.forEach((t) => { %>
             <option value="<%= t.id %>" <%= r.track_id === t.id ? 'selected' : '' %>><%= t.name %></option>
+          <% }) %>
+        </select>
+        <select class="msk2-select trk-group-select" name="grp_<%= r.id %>" aria-label="مجموعة <%= r.name %>">
+          <option value="" <%= !groupOf[r.id] ? 'selected' : '' %>>مش محدد</option>
+          <% (typeof groups !== 'undefined' ? groups : []).forEach((g, gi) => { %>
+            <option value="<%= g.id %>" <%= Number(groupOf[r.id]) === g.id ? 'selected' : '' %>><%= g.name || ('مجموعة ' + (gi + 1)) %></option>
           <% }) %>
         </select>
       </div>
@@ -73,17 +79,18 @@
   var q = document.getElementById('trk-q');
   var empty = document.getElementById('trk-empty');
 
+  function rowChanged(row) {
+    var t = row.querySelector('.trk-select');
+    var g = row.querySelector('.trk-group-select');
+    return t.value !== row.getAttribute('data-track') || (g && g.value !== row.getAttribute('data-group'));
+  }
   function changed() {
-    return rows.filter(function (row) {
-      var sel = row.querySelector('.trk-select');
-      return sel.value !== row.getAttribute('data-track');
-    });
+    return rows.filter(rowChanged);
   }
   function refresh() {
     var n = changed().length;
     rows.forEach(function (row) {
-      var sel = row.querySelector('.trk-select');
-      row.classList.toggle('is-changed', sel.value !== row.getAttribute('data-track'));
+      row.classList.toggle('is-changed', rowChanged(row));
     });
     note.textContent = n ? n + ' تغيير لسه متحفظش' : 'مفيش تغييرات لسه';
     btn.classList.toggle('is-dirty', !!n);
@@ -101,7 +108,7 @@
   }
 
   list.addEventListener('change', function (e) {
-    if (e.target && e.target.classList.contains('trk-select')) refresh();
+    if (e.target && (e.target.classList.contains('trk-select') || e.target.classList.contains('trk-group-select'))) refresh();
   });
   q.addEventListener('input', filter);
   form.addEventListener('submit', function (e) {
@@ -112,8 +119,10 @@
       return;
     }
     rows.forEach(function (row) {
-      var sel = row.querySelector('.trk-select');
-      sel.disabled = sel.value === row.getAttribute('data-track');
+      var t = row.querySelector('.trk-select');
+      var g = row.querySelector('.trk-group-select');
+      t.disabled = t.value === row.getAttribute('data-track');
+      if (g) g.disabled = g.value === row.getAttribute('data-group');
     });
   });
   refresh();
@@ -122,31 +131,22 @@
 
 <% } else { %>
 
-<% if (!groups.length) { %>
-  <div class="trk-card trk-card--empty">
-    <h2>لسه مفيش مجموعات</h2>
-    <p>دوس الزرار وهقسم طلبة <%= current ? current.name : 'الصف' %> أوتوماتيك، 5 طلاب في كل مجموعة، وبعدها تعدّل زي ما تحب.</p>
-    <form method="post" action="/admin/tracks/groups/split">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
-      <input type="hidden" name="size" value="5">
-      <button class="msk2-btn msk2-btn--primary" type="submit">قسّم الطلبة (5 في كل مجموعة)</button>
-    </form>
-  </div>
-<% } else { %>
-
 <div class="trk-bar">
-  <form method="post" action="/admin/tracks/groups/split" class="trk-bar-split">
+  <form method="post" action="/admin/tracks/groups/add" class="trk-bar-add">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
-    <label for="trk-size">عدد الطلبة في المجموعة</label>
-    <select id="trk-size" name="size" class="msk2-select">
-      <% [3,4,5,6,7].forEach((n) => { %><option value="<%= n %>" <%= n === 5 ? 'selected' : '' %>><%= n %></option><% }) %>
-    </select>
-    <button class="msk2-btn" type="submit">قسّم من جديد</button>
+    <input class="msk2-input" name="name" placeholder="اسم المجموعة اللي عايز تضيفها" required maxlength="80">
+    <button class="msk2-btn msk2-btn--primary" type="submit">أضف مجموعة</button>
   </form>
   <span class="trk-bar-note"><%= groups.length %> مجموعة · <%= groupMembers.length %> طالب</span>
 </div>
+
+<% if (!groups.length) { %>
+  <div class="trk-card trk-card--empty">
+    <h2>لسه مفيش مجموعات</h2>
+    <p>اكتب اسم أول مجموعة فوق واضغط «أضف مجموعة». بعد كده اختار الطلبة في كل مجموعة من قائمة «المجموعة» في تاب المسارات، أو من كارت المجموعة نفسه.</p>
+  </div>
+<% } else { %>
 
 <div class="trk-search">
   <label for="trk-gq" class="trk-search-label">بحث عن طالب</label>
@@ -161,8 +161,9 @@
     <% groups.forEach((g, gi) => { %>
       <section class="trk-card trk-group" data-group="<%= g.id %>">
         <div class="trk-group-head">
-          <span class="trk-group-num">مجموعة <%= gi + 1 %></span>
+          <span class="trk-group-num"><%= g.name || ('مجموعة ' + (gi + 1)) %></span>
           <span class="trk-group-count"><%= g.members.length %> طالب</span>
+          <button class="trk-group-del" type="submit" form="delg-<%= g.id %>" title="مسح المجموعة">مسح المجموعة</button>
         </div>
 
         <label class="trk-lbl" for="g-<%= g.id %>-name">اسم المجموعة</label>
@@ -198,7 +199,7 @@
             <div class="trk-file">
               <span class="trk-file-kind trk-kind--<%= f.kind %>"><%= f.kind === 'pptx' || f.kind === 'ppt' ? 'PPT' : f.kind.toUpperCase() %></span>
               <span class="trk-file-name"><%= f.title || f.file_name %></span>
-              <span class="trk-file-size"><%= (f.byte_size / 1048576).toFixed(1) %> م.ب</span>
+              <span class="trk-file-size"><%= f.byte_size < 1048576 ? Math.max(1, Math.round(f.byte_size / 1024)) + ' ك.ب' : (f.byte_size / 1048576).toFixed(1) + ' م.ب' %></span>
               <a class="trk-file-link" href="/projects/file/<%= f.id %>" target="_blank" rel="noopener">عرض</a>
               <a class="trk-file-link" href="/projects/file/<%= f.id %>?dl=1">تحميل</a>
               <button class="trk-file-del" type="submit" form="del-<%= f.id %>">مسح</button>
@@ -226,6 +227,12 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
   </form>
 <% }); }); %>
+<% groups.forEach((g) => { %>
+  <form id="delg-<%= g.id %>" method="post" action="/admin/tracks/groups/<%= g.id %>/delete" hidden>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
+  </form>
+<% }); %>
 
 <script>
 (function () {

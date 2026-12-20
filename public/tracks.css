@@ -125,3 +125,16 @@
 [data-theme="dark"] .trk-card, [data-theme="dark"] .trk-tabs a, [data-theme="dark"] .trk-preview-tab,
 [data-theme="dark"] .trk-file-dl { background: var(--dk-surface-2); border-color: var(--dk-line-2); color: var(--dk-ink); }
 [data-theme="dark"] .trk-member, [data-theme="dark"] .trk-file, [data-theme="dark"] .trk-mywork { background: var(--dk-tint); border-color: var(--dk-line-2); }
+
+/* قائمة المجموعة جنب قائمة المسار */
+.trk-row { flex-wrap: wrap; }
+.trk-group-select { flex: 0 0 auto; width: 170px; max-width: 46%; min-height: 40px; font-size: 13px; }
+.trk-bar-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 260px; }
+.trk-bar-add .msk2-input { flex: 1 1 200px; min-height: 42px; font-size: 13.5px; }
+.trk-group-del { margin-inline-start: auto; border: 0; background: none; color: #b42318; font: inherit;
+  font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 8px; }
+@media (max-width: 560px) {
+  .trk-group-select { width: 100%; max-width: none; min-height: 46px; font-size: 14px; }
+  .trk-bar-add .msk2-input { flex: 1 1 100%; }
+  .trk-bar-add .msk2-btn { width: 100%; }
+}

@@ -1523,10 +1523,12 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
     tracks.forEach((t) => { counts.byTrack[t.id] = rows.filter((r) => r.track_id === t.id).length; });
     const tab = req.query.tab === 'groups' ? 'groups' : 'tracks';
     let groupData = { groups: [], members: [] };
-    if (tab === 'groups' && current) groupData = await projects.listGroups(current.id);
+    if (current) groupData = await projects.listGroups(current.id);
+    const groupOf = {};
+    groupData.members.forEach((m) => { groupOf[m.id] = m.group_id || ''; });
     res.render('admin/tracks', {
       title: tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة',
-      classes: pool, current, tracks, rows, counts, tab,
+      classes: pool, current, tracks, rows, counts, tab, groupOf,
       groups: groupData.groups, groupMembers: groupData.members,
       projectMaxMb: Math.round(projects.MAX_BYTES / 1048576),
     });
@@ -1602,10 +1604,21 @@ app.post('/admin/accounts/tracks/assign', teacherOnly, auth.checkCsrf, async (re
       const val = one.value === '' || one.value === '0' ? null : Number(one.value);
       await db.query('UPDATE users SET track_id = $2 WHERE id = $1 AND role = $3', [one.id, val, 'student']);
     }
+    // تغيير المجموعة من نفس القائمة (grp_<id> = group_id)
+    const groupFields = Object.keys(req.body).filter((k) => /^grp_\d+$/.test(k));
+    let groupChanges = 0;
+    for (const k of groupFields) {
+      const id = Number(k.slice(4));
+      if (!id) continue;
+      const rawVal = String(req.body[k] || '');
+      const gid = rawVal === '' || rawVal === '0' ? null : Number(rawVal);
+      await db.query('UPDATE users SET group_id = $2 WHERE id = $1 AND role = $3', [id, gid, 'student']);
+      groupChanges++;
+    }
     if (!ids.length) {
-      const done = singles.length;
+      const done = singles.length + groupChanges;
       return res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(
-        done ? `اتحدّث مسار ${done} طالب.` : 'اختار طالب واحد على الأقل أو غيّر مسار من القائمة.'
+        done ? `اتحدّث ${done} طالب.` : 'اختار طالب واحد على الأقل أو غيّر من القائمة.'
       ));
     }
     for (const id of ids) {
@@ -1615,15 +1628,28 @@ app.post('/admin/accounts/tracks/assign', teacherOnly, auth.checkCsrf, async (re
   } catch (err) { next(err); }
 });
 
-// تقسيم أوتوماتيك: 5 طلاب في كل مجموعة
-app.post('/admin/tracks/groups/split', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+// إضافة مجموعة جديدة بالاسم اللي المعلم بيكتبه
+app.post('/admin/tracks/groups/add', teacherOnly, auth.checkCsrf, async (req, res, next) => {
   try {
     const classId = Number(req.body.class_id) || 0;
-    const size = Number(req.body.size) || 5;
     const back = '/admin/tracks?class=' + classId + '&tab=groups';
     if (!classId) return res.redirect('/admin/tracks');
-    const r = await projects.autoSplit(classId, size);
-    res.redirect(back + '&ok=' + encodeURIComponent(`اتقسّموا ${r.students} طالب على ${r.groups} مجموعة (${size} في كل مجموعة).`));
+    try {
+      const g = await projects.createGroup(classId, req.body.name);
+      return res.redirect(back + '&ok=' + encodeURIComponent('اتضافت المجموعة: ' + g.name));
+    } catch (err) {
+      return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أضيف المجموعة.'));
+    }
+  } catch (err) { next(err); }
+});
+
+// مسح مجموعة (الطلبة بيرجعوا «مش محدد»)
+app.post('/admin/tracks/groups/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    await projects.deleteGroup(Number(req.params.id));
+    const back = '/admin/tracks?class=' + classId + '&tab=groups';
+    res.redirect(back + '&ok=' + encodeURIComponent('اتمسحت المجموعة.'));
   } catch (err) { next(err); }
 });
 
