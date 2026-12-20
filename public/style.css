@@ -2000,3 +2000,67 @@ body.is-home .fikr-fab.is-hidden { display: inline-flex !important; }
    ============================================================ */
 html { overflow-x: clip; }
 body { overflow-x: clip; }
+
+/* ---------- زرار «الرئيسية» في الشريط العلوي (لابتوب/تابلت) ---------- */
+/* الموبايل عنده شريط تنقل سفلي، فبنخفي الزرار ده تحت 560px. */
+.msk2-homebtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--k-line); border-radius: 11px;
+  background: #fff; color: var(--ds-ink);
+  font: inherit; font-size: 13px; font-weight: 700;
+  text-decoration: none; white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+}
+.msk2-homebtn svg { stroke-width: 2; }
+.msk2-homebtn:hover { background: var(--k-tint); color: var(--k-blue); border-color: rgb(47 93 138 / 0.24); }
+.msk2-homebtn:active { transform: scale(0.97); }
+[data-theme="dark"] .msk2-homebtn { background: var(--dk-surface-2); border-color: var(--dk-line-2); color: var(--dk-ink); }
+[data-theme="dark"] .msk2-homebtn:hover { background: var(--dk-tint); }
+a.msk2-brand { text-decoration: none; color: inherit; }
+@media (max-width: 560px) { .msk2-homebtn { display: none; } }
+
+/* ---------- وضوح أعلى على اللابتوب ---------- */
+/* كل المقاسات في الموقع بالبكسل، فالخط الأساسي 14px كان صغير على شاشات اللابتوب.
+   هنا بنكبّر النصوص الأساسية والثانوية تدريجيًا من 900px وطالع، والموبايل زي ما هو. */
+@media (min-width: 900px) {
+  body { font-size: 15.5px; line-height: 1.7; }
+  .msk2-brand-text strong { font-size: 18.5px; }
+  .msk2-brand-text small { font-size: 13px; }
+  .msk2-exit { font-size: 13px; min-height: 38px; padding: 0 13px; }
+  .msk2-homebtn { font-size: 13.5px; min-height: 38px; }
+  .msk2-tab-label { font-size: 13.5px; }
+  .msk2-eyebrow { font-size: 11.5px; }
+  .msk2-hero-name { font-size: 30px; }
+  .msk2-hero--admin .msk2-hero-name { font-size: 25px; }
+  .msk2-hero-name-en { font-size: 13px; }
+  .msk2-chip { font-size: 12.5px; padding: 6px 12px; }
+  .msk2-note { font-size: 13.5px; line-height: 21px; }
+  .msk2-body-note { font-size: 13.5px; line-height: 21px; }
+  .msk2-caption, .msk2-section-note, .msk2-stat-label, .msk2-pill, .msk2-tl-date,
+  .msk2-lesson-meta, .msk2-exam-date, .msk2-figure-cap, .msk2-classbtn-body small,
+  .msk2-highlight-label, .msk2-day-count, .msk2-langchip-name, .msk2-subject-body .msk2-note { font-size: 12.5px; }
+  .msk2-classbtn-body strong { font-size: 17.5px; }
+  .msk2-stat-value { font-size: 25px; line-height: 32px; }
+  .msk2-stat-value.is-text { font-size: 15px; }
+  .msk2-tl-top strong { font-size: 14.5px; }
+  .msk2-lesson { font-size: 13.5px; }
+  .msk2-callout p { font-size: 13.5px; }
+  .msk2-field-label, .field > label { font-size: 12.5px; }
+  .msk2-input { font-size: 15px; height: 46px; }
+  .msk2-btn { font-size: 15px; }
+  .page-head p { font-size: 13.5px; }
+  .card-note { font-size: 13.5px; }
+  .row-name { font-size: 14.5px; }
+  .row-detail { font-size: 13px; }
+  .row-value { font-size: 13.5px; }
+  .tiny, .hint { font-size: 12.5px; }
+  .small, .empty, .alert { font-size: 13.5px; }
+  .chip { font-size: 12.5px; }
+  .btn.small { font-size: 13px; }
+  .code { font-size: 13px; }
+  .msk2-footer-names strong { font-size: 14px; }
+  .msk2-footer-note { font-size: 11.5px; }
+  .msk2-login-note { font-size: 12px; }
+  table th, table td { font-size: 14px; }
+}

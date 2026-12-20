@@ -63,7 +63,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261215g" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261219a">
+  <link rel="stylesheet" href="/style.css?v=20261220a">
   <% if (typeof pageCss !== 'undefined' && pageCss) { %><link rel="stylesheet" href="<%= pageCss %>"><% } %>
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
@@ -116,15 +116,21 @@
 <% if (!bare) { %>
 <div class="wrap" style="padding-bottom:0">
   <div class="msk2-appbar">
-    <div class="msk2-brand">
+    <% const homeHref = (user && user.role === 'teacher') ? '/admin' : '/'; %>
+    <a class="msk2-brand" href="<%= homeHref %>" aria-label="الرئيسية" title="الرئيسية">
       <span class="msk2-logo msk2-logo--full"><img src="/img/logo-header-light.png" alt="<%= appName %>" width="792" height="193" decoding="async"></span>
       <span class="msk2-logo msk2-logo--mark"><img src="/img/logo-icon-light-96.png" alt="<%= appName %>" width="40" height="40" decoding="async"></span>
       <span class="msk2-brand-text">
         <small><% if (user && user.role === 'teacher') { %>لوحة المعلم<% } else if (user) { %><%= user.name %><% } else { %>منصة طلاب الثانوي<% } %></small>
       </span>
-    </div>
+    </a>
     <% if (user) { %>
       <div style="display:flex;gap:6px;align-items:center">
+        <% if (currentPath !== homeHref) { %>
+        <a class="msk2-homebtn" href="<%= homeHref %>" aria-label="الرئيسية" title="الرئيسية">
+          <%- include('icon', { name: 'home', size: 16 }) %><span>الرئيسية</span>
+        </a>
+        <% } %>
         <% if (user.role === 'student') { %>
         <a class="msk2-bell" href="/notifications" aria-label="الإشعارات" title="الإشعارات">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.2-2 6.6-2 6.6h16s-2-1.4-2-6.6"/><path d="M13.7 19.2a2 2 0 0 1-3.4 0"/></svg>
