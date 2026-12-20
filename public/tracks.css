@@ -172,3 +172,8 @@
 .trk-added-row > span { color: var(--ds-ink-2); }
 .trk-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; direction: ltr; }
 [data-theme="dark"] .trk-added { background: var(--dk-tint); border-color: var(--dk-line-2); }
+/* الوضع الليلي: لون الحذف والعدادات يبان على الغامق */
+[data-theme="dark"] .trk-row-del { color: #ff9b8f; }
+[data-theme="dark"] .trk-file-del, [data-theme="dark"] .trk-group-del { color: #ff9b8f; }
+[data-theme="dark"] .trk-count--none strong { color: #f0b98a; }
+[data-theme="dark"] .trk-who small { color: #a9bccf; }
