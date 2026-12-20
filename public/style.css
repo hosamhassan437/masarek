@@ -2390,3 +2390,12 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
 [data-theme="dark"] .msk2-lang--sql .msk2-lang-well,
 [data-theme="dark"] .msk2-langchip--sql .msk2-langchip-well { color: #8fd9b6; background: rgb(143 217 182 / 0.12); }
 [data-theme="dark"] .msk2-lang-well svg text, [data-theme="dark"] .msk2-langchip-well svg text { fill: currentColor; }
+
+/* الموبايل: مساحة كافية تحت المحتوى عشان الشريط السفلي وزرار فكر ما يغطوش آخر الكروت */
+@media (max-width: 560px) {
+  body { padding-bottom: 132px; }
+  /* شريط «حفظ التغييرات» يقف فوق الشريط السفلي بدل ما يغطي آخر كارت */
+  .trk-save { bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* زرار فكر يفضل فوق الشريط السفلي وبعيد عن حواف الكروت التفاعلية */
+  .fikr-fab { inset-block-end: calc(74px + env(safe-area-inset-bottom, 0px)) !important; inset-inline-start: 12px !important; }
+}

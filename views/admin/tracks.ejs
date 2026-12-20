@@ -1,4 +1,4 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220r' }) %>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220t' }) %>
 <div class="page-head trk-head">
   <div>
     <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
@@ -60,7 +60,7 @@
 
   <div class="trk-list" id="trk-list">
     <% rows.forEach((r) => { %>
-      <div class="trk-row" data-name="<%= r.name %>" data-code="<%= r.code %>" data-track="<%= r.track_id || '' %>" data-group="<%= groupOf[r.id] || '' %>">
+      <div class="trk-row" data-name="<%= r.name %>" data-code="<%= r.code %>" data-track="<%= r.track_id || '' %>">
         <div class="trk-who">
           <strong><%= r.name %></strong>
           <small><%= r.code %></small>
@@ -72,12 +72,6 @@
           <% }) %>
         </select>
         <a class="trk-row-del" href="/admin/students/<%= r.id %>/delete?back=<%= encodeURIComponent('/admin/tracks' + (current ? '?class=' + current.id : '')) %>" title="حذف <%= r.name %>">حذف</a>
-        <select class="msk2-select trk-group-select" name="grp_<%= r.id %>" aria-label="مجموعة <%= r.name %>">
-          <option value="" <%= !groupOf[r.id] ? 'selected' : '' %>>مش محدد</option>
-          <% (typeof groups !== 'undefined' ? groups : []).forEach((g, gi) => { %>
-            <option value="<%= g.id %>" <%= Number(groupOf[r.id]) === g.id ? 'selected' : '' %>><%= g.name || ('مجموعة ' + (gi + 1)) %></option>
-          <% }) %>
-        </select>
       </div>
     <% }) %>
   </div>
