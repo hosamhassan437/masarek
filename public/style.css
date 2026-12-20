@@ -2449,3 +2449,44 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
   .fikr { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
   .fikr-teaser { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* ===== تفاعل الشريط السفلي: دايرة بتزحف + سبرينج ناعم على الأيقونة ===== */
+@media (max-width: 560px) {
+  .msk2-bottomnav { overflow: hidden; }
+  .msk2-bottomnav .bnav-dot {
+    position: absolute; top: 0; left: 0;
+    width: 32px; height: 32px; border-radius: 999px;
+    background: #ffffff; opacity: 0;
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.9);
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.26s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.2s ease;
+    will-change: transform;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .msk2-bottomnav a, .msk2-bottomnav button { position: relative; z-index: 1; }
+  .msk2-bottomnav .bnav-ico {
+    position: relative; z-index: 1;
+    transition: transform 0.24s cubic-bezier(0.34, 1.45, 0.64, 1), color 0.18s ease;
+  }
+  .msk2-bottomnav a.is-active .bnav-ico {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #14202e !important;
+    transform: translateY(-1px) scale(1.06);
+  }
+  .msk2-bottomnav .bnav-lbl { transition: color 0.18s ease, transform 0.24s cubic-bezier(0.34, 1.45, 0.64, 1); }
+  .msk2-bottomnav a.is-active .bnav-lbl { transform: translateY(-1px); }
+  .msk2-bottomnav a.is-press { transform: scale(0.94); transition: transform 0.12s ease; }
+  .msk2-bottomnav a.is-press .bnav-ico { transform: scale(0.94); }
+}
+/* أيقونات الأقسام في الرئيسية: نفس الإحساس (كبر/رفعة/ضغطة) */
+.msk2-tabs a .msk2-tab-icon { transition: transform 0.24s cubic-bezier(0.34, 1.45, 0.64, 1), box-shadow 0.22s ease; }
+.msk2-tabs a:active .msk2-tab-icon { transform: scale(0.94); }
+@media (hover: hover) and (pointer: fine) {
+  .msk2-tabs a:hover .msk2-tab-icon { transform: translateY(-3px) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msk2-bottomnav .bnav-dot, .msk2-bottomnav .bnav-ico, .msk2-bottomnav .bnav-lbl,
+  .msk2-bottomnav a, .msk2-tabs a .msk2-tab-icon { transition: none !important; transform: none !important; }
+}

@@ -63,7 +63,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261220c" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261220y">
+  <link rel="stylesheet" href="/style.css?v=20261220z">
   <% if (typeof pageCss !== 'undefined' && pageCss) { %><link rel="stylesheet" href="<%= pageCss %>"><% } %>
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
@@ -184,6 +184,7 @@
 <% const bNotif = user.role === 'teacher' ? '/admin/notifications' : '/notifications'; %>
 <% const bMe = user.role === 'teacher' ? '/password' : '/me'; %>
 <nav class="msk2-bottomnav" aria-label="تنقل سريع">
+  <span class="bnav-dot" aria-hidden="true"></span>
   <a href="<%= bHome %>" class="<%= currentPath === bHome ? 'is-active' : '' %>" <%= currentPath === bHome ? 'aria-current="page"' : '' %>>
     <span class="bnav-ico"><%- include('icon', { name: 'home', size: 21 }) %></span><span class="bnav-lbl">الرئيسية</span>
   </a>
@@ -200,6 +201,42 @@
     <span class="bnav-ico"><%- include('icon', { name: 'users', size: 21 }) %></span><span class="bnav-lbl">حسابي</span>
   </a>
 </nav>
+<script>
+(function () {
+  var nav = document.querySelector('.msk2-bottomnav');
+  if (!nav) return;
+  var dot = nav.querySelector('.bnav-dot');
+  var items = [].slice.call(nav.querySelectorAll('a'));
+  if (!dot || !items.length) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function place(el, animate) {
+    if (!el) { dot.style.opacity = '0'; return; }
+    var ico = el.querySelector('.bnav-ico') || el;
+    var nr = nav.getBoundingClientRect();
+    var ir = ico.getBoundingClientRect();
+    var x = ir.left - nr.left + (ir.width - 32) / 2;
+    var y = ir.top - nr.top + (ir.height - 32) / 2;
+    if (!animate) dot.style.transition = 'none';
+    dot.style.opacity = '1';
+    dot.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+    if (!animate) { void dot.offsetWidth; dot.style.transition = ''; }
+  }
+  var active = nav.querySelector('a.is-active') || items[0];
+  place(active, false);
+  items.forEach(function (a) {
+    a.addEventListener('click', function () {
+      items.forEach(function (x) { x.classList.remove('is-active'); });
+      a.classList.add('is-active');
+      place(a, !reduce);
+    });
+    a.addEventListener('pointerdown', function () { a.classList.add('is-press'); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+      a.addEventListener(ev, function () { a.classList.remove('is-press'); });
+    });
+  });
+  window.addEventListener('resize', function () { place(nav.querySelector('a.is-active') || items[0], false); });
+})();
+</script>
 <% } %>
 <% if (user && !bare) { %><%- include('drawer') %><% } %>
 <main class="wrap">
