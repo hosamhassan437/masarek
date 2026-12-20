@@ -1599,7 +1599,6 @@ small { line-height: 1.6; }
     box-shadow: none !important;
     overflow: visible !important;
     contain: strict;
-    will-change: transform;
     transform: translateZ(0);
     -webkit-tap-highlight-color: transparent;
   }
@@ -1721,7 +1720,7 @@ html { scroll-behavior: smooth; }
 @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
 /* الهيدر والشريط السفلي ثابتين، مش داخلين في الانتقال */
 .msk2-appbar { view-transition-name: appbar; }
-.msk2-bottomnav { view-transition-name: bottomnav; }
+.msk2-bottomnav { view-transition-name: none; }
 ::view-transition-group(appbar), ::view-transition-group(bottomnav),
 ::view-transition-old(appbar), ::view-transition-new(appbar),
 ::view-transition-old(bottomnav), ::view-transition-new(bottomnav) { animation: none !important; }
@@ -2452,7 +2451,6 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
 
 /* ===== تفاعل الشريط السفلي: دايرة بتزحف + سبرينج ناعم على الأيقونة ===== */
 @media (max-width: 560px) {
-  .msk2-bottomnav { overflow: hidden; }
   .msk2-bottomnav .bnav-dot {
     position: absolute; top: 0; left: 0;
     width: 32px; height: 32px; border-radius: 999px;
@@ -2460,7 +2458,6 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
     box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.9);
     transform: translate3d(0, 0, 0);
     transition: transform 0.26s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.2s ease;
-    will-change: transform;
     pointer-events: none;
     z-index: 0;
   }
@@ -2500,4 +2497,33 @@ html[lang="en"] .msk2-tabs .msk2-tab-label {
   line-height: 1.15;
   text-align: center;
   hyphens: auto;
+}
+
+/* ===== إصلاح بلور الشريط السفلي على آيفون (سفاري) ===== */
+/* سفاري بيسقط الـ backdrop-filter لو العنصر نفسه عليه overflow مخفي أو لو ليه
+   view-transition-name بيعزله في طبقة لوحده — الاتنين اتشالوا فوق.
+   ودي قاعدة تأكيد + احتياطي لو المتصفح مش بيدعم البلور خالص. */
+@media (max-width: 560px) {
+  .msk2-bottomnav {
+    overflow: visible !important;
+    -webkit-transform: none;
+    transform: none;
+    isolation: auto;
+    -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+    backdrop-filter: blur(28px) saturate(185%) !important;
+    background: rgb(16 24 34 / 0.58) !important;
+  }
+  [data-theme="dark"] .msk2-bottomnav {
+    -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+    backdrop-filter: blur(28px) saturate(185%) !important;
+    background: rgb(12 19 28 / 0.62) !important;
+  }
+}
+
+/* احتياطي: متصفح من غير دعم البلور → زجاج شبه شفاف مش لون صامت */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .msk2-bottomnav {
+    background: rgb(20 28 40 / 0.88) !important;
+    border-color: rgb(255 255 255 / 0.18) !important;
+  }
 }
