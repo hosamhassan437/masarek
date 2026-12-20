@@ -18,7 +18,7 @@
     <% if (typeof nameEn !== 'undefined' && nameEn) { %><p class="msk2-hero-name-en" dir="ltr" data-reveal style="--i:2"><%= nameEn %></p><% } %>
     <% if (typeof chips !== 'undefined' && chips.length) { %>
       <div class="msk2-hero-chips" data-reveal style="--i:3">
-        <% chips.forEach((c) => { %><span class="msk2-chip"><%- include('icon', { name: c.icon, size: 14 }) %><%= c.text %></span><% }) %>
+        <% chips.forEach((c) => { %><span class="msk2-chip"><%- include('icon', { name: c.icon, size: 14 }) %><%- c.text %></span><% }) %>
       </div>
     <% } %>
   </div>

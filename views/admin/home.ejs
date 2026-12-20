@@ -8,9 +8,9 @@
   name: teacher.nameAr,
   nameEn: teacher.nameEn,
   chips: [
-    { icon: 'users', text: stats.students + ' طالبًا' },
-    { icon: 'layers', text: stats.classes + ' فصول' },
-    { icon: 'award', text: stats.certificates + ' شهادة' }
+    { icon: 'users', text: stats.students + ' <span>طالبًا</span>' },
+    { icon: 'layers', text: stats.classes + ' <span>فصول</span>' },
+    { icon: 'award', text: stats.certificates + ' <span>شهادة</span>' }
   ],
 }) %>
 
@@ -37,14 +37,14 @@
 
 
 <section class="msk2-section msk2-section--first">
-  <%- include('../partials/section', { eyebrow: '// اختار الصف', title: 'طلبة كل صف', note: classes.length + ' فصول' }) %>
+  <%- include('../partials/section', { eyebrow: '// اختار الصف', title: 'طلبة كل صف', note: classes.length + ' <span>فصول</span>' }) %>
   <div class="msk2-classpick">
     <% classes.forEach((c, i) => { %>
       <a class="msk2-classbtn" href="/admin/students?class=<%= c.id %>" data-reveal style="--i:<%= i %>">
         <span class="msk2-classbtn-icon"><%- include('../partials/icon', { name: 'users', size: 22 }) %></span>
         <span class="msk2-classbtn-body">
           <strong><%= c.name %></strong>
-          <small><%= c.students %> طالبًا · افتح القائمة</small>
+          <small><%= c.students %> <span>طالبًا</span> · افتح القائمة</small>
         </span>
         <span class="msk2-classbtn-arrow" aria-hidden="true">&#8592;</span>
       </a>
@@ -82,7 +82,7 @@
 </div>
 
 <section class="msk2-section">
-  <%- include('../partials/section', { eyebrow: '// الفصول', title: 'فصولك', note: classes.length + ' فصول' }) %>
+  <%- include('../partials/section', { eyebrow: '// الفصول', title: 'فصولك', note: classes.length + ' <span>فصول</span>' }) %>
   <div class="msk2-list">
     <% classes.forEach((c, i) => { %>
       <div class="msk2-card msk2-row-card" data-reveal style="--i:<%= i %>">
@@ -90,7 +90,7 @@
           <h3 class="msk2-h3"><%= c.name %></h3>
           <p class="msk2-note"><%= c.grade %></p>
         </div>
-        <span class="msk2-pill"><%= c.students %> طالبًا</span>
+        <span class="msk2-pill"><%= c.students %> <span>طالبًا</span></span>
       </div>
     <% }) %>
   </div>

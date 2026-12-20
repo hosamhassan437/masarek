@@ -50,7 +50,7 @@
       <div class="msk2-card msk2-day" data-reveal>
         <div class="msk2-day-head">
           <strong><%= name %></strong>
-          <span class="msk2-day-count"><%= byDay[idx].length %> حصص</span>
+          <span class="msk2-day-count"><%= byDay[idx].length %> <span><%= byDay[idx].length === 1 ? 'حصة' : 'حصص' %></span></span>
         </div>
         <ul class="msk2-day-list">
           <% byDay[idx].forEach((l) => { %>
