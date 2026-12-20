@@ -2306,3 +2306,54 @@ body.drawer-open { overflow: hidden; }
   .msk2-drawer-head, .msk2-drawer-foot { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .msk2-appbar { -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
 }
+
+/* ===== زجاج موحّد على الموقع كله: تعبئة 78% نهاري / 72% ليلي + بلور قوي ===== */
+:root {
+  --gl-fill: rgb(255 255 255 / 0.78);
+  --gl-fill-strong: rgb(255 255 255 / 0.92);
+  --gl-line: rgb(255 255 255 / 0.62);
+  --gl-blur: 22px;
+  --gl-sat: 190%;
+  --gl-edge: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.22);
+}
+[data-theme="dark"] {
+  --gl-fill: rgb(14 24 34 / 0.72);
+  --gl-fill-strong: rgb(14 24 34 / 0.90);
+  --gl-line: rgb(255 255 255 / 0.10);
+  --gl-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(255 255 255 / 0.03);
+}
+
+.card, .day, .msk2-card, .msk2-stat, .msk2-subject, .msk2-classbtn, .msk2-progress-card,
+.msk2-lang, .live-banner, .trk-card, .msk2-tabs, .msk2-bell, .msk2-theme, #lang-toggle,
+.msk2-acct > summary, .msk2-bottomnav, .fikr, .fikr-teaser, dialog, .toast, .msk2-acct-menu {
+  background: var(--gl-fill) !important;
+  -webkit-backdrop-filter: blur(var(--gl-blur)) saturate(var(--gl-sat)) !important;
+  backdrop-filter: blur(var(--gl-blur)) saturate(var(--gl-sat)) !important;
+  border-color: var(--gl-line);
+  box-shadow: var(--gl-edge), 0 14px 30px -24px rgb(11 31 51 / 0.65);
+}
+[data-theme="dark"] .card, [data-theme="dark"] .day, [data-theme="dark"] .msk2-card,
+[data-theme="dark"] .msk2-stat, [data-theme="dark"] .msk2-subject, [data-theme="dark"] .msk2-classbtn,
+[data-theme="dark"] .msk2-progress-card, [data-theme="dark"] .msk2-lang, [data-theme="dark"] .live-banner,
+[data-theme="dark"] .trk-card, [data-theme="dark"] .msk2-tabs, [data-theme="dark"] .fikr,
+[data-theme="dark"] .fikr-teaser, [data-theme="dark"] dialog, [data-theme="dark"] .toast,
+[data-theme="dark"] .msk2-acct-menu, [data-theme="dark"] .msk2-bottomnav {
+  box-shadow: var(--gl-edge), 0 16px 34px -26px rgb(0 0 0 / 0.9);
+}
+
+/* الكروت اللي فيها جداول أو نماذج طويلة: تعبئة أعلى عشان القراءة تفضل مريحة */
+.card:has(.table-wrap), .card:has(form), .card:has(.field),
+dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
+  background: var(--gl-fill-strong) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(170%) !important;
+  backdrop-filter: blur(14px) saturate(170%) !important;
+}
+
+/* الموبايل: بلور أخف للأداء، نفس التعبئة ونفس الإحساس */
+@media (max-width: 560px) {
+  .card, .day, .msk2-card, .msk2-stat, .msk2-subject, .msk2-classbtn, .msk2-progress-card,
+  .msk2-lang, .live-banner, .trk-card, .msk2-tabs, .fikr, dialog, .toast, .msk2-acct-menu {
+    -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+    backdrop-filter: blur(16px) saturate(180%) !important;
+  }
+}
