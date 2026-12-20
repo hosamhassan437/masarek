@@ -1,0 +1,107 @@
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220a' }) %>
+<div class="page-head">
+  <h1>مسارات الطلبة</h1>
+  <p>حدّد مسار كل طالب من القائمة، وبعد ما تخلص دوس «حفظ التغييرات».</p>
+</div>
+
+<div class="trk-counts">
+  <% tracks.forEach((t) => { %>
+    <span class="trk-count"><strong><%= counts.byTrack[t.id] || 0 %></strong><%= t.name.replace('مسار ', '') %></span>
+  <% }) %>
+  <span class="trk-count trk-count--none"><strong><%= counts.none %></strong>لسه من غير مسار</span>
+  <span class="trk-count trk-count--all"><strong><%= counts.all %></strong>إجمالي الطلبة</span>
+</div>
+
+<% if (classes.length > 1) { %>
+<div class="trk-classes">
+  <% classes.forEach((c) => { %>
+    <a class="<%= current && current.id === c.id ? 'is-active' : '' %>" href="/admin/tracks?class=<%= c.id %>"><%= c.name %> <small>(<%= c.students %>)</small></a>
+  <% }) %>
+</div>
+<% } %>
+
+<div class="trk-search">
+  <label for="trk-q" class="trk-search-label">بحث بالاسم أو الكود</label>
+  <input id="trk-q" type="search" class="msk2-input" placeholder="اكتب اسم الطالب أو كوده…" autocomplete="off">
+</div>
+
+<form method="post" action="/admin/accounts/tracks/assign" id="trk-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="back" value="/admin/tracks<%= current ? '?class=' + current.id : '' %>">
+
+  <div class="trk-list" id="trk-list">
+    <% rows.forEach((r) => { %>
+      <div class="trk-row" data-name="<%= r.name %>" data-code="<%= r.code %>" data-track="<%= r.track_id || '' %>">
+        <div class="trk-who">
+          <strong><%= r.name %></strong>
+          <small><%= r.code %></small>
+        </div>
+        <select class="msk2-select trk-select" name="row_<%= r.id %>" aria-label="مسار <%= r.name %>">
+          <option value="" <%= !r.track_id ? 'selected' : '' %>>مش محدد</option>
+          <% tracks.forEach((t) => { %>
+            <option value="<%= t.id %>" <%= r.track_id === t.id ? 'selected' : '' %>><%= t.name %></option>
+          <% }) %>
+        </select>
+      </div>
+    <% }) %>
+  </div>
+
+  <p class="trk-empty" id="trk-empty" hidden>مفيش طالب بالاسم ده.</p>
+
+  <div class="trk-save">
+    <span class="trk-save-note" id="trk-save-note">مفيش تغييرات لسه</span>
+    <button class="msk2-btn msk2-btn--primary" type="submit" id="trk-save-btn">حفظ التغييرات</button>
+  </div>
+</form>
+
+<script>
+(function () {
+  var form = document.getElementById('trk-form');
+  var list = document.getElementById('trk-list');
+  var rows = [].slice.call(list.querySelectorAll('.trk-row'));
+  var note = document.getElementById('trk-save-note');
+  var btn = document.getElementById('trk-save-btn');
+  var q = document.getElementById('trk-q');
+  var empty = document.getElementById('trk-empty');
+
+  function changed() {
+    return rows.filter(function (row) {
+      var sel = row.querySelector('.trk-select');
+      return sel.value !== row.getAttribute('data-track');
+    });
+  }
+  function refresh() {
+    var n = changed().length;
+    rows.forEach(function (row) {
+      var sel = row.querySelector('.trk-select');
+      row.classList.toggle('is-changed', sel.value !== row.getAttribute('data-track'));
+    });
+    note.textContent = n ? n + ' تغيير لسه متحفظش' : 'مفيش تغييرات لسه';
+    btn.classList.toggle('is-dirty', !!n);
+  }
+  function filter() {
+    var term = (q.value || '').trim().toLowerCase();
+    var shown = 0;
+    rows.forEach(function (row) {
+      var hay = (row.getAttribute('data-name') + ' ' + row.getAttribute('data-code')).toLowerCase();
+      var show = !term || hay.indexOf(term) !== -1;
+      row.hidden = !show;
+      if (show) shown++;
+    });
+    empty.hidden = shown > 0;
+  }
+
+  list.addEventListener('change', function (e) {
+    if (e.target && e.target.classList.contains('trk-select')) refresh();
+  });
+  q.addEventListener('input', filter);
+  form.addEventListener('submit', function (e) {
+    if (!changed().length) {
+      e.preventDefault();
+      note.textContent = 'مفيش تغييرات عشان تتحفظ';
+    }
+  });
+  refresh();
+})();
+</script>
+<%- include('../partials/foot') %>

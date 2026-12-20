@@ -1499,6 +1499,31 @@ app.post('/admin/courses/:id/delete', teacherOnly, auth.checkCsrf, async (req, r
   } catch (err) { next(err); }
 });
 
+// مسارات الطلبة: صفحة واحدة المعلم بيحدد منها مسار كل طالب بالاسم (سهلة من الموبايل)
+app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
+  try {
+    const classes = await db.all(
+      `SELECT c.id, c.name, c.grade,
+              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.class_id = c.id) AS students
+         FROM classes c ORDER BY c.sort, c.id`
+    );
+    const pool = (classes.filter(isTrackClass).length ? classes.filter(isTrackClass) : classes)
+      .slice().sort((a, b) => b.students - a.students);
+    const current = pool.find((c) => c.id === Number(req.query.class)) || pool[0] || null;
+    const tracks = await db.all('SELECT * FROM public.tracks ORDER BY sort, id');
+    let rows = [];
+    if (current) {
+      rows = await db.all(
+        `SELECT u.id, u.code, u.name, u.track_id FROM users u
+          WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.name`, [current.id]
+      );
+    }
+    const counts = { all: rows.length, none: rows.filter((r) => !r.track_id).length, byTrack: {} };
+    tracks.forEach((t) => { counts.byTrack[t.id] = rows.filter((r) => r.track_id === t.id).length; });
+    res.render('admin/tracks', { title: 'مسارات الطلبة', classes: pool, current, tracks, rows, counts });
+  } catch (err) { next(err); }
+});
+
 app.get('/admin/accounts', teacherOnly, async (req, res, next) => {
   try {
     const classes = await db.all(

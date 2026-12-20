@@ -1,0 +1,47 @@
+/* صفحة مسارات الطلبة — بطاقات بسيطة تشتغل من الموبايل */
+.trk-counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.trk-count { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 12px; border-radius: 12px;
+  background: var(--k-tint); border: 1px solid var(--k-line); font-size: 12.5px; color: var(--ds-ink-2); font-weight: 600; }
+.trk-count strong { font-size: 16px; color: var(--ds-ink); font-weight: 700; }
+.trk-count--none strong { color: #b4541b; }
+.trk-count--all { background: #fff; }
+
+.trk-classes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.trk-classes a { padding: 8px 14px; border-radius: 11px; border: 1px solid var(--k-line); background: #fff;
+  color: var(--ds-ink-2); font-size: 13px; font-weight: 600; }
+.trk-classes a.is-active { background: var(--k-blue); border-color: var(--k-blue); color: #fff; }
+.trk-classes a small { opacity: .75; }
+
+.trk-search { margin: 0 0 12px; }
+.trk-search-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ds-ink-2); margin-bottom: 6px; }
+.trk-search .msk2-input { width: 100%; }
+
+.trk-list { display: grid; gap: 8px; }
+.trk-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: #fff; border: 1px solid var(--k-line); box-shadow: 0 1px 2px rgb(11 31 51 / .04); }
+.trk-row.is-changed { border-color: rgb(47 93 138 / .5); box-shadow: 0 0 0 3px rgb(47 93 138 / .1); }
+.trk-who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.trk-who strong { font-size: 14.5px; font-weight: 700; color: var(--ds-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trk-who small { font-size: 11.5px; color: var(--ds-ink-2); font-family: var(--k-mono); }
+.trk-select { flex: 0 0 auto; width: 210px; max-width: 52%; min-height: 40px; font-size: 13.5px; }
+
+.trk-empty { margin: 14px 0; text-align: center; color: var(--ds-ink-2); font-size: 13.5px; }
+
+.trk-save { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 14px; padding: 10px 12px; border-radius: 14px;
+  background: rgb(255 255 255 / .95); border: 1px solid var(--k-line); box-shadow: 0 -8px 24px -20px rgb(11 31 51 / .55);
+  backdrop-filter: blur(10px); }
+.trk-save-note { font-size: 12.5px; color: var(--ds-ink-2); font-weight: 600; }
+.trk-save .msk2-btn { min-height: 44px; }
+.trk-save .msk2-btn.is-dirty { box-shadow: 0 10px 22px -14px rgb(11 31 51 / .8); }
+
+@media (max-width: 560px) {
+  .trk-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .trk-select { width: 100%; max-width: none; min-height: 46px; font-size: 14.5px; }
+  .trk-save { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); flex-direction: column; align-items: stretch; }
+  .trk-save .msk2-btn { width: 100%; }
+  .trk-save-note { text-align: center; }
+}
+[data-theme="dark"] .trk-row, [data-theme="dark"] .trk-classes a { background: var(--dk-surface-2); border-color: var(--dk-line-2); }
+[data-theme="dark"] .trk-save { background: rgb(16 26 38 / .95); border-color: var(--dk-line-2); }
+[data-theme="dark"] .trk-count { background: var(--dk-tint); border-color: var(--dk-line-2); }
