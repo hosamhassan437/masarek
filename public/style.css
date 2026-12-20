@@ -2490,3 +2490,14 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
   .msk2-bottomnav .bnav-dot, .msk2-bottomnav .bnav-ico, .msk2-bottomnav .bnav-lbl,
   .msk2-bottomnav a, .msk2-tabs a .msk2-tab-icon { transition: none !important; transform: none !important; }
 }
+
+/* الإنجليزي: أسماء الأقسام أطول — نخليها تتلف على سطرين بدل ما تتقطع بنقط */
+html[lang="en"] .msk2-tabs .msk2-tab-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: 9.5px;
+  line-height: 1.15;
+  text-align: center;
+  hyphens: auto;
+}
