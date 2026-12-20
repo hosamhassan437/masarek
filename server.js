@@ -22,6 +22,7 @@ const backup = require('./src/backup');
 const lessons = require('./src/lessons');
 const analytics = require('./src/analytics');
 const notify = require('./src/notify');
+const projects = require('./src/projects');
 
 // كاش كشوف الحسابات PDF: التوليد تقيل (SVG→PNG→PDF)، فالملف بيتحفظ في الذاكرة
 // وبيترجع فورًا لو البيانات ما اتغيرتش.
@@ -1520,7 +1521,15 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
     }
     const counts = { all: rows.length, none: rows.filter((r) => !r.track_id).length, byTrack: {} };
     tracks.forEach((t) => { counts.byTrack[t.id] = rows.filter((r) => r.track_id === t.id).length; });
-    res.render('admin/tracks', { title: 'مسارات الطلبة', classes: pool, current, tracks, rows, counts });
+    const tab = req.query.tab === 'groups' ? 'groups' : 'tracks';
+    let groupData = { groups: [], members: [] };
+    if (tab === 'groups' && current) groupData = await projects.listGroups(current.id);
+    res.render('admin/tracks', {
+      title: tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة',
+      classes: pool, current, tracks, rows, counts, tab,
+      groups: groupData.groups, groupMembers: groupData.members,
+      projectMaxMb: Math.round(projects.MAX_BYTES / 1048576),
+    });
   } catch (err) { next(err); }
 });
 
@@ -1603,6 +1612,99 @@ app.post('/admin/accounts/tracks/assign', teacherOnly, auth.checkCsrf, async (re
       await db.query('UPDATE users SET track_id = $2 WHERE id = $1 AND role = $3', [id, trackId, 'student']);
     }
     res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتعيّن المسار لـ ${ids.length} طالب.`));
+  } catch (err) { next(err); }
+});
+
+// تقسيم أوتوماتيك: 5 طلاب في كل مجموعة
+app.post('/admin/tracks/groups/split', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    const size = Number(req.body.size) || 5;
+    const back = '/admin/tracks?class=' + classId + '&tab=groups';
+    if (!classId) return res.redirect('/admin/tracks');
+    const r = await projects.autoSplit(classId, size);
+    res.redirect(back + '&ok=' + encodeURIComponent(`اتقسّموا ${r.students} طالب على ${r.groups} مجموعة (${size} في كل مجموعة).`));
+  } catch (err) { next(err); }
+});
+
+// حفظ بيانات المجموعات ومهام الطلبة
+app.post('/admin/tracks/groups/save', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    const back = '/admin/tracks?class=' + classId + '&tab=groups';
+    if (!classId) return res.redirect('/admin/tracks');
+    await projects.saveGroups(classId, req.body || {});
+    res.redirect(back + '&ok=' + encodeURIComponent('اتحفظت بيانات المجموعات.'));
+  } catch (err) { next(err); }
+});
+
+// رفع ملف مشروع (PDF / PowerPoint / HTML / ZIP) — بييجي base64 في JSON
+app.post('/admin/projects/upload', teacherOnly, express.json({ limit: '12mb' }), auth.checkCsrf, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const classId = Number(b.class_id) || 0;
+    const groupId = Number(b.group_id) || 0;
+    const back = '/admin/tracks?class=' + classId + '&tab=groups';
+    const wantsJson = /json/.test(String(req.get('accept') || ''));
+    try {
+      const r = await projects.addFile({
+        classId, groupId,
+        title: b.title || '',
+        filename: b.filename || 'file',
+        mime: b.mime || '',
+        data: b.data || '',
+      });
+      if (wantsJson) return res.json({ ok: true, id: r.id, kind: r.kind });
+      return res.redirect(back + '&ok=' + encodeURIComponent('اترفع الملف: ' + (b.title || b.filename)));
+    } catch (err) {
+      if (wantsJson) return res.status(400).json({ ok: false, error: err.message || 'الرفع فشل.' });
+      return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'الرفع فشل.'));
+    }
+  } catch (err) { next(err); }
+});
+
+// مسح ملف مشروع
+app.post('/admin/projects/file/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const file = await projects.getFile(Number(req.params.id));
+    await projects.removeFile(Number(req.params.id));
+    const back = file ? '/admin/tracks?class=' + file.class_id + '&tab=groups' : '/admin/tracks';
+    res.redirect(back + '&ok=' + encodeURIComponent('اتمسح الملف.'));
+  } catch (err) { next(err); }
+});
+
+// ملف المشروع: عرض جوه الصفحة (inline) أو تحميل (?dl=1)
+app.get('/projects/file/:id', signedIn, async (req, res, next) => {
+  try {
+    const file = await projects.getFile(Number(req.params.id));
+    if (!file) return res.status(404).send('الملف مش موجود.');
+    if (req.user.role !== 'teacher' && Number(file.class_id) !== Number(req.user.class_id)) {
+      return res.status(403).send('الملف مش تبع فصلك.');
+    }
+    const download = String(req.query.dl || '') === '1';
+    res.setHeader('Content-Type', file.mime_type || 'application/octet-stream');
+    res.setHeader('Content-Length', file.data.length);
+    res.setHeader('Cache-Control', 'private, max-age=600');
+    const safeName = encodeURIComponent(file.file_name || 'file');
+    res.setHeader('Content-Disposition', (download ? 'attachment' : 'inline') + "; filename*=UTF-8''" + safeName);
+    if (file.kind === 'html' && !download) {
+      // HTML بيتعرض في iframe مقفول (sandbox) — مفيش وصول لكوكيز المنصة
+      res.setHeader('Content-Security-Policy', "sandbox allow-scripts allow-forms allow-popups allow-modals");
+    }
+    return res.end(file.data);
+  } catch (err) { next(err); }
+});
+
+// صفحة المشروعات للطالب: مجموعته + ملفاتها + المطلوب منه
+app.get('/projects', studentOnly, async (req, res, next) => {
+  try {
+    const data = await projects.forStudent(req.user);
+    res.render('student/projects', {
+      title: 'المشروعات',
+      group: data.group,
+      files: data.files,
+      myTask: data.task,
+    });
   } catch (err) { next(err); }
 });
 

@@ -1,0 +1,98 @@
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220b' }) %>
+<div class="page-head">
+  <h1>المشروعات</h1>
+  <p><%= group ? 'مجموعتك ومشروعها وملفاتها.' : 'لسه المستر معيّنكش على مجموعة — أول ما يعيّنك هتلاقي مشروعك هنا.' %></p>
+</div>
+
+<% if (!group) { %>
+  <div class="trk-card trk-card--empty">
+    <h2>مفيش مجموعة لسه</h2>
+    <p>المستر لسه بيقسّم المجموعات. ارجع للصفحة دي بعدين وهتلاقي اسم مجموعتك ومشروعك.</p>
+  </div>
+<% } else { %>
+
+<section class="trk-card trk-project">
+  <div class="trk-project-head">
+    <span class="trk-group-num">مجموعتك</span>
+    <h2><%= group.name || 'مجموعة' %></h2>
+    <% if (group.project_title) { %><p class="trk-project-title"><%= group.project_title %></p><% } %>
+  </div>
+
+  <% if (group.main_question) { %>
+    <div class="trk-q">
+      <span class="trk-q-label">السؤال الرئيسي</span>
+      <p><%= group.main_question %></p>
+    </div>
+  <% } %>
+
+  <% const subs = String(group.sub_questions || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean); %>
+  <% if (subs.length) { %>
+    <div class="trk-q">
+      <span class="trk-q-label">الأسئلة الفرعية</span>
+      <ul class="trk-q-list">
+        <% subs.forEach((q) => { %><li><%= q %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <% if (myTask) { %>
+    <div class="trk-mywork">
+      <span class="trk-q-label">المطلوب منك</span>
+      <p><%= myTask %></p>
+    </div>
+  <% } %>
+</section>
+
+<section class="trk-card">
+  <h2 class="trk-h2">ملفات المشروع</h2>
+  <% if (!files.length) { %>
+    <p class="trk-muted">المستر لسه مارفعش ملفات للمجموعة دي.</p>
+  <% } else { %>
+    <div class="trk-files-list">
+      <% files.forEach((f) => { %>
+        <div class="trk-file trk-file--student">
+          <span class="trk-file-kind trk-kind--<%= f.kind %>"><%= f.kind === 'pptx' || f.kind === 'ppt' ? 'PPT' : f.kind.toUpperCase() %></span>
+          <span class="trk-file-name"><%= f.title || f.file_name %></span>
+          <span class="trk-file-size"><%= (f.byte_size / 1048576).toFixed(1) %> م.ب</span>
+          <a class="trk-file-link" href="/projects/file/<%= f.id %>" target="_blank" rel="noopener">افتح وشوف</a>
+          <a class="trk-file-link trk-file-dl" href="/projects/file/<%= f.id %>?dl=1">نزّل على جهازك</a>
+        </div>
+      <% }) %>
+    </div>
+
+    <% const previewable = files.filter((f) => f.kind === 'pdf' || f.kind === 'html'); %>
+    <% if (previewable.length) { %>
+      <div class="trk-preview">
+        <div class="trk-preview-tabs">
+          <% previewable.forEach((f, i) => { %>
+            <button type="button" class="trk-preview-tab <%= i === 0 ? 'is-active' : '' %>" data-file="<%= f.id %>"><%= f.title || f.file_name %></button>
+          <% }) %>
+        </div>
+        <% previewable.forEach((f, i) => { %>
+          <div class="trk-preview-frame" data-frame="<%= f.id %>" <%= i === 0 ? '' : 'hidden' %>>
+            <iframe src="/projects/file/<%= f.id %>" title="<%= f.title || f.file_name %>"
+              <%= f.kind === 'html' ? 'sandbox="allow-scripts allow-forms allow-popups allow-modals"' : '' %> loading="lazy"></iframe>
+          </div>
+        <% }) %>
+        <p class="trk-muted">مش شايف الملف؟ اضغط «افتح وشوف» أو «نزّل على جهازك».</p>
+      </div>
+    <% } %>
+  <% } %>
+</section>
+
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('.trk-preview-tab'));
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      var id = t.getAttribute('data-file');
+      tabs.forEach(function (x) { x.classList.toggle('is-active', x === t); });
+      document.querySelectorAll('.trk-preview-frame').forEach(function (f) {
+        f.hidden = f.getAttribute('data-frame') !== id;
+      });
+    });
+  });
+})();
+</script>
+<% } %>
+<%- include('../partials/foot') %>

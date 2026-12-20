@@ -45,3 +45,83 @@
 [data-theme="dark"] .trk-row, [data-theme="dark"] .trk-classes a { background: var(--dk-surface-2); border-color: var(--dk-line-2); }
 [data-theme="dark"] .trk-save { background: rgb(16 26 38 / .95); border-color: var(--dk-line-2); }
 [data-theme="dark"] .trk-count { background: var(--dk-tint); border-color: var(--dk-line-2); }
+
+/* ---------- تاب المجموعات ---------- */
+.trk-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
+.trk-tabs a { padding: 9px 16px; border-radius: 12px; border: 1px solid var(--k-line); background: #fff;
+  color: var(--ds-ink-2); font-size: 13.5px; font-weight: 700; }
+.trk-tabs a.is-active { background: var(--k-blue); border-color: var(--k-blue); color: #fff; }
+
+.trk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.trk-bar-split { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.trk-bar-split label { font-size: 12.5px; color: var(--ds-ink-2); font-weight: 600; }
+.trk-bar-split .msk2-select { width: 74px; min-height: 40px; }
+.trk-bar-note { font-size: 12.5px; color: var(--ds-ink-2); font-weight: 600; }
+
+.trk-card { background: #fff; border: 1px solid var(--k-line); border-radius: 18px; padding: 14px; margin: 0 0 12px; box-shadow: var(--k-shadow); }
+.trk-card--empty { text-align: center; }
+.trk-card--empty h2 { margin: 4px 0 6px; font-size: 18px; }
+.trk-card--empty p { margin: 0 0 12px; font-size: 13.5px; color: var(--ds-ink-2); }
+.trk-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.trk-group-num { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: var(--k-tint);
+  color: var(--k-blue); font-size: 12px; font-weight: 700; }
+.trk-group-count { font-size: 12px; color: var(--ds-ink-2); font-weight: 600; }
+.trk-lbl { display: block; margin: 10px 0 5px; font-size: 12.5px; font-weight: 700; color: var(--ds-ink-2); }
+.trk-lbl small { font-weight: 500; opacity: .8; }
+.trk-textarea { height: auto; min-height: 62px; padding: 10px 12px; line-height: 1.6; resize: vertical; }
+
+.trk-members { display: grid; gap: 8px; margin-top: 12px; }
+.trk-member { display: grid; grid-template-columns: 1fr 1.4fr 150px; gap: 8px; align-items: center;
+  padding: 8px; border-radius: 12px; background: var(--k-tint); }
+.trk-member-who { display: flex; flex-direction: column; min-width: 0; }
+.trk-member-who strong { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trk-member-who small { font-size: 11px; color: var(--ds-ink-2); font-family: var(--k-mono); }
+.trk-member-task, .trk-member-group { min-height: 38px; font-size: 13px; }
+
+.trk-files { margin-top: 14px; border-top: 1px dashed var(--k-line); padding-top: 12px; }
+.trk-files-head { font-size: 12.5px; font-weight: 700; color: var(--ds-ink-2); margin-bottom: 8px; }
+.trk-files-head small { font-weight: 500; opacity: .8; }
+.trk-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 9px; border-radius: 10px;
+  background: var(--k-tint); margin-bottom: 6px; font-size: 12.5px; }
+.trk-file-kind { flex: none; padding: 2px 7px; border-radius: 6px; background: #fff; border: 1px solid var(--k-line);
+  font: 700 10.5px/1.6 var(--k-mono); color: var(--k-blue); }
+.trk-kind--html { color: #7a4b12; }
+.trk-kind--zip { color: #5b4b8a; }
+.trk-file-name { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.trk-file-size { color: var(--ds-ink-2); font-size: 11.5px; }
+.trk-file-link { color: var(--k-blue); font-weight: 700; }
+.trk-file-del { border: 0; background: none; color: #b42318; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.trk-upload { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.trk-upload-title { flex: 1 1 180px; min-height: 40px; font-size: 13px; }
+.trk-upload-input { flex: 1 1 160px; font-size: 12.5px; }
+.trk-upload-status { flex: 1 1 100%; font-size: 12.5px; color: var(--ds-ink-2); }
+
+/* ---------- صفحة الطالب ---------- */
+.trk-project-head h2 { margin: 6px 0 2px; font-size: 20px; }
+.trk-project-title { margin: 0; font-size: 14.5px; color: var(--k-blue); font-weight: 700; }
+.trk-q { margin-top: 12px; }
+.trk-q-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--ds-ink-2); letter-spacing: .01em; }
+.trk-q p { margin: 4px 0 0; font-size: 14px; line-height: 1.75; }
+.trk-q-list { margin: 6px 0 0; padding-inline-start: 18px; font-size: 14px; line-height: 1.85; }
+.trk-mywork { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--k-tint); border: 1px solid var(--k-line); }
+.trk-mywork p { margin: 4px 0 0; font-size: 14.5px; font-weight: 600; }
+.trk-h2 { margin: 0 0 10px; font-size: 16px; }
+.trk-muted { font-size: 12.5px; color: var(--ds-ink-2); }
+.trk-files-list { display: grid; gap: 6px; }
+.trk-file--student { font-size: 13px; }
+.trk-file-dl { border: 1px solid var(--k-line); background: #fff; padding: 5px 10px; border-radius: 9px; }
+.trk-preview { margin-top: 14px; }
+.trk-preview-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.trk-preview-tab { border: 1px solid var(--k-line); background: #fff; color: var(--ds-ink-2); font: inherit; font-size: 12.5px;
+  font-weight: 700; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
+.trk-preview-tab.is-active { background: var(--k-blue); border-color: var(--k-blue); color: #fff; }
+.trk-preview-frame iframe { width: 100%; height: min(72vh, 720px); border: 1px solid var(--k-line); border-radius: 14px; background: #fff; }
+
+@media (max-width: 720px) {
+  .trk-member { grid-template-columns: 1fr; }
+  .trk-member-group { width: 100%; }
+  .trk-preview-frame iframe { height: 62vh; }
+}
+[data-theme="dark"] .trk-card, [data-theme="dark"] .trk-tabs a, [data-theme="dark"] .trk-preview-tab,
+[data-theme="dark"] .trk-file-dl { background: var(--dk-surface-2); border-color: var(--dk-line-2); color: var(--dk-ink); }
+[data-theme="dark"] .trk-member, [data-theme="dark"] .trk-file, [data-theme="dark"] .trk-mywork { background: var(--dk-tint); border-color: var(--dk-line-2); }

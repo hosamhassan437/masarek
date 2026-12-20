@@ -1,8 +1,25 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220a' }) %>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220b' }) %>
 <div class="page-head">
-  <h1>مسارات الطلبة</h1>
-  <p>حدّد مسار كل طالب من القائمة، وبعد ما تخلص دوس «حفظ التغييرات».</p>
+  <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
+  <p><%= tab === 'groups'
+    ? 'كل مجموعة اسم مشروعها وأسئلتها، ولكل طالب «المطلوب منه». الطالب بيشوف ده كله من صفحة المشروعات عنده.'
+    : 'حدّد مسار كل طالب من القائمة، وبعد ما تخلص دوس «حفظ التغييرات».' %></p>
 </div>
+
+<div class="trk-tabs">
+  <a class="<%= tab === 'tracks' ? 'is-active' : '' %>" href="/admin/tracks<%= current ? '?class=' + current.id : '' %>">المسارات</a>
+  <a class="<%= tab === 'groups' ? 'is-active' : '' %>" href="/admin/tracks?tab=groups<%= current ? '&class=' + current.id : '' %>">المجموعات والمشروعات</a>
+</div>
+
+<% if (classes.length > 1) { %>
+<div class="trk-classes">
+  <% classes.forEach((c) => { %>
+    <a class="<%= current && current.id === c.id ? 'is-active' : '' %>" href="/admin/tracks?class=<%= c.id %><%= tab === 'groups' ? '&tab=groups' : '' %>"><%= c.name %> <small>(<%= c.students %>)</small></a>
+  <% }) %>
+</div>
+<% } %>
+
+<% if (tab === 'tracks') { %>
 
 <div class="trk-counts">
   <% tracks.forEach((t) => { %>
@@ -11,14 +28,6 @@
   <span class="trk-count trk-count--none"><strong><%= counts.none %></strong>لسه من غير مسار</span>
   <span class="trk-count trk-count--all"><strong><%= counts.all %></strong>إجمالي الطلبة</span>
 </div>
-
-<% if (classes.length > 1) { %>
-<div class="trk-classes">
-  <% classes.forEach((c) => { %>
-    <a class="<%= current && current.id === c.id ? 'is-active' : '' %>" href="/admin/tracks?class=<%= c.id %>"><%= c.name %> <small>(<%= c.students %>)</small></a>
-  <% }) %>
-</div>
-<% } %>
 
 <div class="trk-search">
   <label for="trk-q" class="trk-search-label">بحث بالاسم أو الكود</label>
@@ -102,7 +111,6 @@
       note.textContent = 'مفيش تغييرات عشان تتحفظ';
       return;
     }
-    // بنبعت الصفوف اللي اتغيرت بس، عشان الحفظ يبقى أسرع والرسالة تقول الرقم الصح
     rows.forEach(function (row) {
       var sel = row.querySelector('.trk-select');
       sel.disabled = sel.value === row.getAttribute('data-track');
@@ -111,4 +119,165 @@
   refresh();
 })();
 </script>
+
+<% } else { %>
+
+<% if (!groups.length) { %>
+  <div class="trk-card trk-card--empty">
+    <h2>لسه مفيش مجموعات</h2>
+    <p>دوس الزرار وهقسم طلبة <%= current ? current.name : 'الصف' %> أوتوماتيك، 5 طلاب في كل مجموعة، وبعدها تعدّل زي ما تحب.</p>
+    <form method="post" action="/admin/tracks/groups/split">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
+      <input type="hidden" name="size" value="5">
+      <button class="msk2-btn msk2-btn--primary" type="submit">قسّم الطلبة (5 في كل مجموعة)</button>
+    </form>
+  </div>
+<% } else { %>
+
+<div class="trk-bar">
+  <form method="post" action="/admin/tracks/groups/split" class="trk-bar-split">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
+    <label for="trk-size">عدد الطلبة في المجموعة</label>
+    <select id="trk-size" name="size" class="msk2-select">
+      <% [3,4,5,6,7].forEach((n) => { %><option value="<%= n %>" <%= n === 5 ? 'selected' : '' %>><%= n %></option><% }) %>
+    </select>
+    <button class="msk2-btn" type="submit">قسّم من جديد</button>
+  </form>
+  <span class="trk-bar-note"><%= groups.length %> مجموعة · <%= groupMembers.length %> طالب</span>
+</div>
+
+<div class="trk-search">
+  <label for="trk-gq" class="trk-search-label">بحث عن طالب</label>
+  <input id="trk-gq" type="search" class="msk2-input" placeholder="اكتب اسم الطالب أو كوده…" autocomplete="off">
+</div>
+
+<form method="post" action="/admin/tracks/groups/save" id="trk-groups-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
+
+  <div class="trk-groups">
+    <% groups.forEach((g, gi) => { %>
+      <section class="trk-card trk-group" data-group="<%= g.id %>">
+        <div class="trk-group-head">
+          <span class="trk-group-num">مجموعة <%= gi + 1 %></span>
+          <span class="trk-group-count"><%= g.members.length %> طالب</span>
+        </div>
+
+        <label class="trk-lbl" for="g-<%= g.id %>-name">اسم المجموعة</label>
+        <input class="msk2-input" id="g-<%= g.id %>-name" name="g_<%= g.id %>_name" value="<%= g.name %>" placeholder="مثال: مجموعة النخبة">
+
+        <label class="trk-lbl" for="g-<%= g.id %>-title">اسم المشروع</label>
+        <input class="msk2-input" id="g-<%= g.id %>-title" name="g_<%= g.id %>_project_title" value="<%= g.project_title %>" placeholder="مثال: أثر الذكاء الاصطناعي على التعليم">
+
+        <label class="trk-lbl" for="g-<%= g.id %>-main">السؤال الرئيسي</label>
+        <textarea class="msk2-input trk-textarea" id="g-<%= g.id %>-main" name="g_<%= g.id %>_main_question" rows="2" placeholder="السؤال الرئيسي للمشروع"><%= g.main_question %></textarea>
+
+        <label class="trk-lbl" for="g-<%= g.id %>-sub">الأسئلة الفرعية <small>(سؤال في كل سطر)</small></label>
+        <textarea class="msk2-input trk-textarea" id="g-<%= g.id %>-sub" name="g_<%= g.id %>_sub_questions" rows="3" placeholder="سؤال فرعي في كل سطر"><%= g.sub_questions %></textarea>
+
+        <div class="trk-members">
+          <% g.members.forEach((m) => { %>
+            <div class="trk-member" data-name="<%= m.name %>" data-code="<%= m.code %>">
+              <div class="trk-member-who"><strong><%= m.name %></strong><small><%= m.code %></small></div>
+              <input class="msk2-input trk-member-task" name="m_<%= m.id %>_task" value="<%= m.group_task %>" placeholder="المطلوب منه في المشروع" aria-label="المطلوب من <%= m.name %>">
+              <select class="msk2-select trk-member-group" name="m_<%= m.id %>_group" aria-label="مجموعة <%= m.name %>">
+                <% groups.forEach((gg, ii) => { %>
+                  <option value="<%= gg.id %>" <%= m.group_id === gg.id ? 'selected' : '' %>><%= gg.name || ('مجموعة ' + (ii + 1)) %></option>
+                <% }) %>
+                <option value="" <%= !m.group_id ? 'selected' : '' %>>بدون مجموعة</option>
+              </select>
+            </div>
+          <% }) %>
+        </div>
+
+        <div class="trk-files">
+          <div class="trk-files-head">ملفات المشروع <small>(PDF · PowerPoint · HTML · ZIP — حد أقصى <%= projectMaxMb %> ميجا)</small></div>
+          <% (g.files || []).forEach((f) => { %>
+            <div class="trk-file">
+              <span class="trk-file-kind trk-kind--<%= f.kind %>"><%= f.kind === 'pptx' || f.kind === 'ppt' ? 'PPT' : f.kind.toUpperCase() %></span>
+              <span class="trk-file-name"><%= f.title || f.file_name %></span>
+              <span class="trk-file-size"><%= (f.byte_size / 1048576).toFixed(1) %> م.ب</span>
+              <a class="trk-file-link" href="/projects/file/<%= f.id %>" target="_blank" rel="noopener">عرض</a>
+              <a class="trk-file-link" href="/projects/file/<%= f.id %>?dl=1">تحميل</a>
+              <button class="trk-file-del" type="submit" form="del-<%= f.id %>">مسح</button>
+            </div>
+          <% }) %>
+          <div class="trk-upload" data-upload data-class="<%= current ? current.id : '' %>" data-group="<%= g.id %>" data-csrf="<%= csrf %>">
+            <input class="msk2-input trk-upload-title" type="text" placeholder="اسم الملف اللي هيظهر للطلبة">
+            <input class="trk-upload-input" type="file" accept=".pdf,.ppt,.pptx,.html,.htm,.zip">
+            <button class="msk2-btn msk2-btn--primary trk-upload-btn" type="button">ارفع الملف</button>
+            <span class="trk-upload-status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+    <% }) %>
+  </div>
+
+  <div class="trk-save">
+    <span class="trk-save-note">التغييرات في بيانات المجموعات بتتحفظ لما تدوس حفظ</span>
+    <button class="msk2-btn msk2-btn--primary" type="submit">حفظ بيانات المجموعات</button>
+  </div>
+</form>
+
+<% groups.forEach((g) => { (g.files || []).forEach((f) => { %>
+  <form id="del-<%= f.id %>" method="post" action="/admin/projects/file/<%= f.id %>/delete" hidden>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+  </form>
+<% }); }); %>
+
+<script>
+(function () {
+  var q = document.getElementById('trk-gq');
+  var members = [].slice.call(document.querySelectorAll('.trk-member'));
+  if (q) {
+    q.addEventListener('input', function () {
+      var term = (q.value || '').trim().toLowerCase();
+      members.forEach(function (m) {
+        var hay = (m.getAttribute('data-name') + ' ' + m.getAttribute('data-code')).toLowerCase();
+        m.hidden = !!term && hay.indexOf(term) === -1;
+      });
+    });
+  }
+  var MAX = <%= projectMaxMb %> * 1024 * 1024;
+  document.querySelectorAll('[data-upload]').forEach(function (box) {
+    var btn = box.querySelector('.trk-upload-btn');
+    var input = box.querySelector('.trk-upload-input');
+    var title = box.querySelector('.trk-upload-title');
+    var status = box.querySelector('.trk-upload-status');
+    btn.addEventListener('click', function () {
+      var file = input.files && input.files[0];
+      if (!file) { status.textContent = 'اختار ملف الأول.'; return; }
+      if (file.size > MAX) { status.textContent = 'الملف أكبر من <%= projectMaxMb %> ميجا — صغّره وجرّب تاني.'; return; }
+      btn.disabled = true;
+      status.textContent = 'بيرفع… (' + (file.size / 1048576).toFixed(1) + ' ميجا)';
+      var reader = new FileReader();
+      reader.onload = function () {
+        var base64 = String(reader.result).split(',')[1] || '';
+        fetch('/admin/projects/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            _csrf: box.getAttribute('data-csrf'),
+            class_id: box.getAttribute('data-class'),
+            group_id: box.getAttribute('data-group'),
+            title: title.value.trim() || file.name,
+            filename: file.name,
+            mime: file.type || '',
+            data: base64
+          })
+        }).then(function (r) { return r.json().catch(function () { return {}; }); })
+          .then(function (j) { status.textContent = j.ok ? 'اترفع.' : (j.error || 'الرفع فشل.'); if (j.ok) location.reload(); })
+          .catch(function (e) { status.textContent = 'الرفع فشل: ' + e.message; })
+          .finally(function () { btn.disabled = false; });
+      };
+      reader.onerror = function () { status.textContent = 'مقدرتش أقرا الملف.'; btn.disabled = false; };
+      reader.readAsDataURL(file);
+    });
+  });
+})();
+</script>
+<% } %>
+<% } %>
 <%- include('../partials/foot') %>

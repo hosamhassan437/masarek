@@ -1,13 +1,13 @@
 <%# شبكة أقسام المنصة — بتتحط في الرئيسية بعد كارت الترحيب %>
 <% if (typeof user !== 'undefined' && user) { %>
-<% const TONES = {'/':'blue','/admin':'blue','/curriculum':'green','/admin/courses':'green','/lessons':'sky','/admin/lessons':'sky','/sessions':'teal','/admin/sessions':'teal','/books':'amber','/admin/books':'amber','/dates':'red','/admin/dates':'red','/exams':'orange','/admin/exams':'orange','/qureo':'navy','/certificate':'gold','/progress':'violet','/admin/progress':'violet','/admin/students':'indigo','/admin/tracks':'indigo','/admin/stats':'teal','/admin/notifications':'pink','/admin/assistant':'purple','/admin/accounts':'slate','/finance':'emerald'}; %>
+<% const TONES = {'/':'blue','/admin':'blue','/curriculum':'green','/admin/courses':'green','/lessons':'sky','/admin/lessons':'sky','/sessions':'teal','/admin/sessions':'teal','/books':'amber','/admin/books':'amber','/dates':'red','/admin/dates':'red','/exams':'orange','/admin/exams':'orange','/qureo':'navy','/certificate':'gold','/progress':'violet','/admin/progress':'violet','/admin/students':'indigo','/admin/tracks':'indigo','/projects':'indigo','/admin/stats':'teal','/admin/notifications':'pink','/admin/assistant':'purple','/admin/accounts':'slate','/finance':'emerald'}; %>
 
 <% const navItems = user.role === 'teacher'
     ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/tracks','المسارات','layers'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/accounts','الحسابات','key']]
     : (() => {
         const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/sessions','الحصص','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
         if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
-        items.push(['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
+        items.push(['/projects','المشروعات','layers'],['/certificate','شهادتي','award'],['/progress','التقدم','chart']);
         return items;
       })(); %>
   <nav class="msk2-tabs" aria-label="أقسام المنصة">
