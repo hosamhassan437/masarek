@@ -40,10 +40,13 @@
     <% }) %>
   </nav>
   <div class="msk2-drawer-foot">
+    <%# الطالب مبيغيّرش كلمة السر (كلمة سر الفصل موحدة) — اللينك للمعلم بس %>
+    <% if (dTeacher) { %>
     <a class="msk2-drawer-link" href="/password">
       <span class="msk2-drawer-ico"><%- include('icon', { name: 'key', size: 18 }) %></span>
       <span>كلمة السر</span>
     </a>
+    <% } %>
     <form method="post" action="/logout">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button class="msk2-drawer-link msk2-drawer-logout" type="submit">

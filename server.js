@@ -2256,11 +2256,62 @@ app.get('/admin/stats', teacherOnly, async (req, res, next) => {
 
 /* ============================ 404 و الأخطاء ============================ */
 
-app.use((req, res) => res.status(404).send('الصفحة مش موجودة.'));
+function errorPage(status, title, message) {
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} — مسارك</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    font-family: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(120% 90% at 85% 0%, #eaf3fc 0%, #f7fbff 45%, #eef5fb 100%);
+    color: #12263d; }
+  @media (prefers-color-scheme: dark) {
+    body { background: radial-gradient(120% 90% at 85% 0%, #16283a 0%, #0b141d 55%, #0e1a26 100%); color: #e8eef6; }
+    .card { background: rgb(255 255 255 / 0.06) !important; border-color: rgb(255 255 255 / 0.12) !important; }
+    .btn { background: rgb(158 199 232 / 0.16) !important; color: #cfe4f7 !important; border-color: rgb(158 199 232 / 0.3) !important; }
+    .code { color: rgb(158 199 232 / 0.6) !important; }
+  }
+  .card { max-width: 460px; width: 100%; padding: 26px 24px; border-radius: 22px; text-align: center;
+    background: rgb(255 255 255 / 0.78); border: 1px solid rgb(255 255 255 / 0.6);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 22px 44px -30px rgb(11 31 51 / 0.7);
+    -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); }
+  .code { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; color: rgb(47 93 138 / 0.35); line-height: 1; margin: 0 0 6px; }
+  h1 { margin: 0 0 8px; font-size: 20px; }
+  p { margin: 0 0 18px; font-size: 13.5px; line-height: 1.9; color: inherit; opacity: 0.82; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+    border-radius: 13px; border: 1px solid rgb(47 93 138 / 0.25); background: #fff; color: #1b4b73;
+    font-weight: 700; font-size: 13.5px; text-decoration: none; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <p class="code">${status}</p>
+    <h1>${title}</h1>
+    <p>${message}</p>
+    <a class="btn" href="/">الرجوع للرئيسية</a>
+  </main>
+</body>
+</html>`;
+}
+
+app.use((req, res) => {
+  if (req.path.startsWith('/api/') || (req.get('accept') || '').includes('application/json')) {
+    return res.status(404).json({ ok: false, error: 'الصفحة مش موجودة.' });
+  }
+  res.status(404).type('html').send(errorPage(404, 'الصفحة مش موجودة', 'يمكن اللينك قديم أو فيه غلطة في الحروف. جرّب ترجع للرئيسية وتكمل من هناك.'));
+});
 
 app.use((err, req, res, next) => {
   console.error('[error]', err);
-  res.status(500).send('حصل خطأ في السيرفر. جرّب تحديث الصفحة.');
+  if (req.path.startsWith('/api/') || (req.get('accept') || '').includes('application/json')) {
+    return res.status(500).json({ ok: false, error: 'حصل خطأ في السيرفر.' });
+  }
+  res.status(500).type('html').send(errorPage(500, 'حصل خطأ في السيرفر', 'الخطأ وصلنا في اللوج. جرّب تحديث الصفحة، ولو اتكرر بلّغ المستر.'));
 });
 
 /* ============================ التشغيل ============================ */
