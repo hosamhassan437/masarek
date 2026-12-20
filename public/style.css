@@ -2379,3 +2379,14 @@ dialog:has(form), .msk2-card:has(form), .msk2-card:has(.table-wrap) {
 [data-theme="dark"] .msk2-exam-date, [data-theme="dark"] .day-count { color: #9ec7e8; }
 [data-theme="dark"] .msk2-classbtn-arrow { color: #9ec7e8; }
 [data-theme="dark"] .card-icon { color: #9ec7e8; background: rgb(158 199 232 / 0.14); }
+
+/* أيقونات اللغات في الوضع الليلي: ألوان أفتح تبان على الغامق */
+[data-theme="dark"] .msk2-lang--js .msk2-lang-well,
+[data-theme="dark"] .msk2-langchip--js .msk2-langchip-well { color: #a8cdea; background: rgb(158 199 232 / 0.14); }
+[data-theme="dark"] .msk2-lang--py .msk2-lang-well,
+[data-theme="dark"] .msk2-langchip--py .msk2-langchip-well { color: #93d6c4; background: rgb(147 214 196 / 0.12); }
+[data-theme="dark"] .msk2-lang--html .msk2-lang-well,
+[data-theme="dark"] .msk2-langchip--html .msk2-langchip-well { color: #b3bdf0; background: rgb(179 189 240 / 0.12); }
+[data-theme="dark"] .msk2-lang--sql .msk2-lang-well,
+[data-theme="dark"] .msk2-langchip--sql .msk2-langchip-well { color: #8fd9b6; background: rgb(143 217 182 / 0.12); }
+[data-theme="dark"] .msk2-lang-well svg text, [data-theme="dark"] .msk2-langchip-well svg text { fill: currentColor; }
