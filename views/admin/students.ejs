@@ -3,6 +3,7 @@
   <h1>الطلاب</h1>
   <p><%= students.length %> طالب في القائمة الحالية.</p>
   <div class="form-actions" style="margin-top:10px">
+    <a class="btn primary small" href="/admin/students/new<%= classId ? '?class=' + classId : '' %>">+ إضافة طالب</a>
     <a class="btn small soft" href="/admin/students/names<%= classId ? '?class=' + classId : '' %>">تحديث الأسماء من قائمة</a>
     <a class="btn small soft" href="/admin/tracks<%= classId ? '?class=' + classId : '' %>">مسارات الطلبة</a>
   </div>
@@ -38,8 +39,8 @@
   <% } else { %>
     <div class="rows">
       <% students.forEach((s) => { %>
-        <a class="row row-link" href="/admin/students/<%= s.id %>">
-          <div class="row-main">
+        <div class="row">
+          <a class="row-link row-main" href="/admin/students/<%= s.id %>">
             <div class="row-name"><%= s.name %><% if (!s.active) { %> <span class="chip">موقوف</span><% } %></div>
             <div class="row-detail">
               <span class="code"><%= s.code %></span> · <%= s.class_name || 'من غير فصل' %>
@@ -47,29 +48,18 @@
               <% if (s.avg_score !== null && s.avg_score !== undefined) { %> · متوسط <%= s.avg_score %><% } %>
               · <% if (s.cert_at) { %>شهادة صادرة <%= U.fmtDate(s.cert_at) %><% } else { %>بدون شهادة<% } %>
             </div>
-          </div>
-        </a>
+          </a>
+          <a class="btn small danger row-del" href="/admin/students/<%= s.id %>/delete" title="حذف <%= s.name %> نهائيًا">حذف</a>
+        </div>
       <% }) %>
     </div>
   <% } %>
 </div>
 
-<details class="card">
-  <summary class="summary">إضافة طالب جديد</summary>
-  <form class="form" method="post" action="/admin/students" style="margin-top:14px">
-    <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <div class="form-row">
-      <div class="field"><label for="name">الاسم</label><input id="name" name="name" type="text" required></div>
-      <div class="field"><label for="code">الكود</label><input id="code" name="code" type="text" placeholder="S1-34" required></div>
-    </div>
-    <div class="field">
-      <label for="class_id">الفصل</label>
-      <select id="class_id" name="class_id" required>
-        <% classes.forEach((c) => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
-      </select>
-    </div>
-    <div class="form-actions"><button class="btn primary" type="submit">إضافة</button></div>
-    <p class="hint">هيتولّد كود دخول وكلمة سر أولية، وتظهر لك مرة واحدة في كشف الحسابات.</p>
-  </form>
-</details>
+<div class="card">
+  <div class="form-actions">
+    <a class="btn primary" href="/admin/students/new<%= classId ? '?class=' + classId : '' %>">+ إضافة طالب جديد</a>
+  </div>
+  <p class="hint">الكود بيتولّد أوتوماتيك بالترتيب (S1-34 / S2-63)، وكلمة السر هي الموحدة بتاعة الفصل — والطالب يدخل بيها على طول.</p>
+</div>
 <%- include('../partials/foot') %>

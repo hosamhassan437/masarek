@@ -2073,3 +2073,7 @@ a.msk2-brand { text-decoration: none; color: inherit; }
 /* أزرار «ضيف طالب» تحت كروت الفصول في لوحة المعلم */
 .msk2-classadd { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .msk2-classadd .msk2-btn { font-size: 12.5px; padding: 8px 12px; }
+
+/* زر «حذف» جنب كل طالب في قايمة الطلاب */
+.rows .row { align-items: center; }
+.row-del { flex: none; }

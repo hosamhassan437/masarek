@@ -5,8 +5,8 @@
     <p>اكتب اسم الطالب، والكود بيتولّد لوحده بالترتيب — تقدر تعدّله قبل الحفظ.</p>
   </div>
   <div class="trk-head-actions">
-    <a class="msk2-btn" href="/admin/students<%= classId ? '?class=' + classId : '' %>">قايمة الطلاب</a>
-    <a class="msk2-btn" href="/admin/tracks<%= classId ? '?class=' + classId : '' %>">المسارات</a>
+    <a class="btn" href="/admin/students<%= classId ? '?class=' + classId : '' %>">قايمة الطلاب</a>
+    <a class="btn" href="/admin/tracks<%= classId ? '?class=' + classId : '' %>">المسارات</a>
   </div>
 </div>
 
@@ -21,9 +21,9 @@
   <div class="trk-added-row"><span>كلمة السر</span><strong class="trk-code"><%= added.initial_password %></strong></div>
   <p class="trk-muted">دي كلمة السر الموحدة زي باقي طلبة الفصل — الطالب يقدر يدخل بيها على طول من صفحة الدخول، من غير ما يغيّرها.</p>
   <div class="trk-head-actions">
-    <a class="msk2-btn msk2-btn--primary" href="/admin/students/new?class=<%= added.class_id %>">ضيف طالب تاني</a>
-    <a class="msk2-btn" href="/admin/students/<%= added.id %>">ملف الطالب</a>
-    <a class="msk2-btn" href="/admin/tracks?class=<%= added.class_id %>">شوفه في المسارات</a>
+    <a class="btn primary" href="/admin/students/new?class=<%= added.class_id %>">ضيف طالب تاني</a>
+    <a class="btn" href="/admin/students/<%= added.id %>">ملف الطالب</a>
+    <a class="btn" href="/admin/tracks?class=<%= added.class_id %>">شوفه في المسارات</a>
   </div>
 </section>
 <% } %>
@@ -51,7 +51,7 @@
     </label>
     <p class="trk-muted">كلمة السر هتكون الموحدة بتاعة الفصل، والطالب هيدخل بيها على طول. وبعد الإضافة هتشوف الاسم والكود وكلمة السر في شاشة تأكيد.</p>
     <div class="trk-head-actions">
-      <button class="msk2-btn msk2-btn--primary" type="submit">ضيف الطالب</button>
+      <button class="btn primary" type="submit">ضيف الطالب</button>
     </div>
   </form>
 </section>
