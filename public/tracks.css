@@ -182,4 +182,6 @@
    فبنخفيه هنا وبيفضل موجود في باقي الصفحات من القائمة الجانبية */
 @media (max-width: 560px) {
   .fikr-fab, .fikr-teaser { display: none !important; }
+  /* مساحة كافية تحت آخر كارت عشان شريط الحفظ الثابت والشريط السفلي ما يغطوهوش */
+  body { padding-bottom: 210px !important; }
 }
