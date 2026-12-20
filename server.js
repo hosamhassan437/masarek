@@ -1754,7 +1754,7 @@ function csrfHeaderOk(req) {
   return !!(sent && expected && sent === expected);
 }
 
-app.post('/admin/projects/upload/start', teacherOnly, async (req, res, next) => {
+app.post('/admin/projects/upload/start', teacherOnly, express.json({ limit: '64kb' }), async (req, res, next) => {
   try {
     if (!csrfHeaderOk(req) && !(req.body && req.body._csrf)) return res.status(403).json({ ok: false, error: 'الجلسة انتهت — حدّث الصفحة.' });
     if (!storage.enabled()) return res.status(503).json({ ok: false, error: 'التخزين الخارجي مش مضبوط على السيرفر.' });
