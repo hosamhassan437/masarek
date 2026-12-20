@@ -1888,8 +1888,13 @@ app.get('/projects/file/:id', signedIn, async (req, res, next) => {
   try {
     const file = await projects.getFile(Number(req.params.id));
     if (!file) return res.status(404).send('الملف مش موجود.');
-    if (req.user.role !== 'teacher' && Number(file.class_id) !== Number(req.user.class_id)) {
-      return res.status(403).send('الملف مش تبع فصلك.');
+    if (req.user.role !== 'teacher') {
+      // الصلاحية على السيرفر: نفس الفصل، وبالنسبة لملفات المشروعات نفس المجموعة كمان
+      const sameClass = Number(file.class_id) === Number(req.user.class_id);
+      const sameGroup = file.group_id == null || Number(file.group_id) === Number(req.user.group_id || 0);
+      if (!sameClass || !sameGroup) {
+        return res.status(403).send(sameClass ? 'الملف مش تبع مجموعتك.' : 'الملف مش تبع فصلك.');
+      }
     }
     const download = String(req.query.dl || '') === '1';
     if (file.storage === 'gh' && file.gh_asset_id) {
