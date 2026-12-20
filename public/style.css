@@ -2252,21 +2252,21 @@ body.drawer-open { overflow: hidden; }
   .msk2-drawer { -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
 }
 
-/* ===== بلور أقوى: زجاج آيفون بجد (شفافية أعلى + blur 40) ===== */
+/* ===== زجاج آيفون: بلور قوي + شفافية متوازنة (تعبئة أعلى) ===== */
 .msk2-drawer {
-  background: rgb(255 255 255 / 0.50) !important;
+  background: rgb(255 255 255 / 0.78) !important;
   -webkit-backdrop-filter: blur(40px) saturate(215%);
   backdrop-filter: blur(40px) saturate(215%);
 }
-.msk2-drawer-head { background: rgb(255 255 255 / 0.20); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.msk2-drawer-foot { background: rgb(255 255 255 / 0.18); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.msk2-drawer-head { background: rgb(255 255 255 / 0.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.msk2-drawer-foot { background: rgb(255 255 255 / 0.50); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .msk2-drawer-link {
   font-weight: 800;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
 }
-.msk2-drawer-ico { background: rgb(255 255 255 / 0.48); }
+.msk2-drawer-ico { background: rgb(255 255 255 / 0.72); }
 [data-theme="dark"] .msk2-drawer {
-  background: rgb(10 18 28 / 0.55) !important;
+  background: rgb(10 18 28 / 0.72) !important;
   -webkit-backdrop-filter: blur(40px) saturate(200%);
   backdrop-filter: blur(40px) saturate(200%);
 }
@@ -2277,12 +2277,12 @@ body.drawer-open { overflow: hidden; }
 
 /* الهيدر: بلور أقوى وشفافية أعلى */
 .msk2-appbar {
-  background: rgb(255 255 255 / 0.55) !important;
+  background: rgb(255 255 255 / 0.78) !important;
   -webkit-backdrop-filter: blur(34px) saturate(200%);
   backdrop-filter: blur(34px) saturate(200%);
 }
 [data-theme="dark"] .msk2-appbar {
-  background: rgb(12 20 30 / 0.62) !important;
+  background: rgb(12 20 30 / 0.72) !important;
   -webkit-backdrop-filter: blur(34px) saturate(180%);
   backdrop-filter: blur(34px) saturate(180%);
 }
