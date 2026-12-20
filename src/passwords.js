@@ -26,7 +26,7 @@ function randomPassword(len = 8) {
 async function assignForClass(classId, { apply = false, length = 8 } = {}) {
   const students = await db.all(
     `SELECT id, code, name FROM users
-      WHERE role = 'student' AND active AND class_id = $1
+      WHERE role = 'student' AND active AND deleted_at IS NULL AND class_id = $1
       ORDER BY code`,
     [classId]
   );

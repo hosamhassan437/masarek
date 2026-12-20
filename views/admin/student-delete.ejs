@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <div class="page-head">
-  <h1>حذف طالب نهائيًا</h1>
-  <p>الخطوة دي مش ليها رجوع. راجع الاسم والكود قبل التأكيد.</p>
+  <h1>حذف طالب</h1>
+  <p>الطالب هيتنقل لسلة المحذوفين، ومش هيقدر يدخل المنصة. بياناته بتفضل محفوظة وترجع زي ما هي لو رجّعته.</p>
 </div>
 
 <div class="trk-card">
@@ -9,22 +9,21 @@
   <p class="trk-muted"><%= student.code %><%= student.class_name ? ' · ' + student.class_name : '' %><%= student.track_name ? ' · ' + student.track_name : '' %></p>
 
   <div class="trk-del-list">
-    <strong>هيتمسح نهائيًا:</strong>
+    <strong>هيحصل إيه:</strong>
     <ul>
-      <li>حساب الطالب نفسه — مش هيقدر يدخل المنصة تاني.</li>
-      <li>الدرجات (<%= counts.grades %>) والشهادات (<%= counts.certificates %>).</li>
-      <li>تقدّم QUREO وتقدّم المواد وكل بياناته الدراسية.</li>
-      <li>رسايل «فكر» (<%= counts.messages %>) والإشعارات (<%= counts.notifications %>).</li>
-      <li>أي مجموعة أو مسار متعلق بيه على حسابه.</li>
+      <li>حسابه بيتقفل — مش هيقدر يدخل المنصة.</li>
+      <li>بيتشال من قوايم الطلبة والدرجات والكشوف والإحصائيات.</li>
+      <li>بياناته بتفضل زي ما هي: الدرجات (<%= counts.grades %>) والشهادات (<%= counts.certificates %>) ورسايل «فكر» (<%= counts.messages %>) والإشعارات (<%= counts.notifications %>).</li>
+      <li>تلاقيه في تاب «المحذوفين» وتقدر ترجّعه بضغطة.</li>
     </ul>
-    <p class="trk-muted">اللي بيفضل: عدّادات التحليلات العامة (زيارات الصفحات) لكن من غير أي ربط باسمه.</p>
+    <p class="trk-muted">الحذف النهائي بقى من صفحة المحذوفين بس، وبتأكيد.</p>
   </div>
 
   <form method="post" action="/admin/students/<%= student.id %>/delete" class="trk-del-actions">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="back" value="<%= back %>">
     <a class="msk2-btn" href="<%= back %>">رجوع من غير حذف</a>
-    <button class="msk2-btn trk-danger" type="submit">أيوه، احذف الطالب نهائيًا</button>
+    <button class="msk2-btn trk-danger" type="submit">أيوه، انقل الطالب للمحذوفين</button>
   </form>
 </div>
 <%- include('../partials/foot') %>

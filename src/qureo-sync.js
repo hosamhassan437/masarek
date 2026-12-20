@@ -12,7 +12,7 @@ async function candidates() {
   return db.all(
     `SELECT u.id, u.code, u.name, u.class_id, u.qureo_username, u.qureo_password_enc
        FROM users u
-      WHERE u.role = 'student' AND u.active AND NOT u.qureo_sync_disabled
+      WHERE u.role = 'student' AND u.active AND u.deleted_at IS NULL AND NOT u.qureo_sync_disabled
         AND u.qureo_username IS NOT NULL AND u.qureo_username <> ''
         AND u.qureo_password_enc IS NOT NULL
       ORDER BY u.code`,

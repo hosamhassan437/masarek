@@ -22,7 +22,7 @@ async function notifyClass(classId, opts) {
       `INSERT INTO public.notifications (student_id, kind, title, body, link, dedupe_key)
        SELECT u.id, $1, $2, $3, $4, $5
          FROM public.users u
-        WHERE u.role = 'student' AND u.active
+        WHERE u.role = 'student' AND u.active AND u.deleted_at IS NULL
           AND ($6::int IS NULL OR u.class_id = $6)
        ON CONFLICT DO NOTHING`,
       [kind, title, body, link, dedupe, classId || null]

@@ -314,3 +314,14 @@ CREATE TABLE IF NOT EXISTS public.assistant_usage (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS assistant_usage_day_idx ON public.assistant_usage (created_at DESC, provider);
+
+-- ============================================================
+-- [20261221] سلة محذوفين: حذف الطالب بقى soft delete (deleted_at)
+-- بدل المسح النهائي، عشان يقدر يرجّعه من تاب «المحذوفين».
+-- ============================================================
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+-- الكود كان UNIQUE على مستوى الجدول. بقى فريد بين الطلبة اللي مش محذوفين بس،
+-- عشان لو طالب اتمسح نقدر نضيف طالب جديد بنفس الكود من غير تعارض.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_code_key;
+CREATE UNIQUE INDEX IF NOT EXISTS users_code_live_uniq ON users (code) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS users_deleted_idx ON users (deleted_at) WHERE deleted_at IS NOT NULL;

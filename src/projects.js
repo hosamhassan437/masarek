@@ -105,12 +105,12 @@ function kindOf(filename) {
 async function listGroups(classId) {
   await ensure();
   const groups = await db.all(
-    `SELECT g.*, (SELECT count(*)::int FROM users u WHERE u.group_id = g.id) AS members
+    `SELECT g.*, (SELECT count(*)::int FROM users u WHERE u.group_id = g.id AND u.deleted_at IS NULL) AS members
        FROM public.project_groups g WHERE g.class_id = $1 ORDER BY g.sort, g.id`, [classId]
   );
   const members = await db.all(
     `SELECT u.id, u.code, u.name, u.group_id, u.group_task
-       FROM users u WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.name`, [classId]
+       FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1 ORDER BY u.name`, [classId]
   );
   const files = await db.all(
     `SELECT id, group_id, title, file_name, mime_type, kind, byte_size, sha256, created_at
@@ -162,7 +162,7 @@ async function saveGroups(classId, body) {
     );
     changed++;
   }
-  const members = await db.all('SELECT id FROM users WHERE role = \'student\' AND class_id = $1', [classId]);
+  const members = await db.all('SELECT id FROM users WHERE role = \'student\' AND deleted_at IS NULL AND class_id = $1', [classId]);
   for (const m of members) {
     const taskKey = 'm_' + m.id + '_task';
     const groupKey = 'm_' + m.id + '_group';

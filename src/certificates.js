@@ -69,7 +69,7 @@ async function coverage() {
             count(c.student_id)::int with_certificate,
             count(*) FILTER (WHERE c.student_id IS NULL)::int without_certificate
        FROM users u LEFT JOIN certificates c ON c.student_id = u.id
-      WHERE u.role = 'student'`
+      WHERE u.role = 'student' AND u.deleted_at IS NULL`
   );
 }
 

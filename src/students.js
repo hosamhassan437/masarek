@@ -21,7 +21,7 @@ function pad2(n) {
 /** بادئة الأكواد المستخدمة فعلًا في الفصل (S1 / S2 …) وأعلى رقم وصلوا له. */
 async function codePattern(classId) {
   const rows = await db.all(
-    `SELECT code FROM users WHERE role = 'student' AND class_id = $1
+    `SELECT code FROM users WHERE role = 'student' AND deleted_at IS NULL AND class_id = $1
        AND code ~ '^[A-Za-z]{1,3}[0-9]{0,2}-[0-9]{1,4}$'`,
     [classId]
   );
@@ -84,7 +84,7 @@ async function addStudent({ classId, name, code }) {
   if (!CODE_RE.test(finalCode)) {
     throw new Error('الكود بالشكل ده: S2-63 — حروف إنجليزي وشرطة وأرقام.');
   }
-  const taken = await db.one('SELECT id FROM users WHERE upper(code) = $1', [finalCode]);
+  const taken = await db.one('SELECT id FROM users WHERE upper(code) = $1 AND deleted_at IS NULL', [finalCode]);
   if (taken) throw new Error('الكود ' + finalCode + ' مستخدم قبل كده — غيّره أو سيبه فاضي وأنا أولّد واحد.');
 
   const password = await unifiedPassword(classId);
@@ -102,7 +102,7 @@ async function addStudent({ classId, name, code }) {
 }
 
 async function classCounts() {
-  const rows = await db.all("SELECT class_id, count(*)::int AS n FROM users WHERE role = 'student' GROUP BY class_id");
+  const rows = await db.all("SELECT class_id, count(*)::int AS n FROM users WHERE role = 'student' AND deleted_at IS NULL GROUP BY class_id");
   const map = {};
   rows.forEach((r) => { map[r.class_id] = r.n; });
   return map;

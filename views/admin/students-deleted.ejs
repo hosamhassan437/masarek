@@ -1,0 +1,33 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>المحذوفين</h1>
+  <p><%= rows.length ? rows.length + ' طالب في السلة — بياناتهم كلها لسه محفوظة وتقدر ترجّعهم في أي وقت.' : 'السلة فاضية.' %></p>
+  <div class="form-actions" style="margin-top:10px">
+    <a class="btn small soft" href="/admin/students">رجوع لقايمة الطلاب</a>
+  </div>
+</div>
+
+<div class="card">
+  <% if (!rows.length) { %>
+    <div class="empty">مفيش طلبة محذوفين. أي طالب تحذفه من قايمة الطلاب هييجي هنا بدل ما يتمسح خالص.</div>
+  <% } else { %>
+    <div class="rows">
+      <% rows.forEach((s) => { %>
+        <div class="row">
+          <span class="row-main">
+            <span class="row-name"><%= s.name %></span>
+            <span class="row-detail">
+              <strong><%= s.code %></strong><%= s.class_name ? ' · ' + s.class_name : '' %><%= s.when ? ' · اتحذف ' + s.when : '' %>
+            </span>
+          </span>
+          <form method="post" action="/admin/students/<%= s.id %>/restore" class="trk-del-actions">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn small primary" type="submit">استرجاع</button>
+          </form>
+          <a class="btn small danger row-del" href="/admin/students/<%= s.id %>/purge" title="حذف نهائي لـ <%= s.name %>">حذف نهائي</a>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

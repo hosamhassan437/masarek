@@ -207,7 +207,7 @@ app.post('/login', async (req, res, next) => {
     if (auth.tooManyAttempts(key)) {
       return res.status(429).render('login', { title: 'تسجيل الدخول', code, error: 'محاولات دخول كتير. استنى 10 دقايق وجرّب تاني.' });
     }
-    const user = await db.one('SELECT * FROM users WHERE upper(code) = $1 AND active', [code]);
+    const user = await db.one('SELECT * FROM users WHERE upper(code) = $1 AND active AND deleted_at IS NULL', [code]);
     if (!user || !auth.verifyPassword(password, user.password_hash)) {
       auth.noteFailure(key);
       return res.status(401).render('login', { title: 'تسجيل الدخول', code, error: 'الكود أو كلمة السر غلط.' });
@@ -787,7 +787,7 @@ app.post('/admin/assistant', teacherOnly, auth.checkCsrf, async (req, res, next)
 app.get('/admin', teacherOnly, async (req, res, next) => {
   try {
     const stats = await db.one(
-      `SELECT (SELECT count(*)::int FROM users WHERE role = 'student' AND active) AS students,
+      `SELECT (SELECT count(*)::int FROM users WHERE role = 'student' AND active AND deleted_at IS NULL) AS students,
               (SELECT count(*)::int FROM classes) AS classes,
               (SELECT count(*)::int FROM qureo_progress WHERE certificate_on IS NOT NULL) AS certificates,
               (SELECT count(*)::int FROM grades WHERE score IS NOT NULL) AS grades`
@@ -799,12 +799,12 @@ app.get('/admin', teacherOnly, async (req, res, next) => {
     const pending = await db.all(
       `SELECT e.*, c.name AS class_name,
               (SELECT count(*)::int FROM grades g WHERE g.exam_id = e.id AND g.score IS NOT NULL) AS graded,
-              (SELECT count(*)::int FROM users u WHERE u.class_id = e.class_id AND u.role = 'student' AND u.active) AS total
+              (SELECT count(*)::int FROM users u WHERE u.class_id = e.class_id AND u.role = 'student' AND u.active AND u.deleted_at IS NULL) AS total
          FROM exams e JOIN classes c ON c.id = e.class_id
         ORDER BY (e.exam_date IS NULL), e.exam_date DESC LIMIT 6`
     );
     const classes = await db.all(
-      `SELECT c.*, (SELECT count(*)::int FROM users u WHERE u.class_id = c.id AND u.role='student') AS students
+      `SELECT c.*, (SELECT count(*)::int FROM users u WHERE u.class_id = c.id AND u.role='student' AND u.deleted_at IS NULL) AS students
          FROM classes c ORDER BY c.sort, c.id`
     );
     // توكن المزامنة: بيظهر للمعلم بس، وجوه صفحة مش بتتخزن في الكاش.
@@ -839,7 +839,7 @@ app.get('/admin/students', teacherOnly, async (req, res, next) => {
     const q = String(req.query.q || '').trim();
     const classId = Number(req.query.class || 0) || null;
     const params = [];
-    const where = ["u.role = 'student'"];
+    const where = ["u.role = 'student'", 'u.deleted_at IS NULL'];
     if (q) { params.push(`%${q}%`); where.push(`(u.name ILIKE $${params.length} OR u.code ILIKE $${params.length})`); }
     if (classId) { params.push(classId); where.push(`u.class_id = $${params.length}`); }
     const students = await db.all(
@@ -853,7 +853,8 @@ app.get('/admin/students', teacherOnly, async (req, res, next) => {
       params
     );
     const classes = await db.all('SELECT * FROM classes ORDER BY sort, id');
-    res.render('admin/students', { title: 'الطلاب', students, classes, q, classId });
+    const gone = await db.one("SELECT count(*)::int AS n FROM users WHERE role = 'student' AND deleted_at IS NOT NULL");
+    res.render('admin/students', { title: 'الطلاب', students, classes, q, classId, deletedCount: gone ? gone.n : 0 });
   } catch (err) { next(err); }
 });
 
@@ -865,7 +866,7 @@ app.post('/admin/students', teacherOnly, auth.checkCsrf, async (req, res, next) 
     if (!name || !code || !classId) {
       return res.redirect('/admin/students?err=' + encodeURIComponent('الاسم والكود والفصل مطلوبين.'));
     }
-    const exists = await db.one('SELECT 1 AS x FROM users WHERE upper(code) = $1', [code]);
+    const exists = await db.one('SELECT 1 AS x FROM users WHERE upper(code) = $1 AND deleted_at IS NULL', [code]);
     if (exists) return res.redirect('/admin/students?err=' + encodeURIComponent('الكود ده مستخدم قبل كده.'));
     const password = auth.randomPassword(8);
     const row = await db.one(
@@ -919,7 +920,7 @@ app.post('/admin/students/new', teacherOnly, auth.checkCsrf, async (req, res, ne
 
 async function studentCounts() {
   const rows = await db.all(
-    `SELECT class_id, count(*)::int AS n FROM users WHERE role = 'student' GROUP BY class_id`, []);
+    `SELECT class_id, count(*)::int AS n FROM users WHERE role = 'student' AND deleted_at IS NULL GROUP BY class_id`, []);
   const map = {};
   rows.forEach((r) => { map[r.class_id] = r.n; });
   return map;
@@ -934,7 +935,7 @@ app.get('/admin/students/names', teacherOnly, async (req, res, next) => {
     const rows = target
       ? await db.all(
           `SELECT u.id, u.code, u.name FROM users u
-            WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`, [target])
+            WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1 ORDER BY u.code`, [target])
       : [];
     res.render('admin/names', {
       title: 'تحديث الأسماء', classes, classId: target, rows, counts,
@@ -954,7 +955,7 @@ app.post('/admin/students/names', teacherOnly, auth.checkCsrf, async (req, res, 
     if (!classId) return res.redirect('/admin/students/names?err=' + encodeURIComponent('اختار الفصل الأول.'));
 
     const rows = await db.all(
-      `SELECT u.id, u.code, u.name FROM users u WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
+      `SELECT u.id, u.code, u.name FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1 ORDER BY u.code`,
       [classId]);
     const codes = rows.map((r) => r.code);
     const byCode = new Map(rows.map((r) => [r.code, r]));
@@ -1003,7 +1004,7 @@ app.get('/admin/students/delete-bulk', teacherOnly, async (req, res, next) => {
     const students = await db.all(
       `SELECT u.id, u.code, u.name, c.name AS class_name
          FROM users u LEFT JOIN classes c ON c.id = u.class_id
-        WHERE u.role = 'student' AND u.id = ANY($1::int[]) ORDER BY c.sort NULLS LAST, u.code`, [ids]);
+        WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.id = ANY($1::int[]) ORDER BY c.sort NULLS LAST, u.code`, [ids]);
     const counts = await db.one(
       `SELECT (SELECT count(*)::int FROM grades WHERE student_id = ANY($1::int[])) AS grades,
               (SELECT count(*)::int FROM certificates WHERE student_id = ANY($1::int[])) AS certificates,
@@ -1019,8 +1020,75 @@ app.post('/admin/students/delete-bulk', teacherOnly, auth.checkCsrf, async (req,
     const back = /^\/admin\//.test(rawBack) ? rawBack : '/admin/students';
     const ids = [].concat(req.body.ids || []).map((x) => Number(x)).filter((n) => n > 0);
     if (!ids.length) return res.redirect(back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('ماختارتش أي طالب.'));
-    const deleted = await db.all(`DELETE FROM users WHERE role = 'student' AND id = ANY($1::int[]) RETURNING name, code`, [ids]);
-    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتمسح ${deleted.length} طالب نهائيًا.`));
+    const deleted = await db.all(`UPDATE users SET deleted_at = now() WHERE role = 'student' AND deleted_at IS NULL AND id = ANY($1::int[]) RETURNING name, code`, [ids]);
+    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتنقل ${deleted.length} طالب لسلة المحذوفين — تقدر ترجّعهم من تاب «المحذوفين».`));
+  } catch (err) { next(err); }
+});
+
+// ===== سلة المحذوفين =====
+// الحذف مابقاش نهائي: الصف بيفضل في users وعليه deleted_at، وكل الاستعلامات
+// بتستثنيه. من هنا بس نقدر نرجّعه، أو نمسحه نهائيًا بتأكيد.
+const AR_WHEN = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+  day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: U.TZ,
+});
+
+app.get('/admin/students/deleted', teacherOnly, async (req, res, next) => {
+  try {
+    const rows = await db.all(
+      `SELECT u.id, u.code, u.name, u.deleted_at, c.name AS class_name
+         FROM users u LEFT JOIN classes c ON c.id = u.class_id
+        WHERE u.role = 'student' AND u.deleted_at IS NOT NULL
+        ORDER BY u.deleted_at DESC, u.code`
+    );
+    rows.forEach((r) => { r.when = r.deleted_at ? AR_WHEN.format(new Date(r.deleted_at)) : ''; });
+    res.render('admin/students-deleted', { title: 'المحذوفين', rows });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/students/:id/restore', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const row = await db.one(
+      `SELECT id, code, name FROM users WHERE id = $1 AND role = 'student' AND deleted_at IS NOT NULL`, [id]
+    );
+    if (!row) return res.redirect('/admin/students/deleted?err=' + encodeURIComponent('الطالب مش موجود في المحذوفين.'));
+    const clash = await db.one('SELECT 1 AS x FROM users WHERE upper(code) = upper($1) AND deleted_at IS NULL', [row.code]);
+    if (clash) {
+      return res.redirect('/admin/students/deleted?err=' + encodeURIComponent(
+        `مش هينفع نرجّع ${row.code} لأن فيه طالب تاني شغّال بنفس الكود دلوقتي. غيّر كود الطالب الجديد الأول.`
+      ));
+    }
+    await db.query('UPDATE users SET deleted_at = NULL WHERE id = $1', [id]);
+    res.redirect('/admin/students/deleted?ok=' + encodeURIComponent(`رجعت ${row.name} (${row.code}) — بقى في قايمة الطلبة تاني.`));
+  } catch (err) { next(err); }
+});
+
+app.get('/admin/students/:id/purge', teacherOnly, async (req, res, next) => {
+  try {
+    const student = await db.one(
+      `SELECT u.id, u.code, u.name, u.deleted_at, c.name AS class_name
+         FROM users u LEFT JOIN classes c ON c.id = u.class_id
+        WHERE u.id = $1 AND u.role = 'student' AND u.deleted_at IS NOT NULL`, [Number(req.params.id)]
+    );
+    if (!student) return res.redirect('/admin/students/deleted?err=' + encodeURIComponent('الطالب مش في المحذوفين.'));
+    student.when = student.deleted_at ? AR_WHEN.format(new Date(student.deleted_at)) : '';
+    const counts = await db.one(
+      `SELECT (SELECT count(*)::int FROM grades WHERE student_id = $1) AS grades,
+              (SELECT count(*)::int FROM certificates WHERE student_id = $1) AS certificates,
+              (SELECT count(*)::int FROM assistant_messages WHERE student_id = $1) AS messages,
+              (SELECT count(*)::int FROM notifications WHERE student_id = $1) AS notifications`, [student.id]);
+    res.render('admin/student-purge', { title: 'حذف نهائي', student, counts });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/students/:id/purge', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const row = await db.one(
+      `DELETE FROM users WHERE id = $1 AND role = 'student' AND deleted_at IS NOT NULL RETURNING code`, [id]
+    );
+    if (!row) return res.redirect('/admin/students/deleted?err=' + encodeURIComponent('مفيش طالب بالرقم ده في المحذوفين.'));
+    res.redirect('/admin/students/deleted?ok=' + encodeURIComponent(`اتمسح ${row.code} نهائيًا — مش هينفع يترجع تاني.`));
   } catch (err) { next(err); }
 });
 
@@ -1154,7 +1222,7 @@ app.post('/admin/students/password-all', teacherOnly, auth.checkCsrf, async (req
     if (password.length < 6) {
       return res.redirect('/admin/accounts?err=' + encodeURIComponent('كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.'));
     }
-    const rows = await db.query("SELECT id FROM users WHERE role = 'student'");
+    const rows = await db.query("SELECT id FROM users WHERE role = 'student' AND deleted_at IS NULL");
     for (const row of rows.rows || rows) {
       await db.query(
         'UPDATE users SET password_hash = $2, initial_password = $3, must_change_password = FALSE WHERE id = $1',
@@ -1182,7 +1250,7 @@ app.get('/admin/progress', teacherOnly, async (req, res, next) => {
     const sort = String(req.query.sort || 'code');
     const classes = await db.all('SELECT * FROM classes ORDER BY sort, id', []);
     const params = [];
-    const where = ["u.role = 'student'"];
+    const where = ["u.role = 'student'", 'u.deleted_at IS NULL'];
     if (classId) { params.push(classId); where.push(`u.class_id = $${params.length}`); }
     if (q) {
       params.push('%' + q + '%');
@@ -1256,7 +1324,7 @@ app.get('/api/qureo/credentials', async (req, res) => {
     const rows = await db.all(
       `SELECT u.code, u.qureo_username, u.qureo_password_enc
          FROM users u
-        WHERE u.role = 'student' AND u.active AND NOT u.qureo_sync_disabled
+        WHERE u.role = 'student' AND u.active AND u.deleted_at IS NULL AND NOT u.qureo_sync_disabled
           AND u.qureo_username IS NOT NULL AND u.qureo_username <> ''
           AND u.qureo_password_enc IS NOT NULL
         ORDER BY u.code`,
@@ -1287,7 +1355,7 @@ app.post('/api/qureo/credentials', express.json({ limit: '2mb' }), async (req, r
     let items = Array.isArray(req.body && req.body.items) ? req.body.items : null;
     if (!items && req.body && typeof req.body.csv === 'string') items = csv.parseCredentialsCsv(req.body.csv);
     if (!items) return res.status(400).json({ error: 'ابعت {items:[{code,username,password}]} أو {csv:"..."}.' });
-    const users = await db.all("SELECT id, code FROM users WHERE role = 'student'", []);
+    const users = await db.all("SELECT id, code FROM users WHERE role = 'student' AND deleted_at IS NULL", []);
     const byCode = new Map(users.map((u) => [u.code, u.id]));
     let saved = 0;
     const unknown = [];
@@ -1314,7 +1382,7 @@ app.post('/api/qureo/results', express.json({ limit: '2mb' }), async (req, res) 
   try {
     const list = Array.isArray(req.body) ? req.body : (req.body && Array.isArray(req.body.results) ? req.body.results : null);
     if (!list) return res.status(400).json({ error: 'ابعت مصفوفة نتايج أو {results:[...]}.' });
-    const users = await db.all("SELECT id, code, name FROM users WHERE role = 'student'", []);
+    const users = await db.all("SELECT id, code, name FROM users WHERE role = 'student' AND deleted_at IS NULL", []);
     const byCode = new Map(users.map((u) => [u.code, u]));
     let updated = 0;
     let failed = 0;
@@ -1402,7 +1470,7 @@ app.get('/admin/exams', teacherOnly, async (req, res, next) => {
     const exams = await db.all(
       `SELECT e.*, c.name AS class_name,
               (SELECT count(*)::int FROM grades g WHERE g.exam_id = e.id AND g.score IS NOT NULL) AS graded,
-              (SELECT count(*)::int FROM users u WHERE u.class_id = e.class_id AND u.role = 'student' AND u.active) AS total
+              (SELECT count(*)::int FROM users u WHERE u.class_id = e.class_id AND u.role = 'student' AND u.active AND u.deleted_at IS NULL) AS total
          FROM exams e JOIN classes c ON c.id = e.class_id
         ORDER BY (e.exam_date IS NULL), e.exam_date DESC`, []
     );
@@ -1456,7 +1524,7 @@ app.get('/admin/exams/:id/grades', teacherOnly, async (req, res, next) => {
     const rows = await db.all(
       `SELECT u.id, u.code, u.name, g.score, g.note
          FROM users u LEFT JOIN grades g ON g.student_id = u.id AND g.exam_id = $2
-        WHERE u.class_id = $1 AND u.role = 'student' AND u.active
+        WHERE u.class_id = $1 AND u.role = 'student' AND u.active AND u.deleted_at IS NULL
         ORDER BY u.code`, [exam.class_id, exam.id]
     );
     res.render('admin/exam-grades', { title: 'رصد الدرجات', exam, rows });
@@ -1535,7 +1603,7 @@ app.post('/admin/dates/:id/delete', teacherOnly, auth.checkCsrf, async (req, res
 app.get('/admin/courses', teacherOnly, async (req, res, next) => {
   try {
     const classes = await db.all(
-      `SELECT c.*, (SELECT count(*)::int FROM users u WHERE u.class_id = c.id AND u.role='student') AS students
+      `SELECT c.*, (SELECT count(*)::int FROM users u WHERE u.class_id = c.id AND u.role='student' AND u.deleted_at IS NULL) AS students
          FROM classes c ORDER BY c.sort, c.id`
     );
     const courses = await db.all('SELECT * FROM courses ORDER BY class_id, sort, id');
@@ -1588,7 +1656,7 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
   try {
     const classes = await db.all(
       `SELECT c.id, c.name, c.grade,
-              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.class_id = c.id) AS students
+              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = c.id) AS students
          FROM classes c ORDER BY c.sort, c.id`
     );
     const pool = (classes.filter(isTrackClass).length ? classes.filter(isTrackClass) : classes)
@@ -1599,7 +1667,7 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
     if (current) {
       rows = await db.all(
         `SELECT u.id, u.code, u.name, u.track_id FROM users u
-          WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.name`, [current.id]
+          WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1 ORDER BY u.name`, [current.id]
       );
     }
     const counts = { all: rows.length, none: rows.filter((r) => !r.track_id).length, byTrack: {} };
@@ -1633,7 +1701,7 @@ app.get('/admin/accounts', teacherOnly, async (req, res, next) => {
   try {
     const classes = await db.all(
       `SELECT c.id, c.name, c.grade,
-              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.class_id = c.id) AS students
+              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = c.id) AS students
          FROM classes c ORDER BY c.sort, c.id`
     );
     const classId = Number(req.query.class) || 0;
@@ -1652,7 +1720,7 @@ app.get('/admin/accounts', teacherOnly, async (req, res, next) => {
         `SELECT u.id, u.code, u.name, u.active, u.initial_password, u.track_id, c.name AS class_name, t.name AS track_name
            FROM users u JOIN classes c ON c.id = u.class_id
            LEFT JOIN public.tracks t ON t.id = u.track_id
-          WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
+          WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1 ORDER BY u.code`,
         [current.id]
       );
       counts.all = rows.length;
@@ -1698,15 +1766,15 @@ app.get('/admin/students/:id/delete', teacherOnly, async (req, res, next) => {
 app.post('/admin/students/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const student = await db.one(`SELECT code, name FROM users WHERE id = $1 AND role = 'student'`, [id]);
+    const student = await db.one(`SELECT code, name FROM users WHERE id = $1 AND role = 'student' AND deleted_at IS NULL`, [id]);
     if (!student) return res.redirect('/admin/tracks?err=' + encodeURIComponent('الطالب مش موجود.'));
-    // الحذف بيمسح معاه كل حاجة مربوطة بالطالب (cascade): الدرجات، الشهادات،
-    // رسايل فكر، الإشعارات، تقدّم QUREO والمواد، الجلسات. أحداث التحليلات
-    // بتفضل كأرقام مجهولة (user_id بيبقى NULL).
-    await db.query(`DELETE FROM users WHERE id = $1 AND role = 'student'`, [id]);
+    // الحذف بقى سلة محذوفين: بنحط deleted_at بدل ما نمسح الصف، فكل بياناته
+    // (الدرجات، الشهادات، رسايل فكر، الإشعارات، تقدّم QUREO والمواد) بتفضل
+    // مكانها وترجع زي ما هي لو رجّعناه. الحذف النهائي من تاب «المحذوفين» بس.
+    await db.query(`UPDATE users SET deleted_at = now() WHERE id = $1 AND role = 'student' AND deleted_at IS NULL`, [id]);
     const rawBack = String((req.body && req.body.back) || '');
     const back = /^\/admin\//.test(rawBack) ? rawBack : '/admin/students';
-    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتمسح الطالب نهائيًا: ${student.name} (${student.code})`));
+    res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent(`اتنقل لسلة المحذوفين: ${student.name} (${student.code}) — ترجّعه من تاب «المحذوفين».`));
   } catch (err) { next(err); }
 });
 
@@ -2009,7 +2077,7 @@ app.get('/admin/accounts.pdf', teacherOnly, async (req, res, next) => {
 
     let rows = await db.all(
       `SELECT u.name, u.code, u.initial_password, u.track_id FROM users u
-        WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.code`,
+        WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1 ORDER BY u.code`,
       [cls.id]
     );
     if (trackId !== null) {
@@ -2042,7 +2110,7 @@ app.get('/admin/accounts.csv', teacherOnly, async (req, res, next) => {
     const rows = await db.all(
       `SELECT u.code, u.name, c.name AS class_name, u.initial_password
          FROM users u LEFT JOIN classes c ON c.id = u.class_id
-        WHERE u.role = 'student' ORDER BY c.sort NULLS LAST, u.code`
+        WHERE u.role = 'student' AND u.deleted_at IS NULL ORDER BY c.sort NULLS LAST, u.code`
     );
     const csv = U.toCsv([['الكود', 'الاسم', 'الفصل', 'كلمة السر الأولية'], ...rows.map((r) => [r.code, r.name, r.class_name, r.initial_password || ''])]);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');

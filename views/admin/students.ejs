@@ -6,6 +6,7 @@
     <a class="btn primary small" href="/admin/students/new<%= classId ? '?class=' + classId : '' %>">+ إضافة طالب</a>
     <a class="btn small soft" href="/admin/students/names<%= classId ? '?class=' + classId : '' %>">تحديث الأسماء من قائمة</a>
     <a class="btn small soft" href="/admin/tracks<%= classId ? '?class=' + classId : '' %>">مسارات الطلبة</a>
+    <a class="btn small soft" href="/admin/students/deleted">المحذوفين<%= (typeof deletedCount !== 'undefined' && deletedCount) ? ' (' + deletedCount + ')' : '' %></a>
   </div>
 </div>
 

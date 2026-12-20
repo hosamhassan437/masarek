@@ -176,7 +176,7 @@ async function report(tz) {
          count(*)::int AS events_all,
          min(a.created_at) AS first_at
        FROM public.analytics_events a
-       JOIN public.users u ON u.id = a.user_id
+       JOIN public.users u ON u.id = a.user_id AND u.deleted_at IS NULL
        CROSS JOIN b`,
       [zone]
     ),
@@ -186,7 +186,7 @@ async function report(tz) {
               count(*)::int AS views,
               count(DISTINCT a.user_id) FILTER (WHERE u.role = 'student')::int AS students
          FROM public.analytics_events a
-         JOIN public.users u ON u.id = a.user_id
+         JOIN public.users u ON u.id = a.user_id AND u.deleted_at IS NULL
          CROSS JOIN b
         WHERE a.kind = 'page_view' AND a.created_at >= b.d0 - interval '13 days'
         GROUP BY 1 ORDER BY 1`,
@@ -203,7 +203,7 @@ async function report(tz) {
       `SELECT u.id, u.name, u.code, c.name AS class_name,
               count(*)::int AS views, max(a.created_at) AS last_at
          FROM public.analytics_events a
-         JOIN public.users u ON u.id = a.user_id
+         JOIN public.users u ON u.id = a.user_id AND u.deleted_at IS NULL
          LEFT JOIN public.classes c ON c.id = u.class_id
         WHERE a.kind = 'page_view' AND u.role = 'student'
           AND a.created_at >= ${DAY0} - interval '6 days'
@@ -216,12 +216,12 @@ async function report(tz) {
               (SELECT count(*)::int FROM public.lessons) AS lessons_all,
               (SELECT count(*)::int FROM public.books) AS books,
               (SELECT count(*)::int FROM public.exams) AS exams,
-              (SELECT count(*)::int FROM public.users WHERE role = 'student' AND active) AS students`
+              (SELECT count(*)::int FROM public.users WHERE role = 'student' AND active AND deleted_at IS NULL) AS students`
     ),
     db.all(
       `SELECT a.created_at, u.name, u.code, u.role, c.name AS class_name
          FROM public.analytics_events a
-         JOIN public.users u ON u.id = a.user_id
+         JOIN public.users u ON u.id = a.user_id AND u.deleted_at IS NULL
          LEFT JOIN public.classes c ON c.id = u.class_id
         WHERE a.kind = 'login'
         ORDER BY a.created_at DESC LIMIT 10`

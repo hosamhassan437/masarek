@@ -94,7 +94,7 @@ async function attachUser(req, res, next) {
         `SELECT u.id, u.code, u.name, u.role, u.class_id, u.must_change_password, u.track_id, u.group_id, u.group_task, c.name AS class_name
            FROM sessions s JOIN users u ON u.id = s.user_id
            LEFT JOIN classes c ON c.id = u.class_id
-          WHERE s.id = $1 AND s.expires_at > now() AND u.active`,
+          WHERE s.id = $1 AND s.expires_at > now() AND u.active AND u.deleted_at IS NULL`,
         [sid]
       );
       if (row) {
