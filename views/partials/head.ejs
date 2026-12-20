@@ -63,7 +63,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261220c" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261221b">
+  <link rel="stylesheet" href="/style.css?v=20261220c">
   <% if (typeof pageCss !== 'undefined' && pageCss) { %><link rel="stylesheet" href="<%= pageCss %>"><% } %>
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
@@ -184,6 +184,7 @@
 <% const bNotif = user.role === 'teacher' ? '/admin/notifications' : '/notifications'; %>
 <% const bMe = user.role === 'teacher' ? '/password' : '/me'; %>
 <nav class="msk2-bottomnav" aria-label="تنقل سريع">
+  <span class="bnav-glass" aria-hidden="true"></span>
   <span class="bnav-dot" aria-hidden="true"></span>
   <a href="<%= bHome %>" class="<%= currentPath === bHome ? 'is-active' : '' %>" <%= currentPath === bHome ? 'aria-current="page"' : '' %>>
     <span class="bnav-ico"><%- include('icon', { name: 'home', size: 21 }) %></span><span class="bnav-lbl">الرئيسية</span>
@@ -235,6 +236,72 @@
     });
   });
   window.addEventListener('resize', function () { place(nav.querySelector('a.is-active') || items[0], false); });
+})();
+</script>
+<script>
+/* بادج تشخيص مؤقت: يشتغل بس لما اللينك يبقى فيه ?glass=1 — بيتشال بعد ما نخلص */
+(function () {
+  if (!/[?&]glass=1/.test(location.search)) return;
+  var nav = document.querySelector('.msk2-bottomnav');
+  if (!nav) return;
+  function v(o, p) { return o ? (o.getPropertyValue(p) || '-') : 'no-el'; }
+  var n = getComputedStyle(nav);
+  var glass = nav.querySelector('.bnav-glass');
+  var g = glass ? getComputedStyle(glass) : null;
+  function sup(prop) { try { return (window.CSS && CSS.supports && CSS.supports(prop, 'blur(4px)')) ? 'YES' : 'NO'; } catch (e) { return 'ERR'; } }
+  function mq(q) { try { return window.matchMedia && window.matchMedia(q).matches ? 'REDUCE' : 'no'; } catch (e) { return 'n/a'; } }
+  function flags(el) {
+    var c = getComputedStyle(el), f = [];
+    if (v(c,'filter') !== 'none') f.push('filter:' + v(c,'filter').slice(0,28));
+    if (v(c,'transform') !== 'none') f.push('transform');
+    if (v(c,'opacity') !== '1') f.push('opacity:' + v(c,'opacity'));
+    if (v(c,'isolation') === 'isolate') f.push('isolation');
+    if (/paint|strict|content|size/.test(v(c,'contain'))) f.push('contain:' + v(c,'contain'));
+    if (v(c,'will-change') !== 'auto') f.push('will-change');
+    if (/clip|hidden|scroll|auto/.test(v(c,'overflow') + ' ' + v(c,'overflow-x'))) f.push('overflow:' + v(c,'overflow'));
+    if (v(c,'clip-path') !== 'none') f.push('clip-path');
+    if (v(c,'mask-image') !== 'none') f.push('mask');
+    if (v(c,'backdrop-filter') !== 'none') f.push('bd');
+    return f.length ? ' {' + f.join(', ') + '}' : '';
+  }
+  function name(el) {
+    var t = el.tagName.toLowerCase();
+    var cn = (typeof el.className === 'string' ? el.className : '').trim().split(/\s+/).filter(Boolean)[0];
+    return t + (cn ? '.' + cn : '') + (el.id ? '#' + el.id : '');
+  }
+  var chain = [], p = nav.parentElement, d = 0;
+  while (p && d < 5) { chain.push(name(p) + flags(p)); p = p.parentElement; d++; }
+  var behind = '-';
+  try {
+    var r = nav.getBoundingClientRect();
+    nav.style.pointerEvents = 'none';
+    var els = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2) || [];
+    nav.style.pointerEvents = '';
+    behind = els.slice(0, 3).map(name).join(' < ');
+  } catch (e) { behind = 'err'; }
+  var lines = [
+    'DIAG ?glass=1  —  صوّر الشاشة دي وابعتها',
+    'supports -webkit-backdrop-filter: ' + sup('-webkit-backdrop-filter'),
+    'supports backdrop-filter: ' + sup('backdrop-filter'),
+    'reduced-transparency: ' + mq('(prefers-reduced-transparency: reduce)') + '   reduced-motion: ' + mq('(prefers-reduced-motion: reduce)'),
+    'nav bd: ' + v(n,'backdrop-filter'),
+    'nav -webkit-bd: ' + v(n,'-webkit-backdrop-filter'),
+    'nav bg-color: ' + v(n,'background-color'),
+    'nav filter: ' + v(n,'filter') + '  transform: ' + v(n,'transform'),
+    'nav overflow: ' + v(n,'overflow') + '  opacity: ' + v(n,'opacity') + '  radius: ' + v(n,'border-top-left-radius'),
+    'nav' + flags(nav),
+    'glass el: ' + (glass ? 'yes' : 'MISSING') + '  display: ' + v(g,'display'),
+    'glass bd: ' + v(g,'backdrop-filter'),
+    'glass -webkit-bd: ' + v(g,'-webkit-backdrop-filter'),
+    'glass bg: ' + v(g,'background-color'),
+    'behind nav: ' + behind,
+    'ancestors: ' + chain.join(' > '),
+    'ua: ' + navigator.userAgent.slice(0, 110)
+  ];
+  var box = document.createElement('div');
+  box.className = 'glass-diag';
+  box.textContent = lines.join('\n');
+  document.body.appendChild(box);
 })();
 </script>
 <% } %>
