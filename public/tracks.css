@@ -116,6 +116,12 @@
   font-weight: 700; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
 .trk-preview-tab.is-active { background: var(--k-blue); border-color: var(--k-blue); color: #fff; }
 .trk-preview-frame iframe { width: 100%; height: min(72vh, 720px); border: 1px solid var(--k-line); border-radius: 14px; background: #fff; }
+/* صور المشروع: مصغّرة في السطر + عرض كبير في المعاينة */
+.trk-thumb { flex: none; width: 34px; height: 34px; border-radius: 8px; object-fit: cover; border: 1px solid var(--k-line); background: #fff; }
+.trk-kind--jpg, .trk-kind--png, .trk-kind--webp { color: #1d6b4f; }
+.trk-preview-frame--img { display: flex; justify-content: center; padding: 10px; border: 1px solid var(--k-line); border-radius: 14px; background: #fff; }
+.trk-preview-frame--img img { max-width: 100%; max-height: min(72vh, 720px); border-radius: 10px; display: block; }
+[data-theme="dark"] .trk-preview-frame--img, [data-theme="dark"] .trk-thumb { background: var(--dk-surface-2); border-color: var(--dk-line-2); }
 
 @media (max-width: 720px) {
   .trk-member { grid-template-columns: 1fr; }
@@ -152,3 +158,17 @@
 .trk-danger:hover { background: #97180f; }
 .trk-row-del { border: 0; background: none; color: #b42318; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 8px; }
 [data-theme="dark"] .trk-del-list { background: #2a1715; border-color: #5b2a24; }
+
+/* شاشة إضافة طالب + زر الإضافة في رأس الصفحة */
+.trk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.trk-head-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.trk-addform { display: grid; gap: 12px; }
+.trk-field { display: grid; gap: 6px; font-weight: 700; font-size: 13px; }
+.trk-field > span { color: var(--ds-ink-2); }
+.trk-code-input { letter-spacing: 0.04em; }
+.trk-added { border-color: #b7e2c8; background: linear-gradient(180deg, #f4fcf7, #fff); }
+.trk-added-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--k-line); font-size: 14px; }
+.trk-added-row:last-of-type { border-bottom: 0; }
+.trk-added-row > span { color: var(--ds-ink-2); }
+.trk-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; direction: ltr; }
+[data-theme="dark"] .trk-added { background: var(--dk-tint); border-color: var(--dk-line-2); }

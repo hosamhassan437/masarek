@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('crypto');
 const db = require('./db');
 
 /**
@@ -17,7 +18,16 @@ const KINDS = {
   pptx: { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', label: 'PowerPoint' },
   html: { mime: 'text/html; charset=utf-8', label: 'صفحة HTML' },
   zip: { mime: 'application/zip', label: 'ملف مضغوط' },
+  jpg: { mime: 'image/jpeg', label: 'صورة JPG' },
+  png: { mime: 'image/png', label: 'صورة PNG' },
+  webp: { mime: 'image/webp', label: 'صورة WEBP' },
 };
+const IMAGE_KINDS = new Set(['jpg', 'png', 'webp']);
+
+/** بصمة الملف (SHA-256) — بتتحسب وقت الرفع وبتتراجع وقت التنزيل. */
+function hashOf(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
 
 let ready = null;
 function ensure() {
@@ -47,9 +57,11 @@ function ensure() {
         mime_type  TEXT NOT NULL DEFAULT '',
         kind       TEXT NOT NULL DEFAULT 'other',
         byte_size  INTEGER NOT NULL DEFAULT 0,
+        sha256     TEXT NOT NULL DEFAULT '',
         data       BYTEA NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`);
+    await db.query("ALTER TABLE public.project_files ADD COLUMN IF NOT EXISTS sha256 TEXT NOT NULL DEFAULT ''");
     await db.query('CREATE INDEX IF NOT EXISTS project_files_group_idx ON public.project_files (group_id)');
   })().catch((err) => { ready = null; throw err; });
   return ready;
@@ -59,6 +71,7 @@ function kindOf(filename) {
   const m = String(filename || '').toLowerCase().match(/\.([a-z0-9]+)$/);
   const ext = m ? m[1] : '';
   if (ext === 'htm') return 'html';
+  if (ext === 'jpeg' || ext === 'jpe') return 'jpg';
   return KINDS[ext] ? ext : '';
 }
 
@@ -73,7 +86,7 @@ async function listGroups(classId) {
        FROM users u WHERE u.role = 'student' AND u.class_id = $1 ORDER BY u.name`, [classId]
   );
   const files = await db.all(
-    `SELECT id, group_id, title, file_name, mime_type, kind, byte_size, created_at
+    `SELECT id, group_id, title, file_name, mime_type, kind, byte_size, sha256, created_at
        FROM public.project_files WHERE class_id = $1 ORDER BY id DESC`, [classId]
   );
   groups.forEach((g) => {
@@ -148,14 +161,15 @@ async function addFile({ classId, groupId, title, filename, mime, data }) {
   if (!buf.length) throw new Error('الملف فاضي.');
   if (buf.length > MAX_BYTES) throw new Error(`الملف أكبر من الحد (${Math.round(MAX_BYTES / 1048576)} ميجا).`);
   const kind = kindOf(filename);
-  if (!kind) throw new Error('نوع الملف مش مدعوم. المسموح: PDF، PowerPoint، HTML، ZIP.');
+  if (!kind) throw new Error('نوع الملف مش مدعوم. المسموح: PDF، PowerPoint، HTML، ZIP، صور JPG/PNG/WEBP.');
+  const sha = hashOf(buf);
   const r = await db.one(
-    `INSERT INTO public.project_files (class_id, group_id, title, file_name, mime_type, kind, byte_size, data)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+    `INSERT INTO public.project_files (class_id, group_id, title, file_name, mime_type, kind, byte_size, sha256, data)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
     [classId, groupId || null, String(title || '').trim().slice(0, 160), String(filename).slice(0, 160),
-      String(mime || '').slice(0, 120) || KINDS[kind].mime, kind, buf.length, buf]
+      String(mime || '').slice(0, 120) || KINDS[kind].mime, kind, buf.length, sha, buf]
   );
-  return { id: r.id, kind, bytes: buf.length };
+  return { id: r.id, kind, bytes: buf.length, sha256: sha };
 }
 
 async function getFile(id) {
@@ -179,14 +193,24 @@ async function forStudent(user) {
     : null;
   const files = group
     ? await db.all(
-      `SELECT id, group_id, title, file_name, mime_type, kind, byte_size, created_at
+      `SELECT id, group_id, title, file_name, mime_type, kind, byte_size, sha256, created_at
          FROM public.project_files WHERE group_id = $1 ORDER BY id DESC`, [group.id]
     )
     : [];
   return { group, files, task: String(user.group_task || '') };
 }
 
+/** بيراجع إن اللي متخزن سليم: الحجم مطابق والبصمة مطابقة. */
+function checkIntegrity(file) {
+  const buf = Buffer.isBuffer(file && file.data) ? file.data : Buffer.alloc(0);
+  const hash = hashOf(buf);
+  const stored = String((file && file.sha256) || '');
+  const sizeOk = Number(file && file.byte_size) === buf.length;
+  const hashOk = !stored || stored === hash;
+  return { ok: sizeOk && hashOk, sizeOk, hashOk, hash, bytes: buf.length };
+}
+
 module.exports = {
-  MAX_BYTES, KINDS, kindOf, ensure, listGroups, createGroup, deleteGroup, saveGroups,
+  MAX_BYTES, KINDS, IMAGE_KINDS, hashOf, checkIntegrity, kindOf, ensure, listGroups, createGroup, deleteGroup, saveGroups,
   addFile, getFile, removeFile, forStudent,
 };

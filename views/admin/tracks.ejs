@@ -1,9 +1,14 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220b' }) %>
-<div class="page-head">
-  <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
-  <p><%= tab === 'groups'
-    ? 'كل مجموعة اسم مشروعها وأسئلتها، ولكل طالب «المطلوب منه». الطالب بيشوف ده كله من صفحة المشروعات عنده.'
-    : 'حدّد مسار كل طالب من القائمة، وبعد ما تخلص دوس «حفظ التغييرات».' %></p>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220c' }) %>
+<div class="page-head trk-head">
+  <div>
+    <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
+    <p><%= tab === 'groups'
+      ? 'كل مجموعة اسم مشروعها وأسئلتها، ولكل طالب «المطلوب منه». الطالب بيشوف ده كله من صفحة المشروعات عنده.'
+      : 'حدّد مسار كل طالب من القائمة، وبعد ما تخلص دوس «حفظ التغييرات».' %></p>
+  </div>
+  <div class="trk-head-actions">
+    <a class="msk2-btn msk2-btn--primary" href="/admin/students/new<%= current ? '?class=' + current.id : '' %>">+ إضافة طالب</a>
+  </div>
 </div>
 
 <div class="trk-tabs">
@@ -210,9 +215,12 @@
         </div>
 
         <div class="trk-files">
-          <div class="trk-files-head">ملفات المشروع <small>(PDF · PowerPoint · HTML · ZIP — حد أقصى <%= projectMaxMb %> ميجا)</small></div>
+          <div class="trk-files-head">ملفات المشروع <small>(PDF · PowerPoint · HTML · ZIP · صور JPG/PNG/WEBP — حد أقصى <%= projectMaxMb %> ميجا)</small></div>
           <% (g.files || []).forEach((f) => { %>
             <div class="trk-file">
+              <% if (['jpg','png','webp'].indexOf(f.kind) !== -1) { %>
+                <img class="trk-thumb" src="/projects/file/<%= f.id %>" alt="" loading="lazy">
+              <% } %>
               <span class="trk-file-kind trk-kind--<%= f.kind %>"><%= f.kind === 'pptx' || f.kind === 'ppt' ? 'PPT' : f.kind.toUpperCase() %></span>
               <span class="trk-file-name"><%= f.title || f.file_name %></span>
               <span class="trk-file-size"><%= f.byte_size < 1048576 ? Math.max(1, Math.round(f.byte_size / 1024)) + ' ك.ب' : (f.byte_size / 1048576).toFixed(1) + ' م.ب' %></span>
@@ -223,7 +231,7 @@
           <% }) %>
           <div class="trk-upload" data-upload data-class="<%= current ? current.id : '' %>" data-group="<%= g.id %>" data-csrf="<%= csrf %>">
             <input class="msk2-input trk-upload-title" type="text" placeholder="اسم الملف اللي هيظهر للطلبة">
-            <input class="trk-upload-input" type="file" accept=".pdf,.ppt,.pptx,.html,.htm,.zip">
+            <input class="trk-upload-input" type="file" accept=".pdf,.ppt,.pptx,.html,.htm,.zip,.jpg,.jpeg,.png,.webp">
             <button class="msk2-btn msk2-btn--primary trk-upload-btn" type="button">ارفع الملف</button>
             <span class="trk-upload-status" aria-live="polite"></span>
           </div>
@@ -263,6 +271,12 @@
       });
     });
   }
+  function sha256(file) {
+    if (!window.crypto || !window.crypto.subtle) return Promise.reject(new Error('no-subtle'));
+    return file.arrayBuffer().then(function (buf) { return crypto.subtle.digest('SHA-256', buf); }).then(function (d) {
+      return [].map.call(new Uint8Array(d), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
   var MAX = <%= projectMaxMb %> * 1024 * 1024;
   document.querySelectorAll('[data-upload]').forEach(function (box) {
     var btn = box.querySelector('.trk-upload-btn');
@@ -291,7 +305,21 @@
             data: base64
           })
         }).then(function (r) { return r.json().catch(function () { return {}; }); })
-          .then(function (j) { status.textContent = j.ok ? 'اترفع.' : (j.error || 'الرفع فشل.'); if (j.ok) location.reload(); })
+          .then(function (j) {
+            if (!j.ok) { status.textContent = j.error || 'الرفع فشل.'; return; }
+            // تأكيد السلامة: نقارن بصمة الملف عندنا بالبصمة اللي السيرفر حسبها للّي وصله
+            return sha256(file).then(function (local) {
+              if (j.sha256 && local && local !== j.sha256) {
+                status.textContent = 'الملف اتخرّب في الطريق — امسحه وجرّب ترفعه تاني.';
+                return;
+              }
+              status.textContent = 'اترفع واتأكد إنه سليم.';
+              location.reload();
+            }).catch(function () {
+              status.textContent = 'اترفع.';
+              location.reload();
+            });
+          })
           .catch(function (e) { status.textContent = 'الرفع فشل: ' + e.message; })
           .finally(function () { btn.disabled = false; });
       };

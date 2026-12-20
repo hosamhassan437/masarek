@@ -1,4 +1,4 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220b' }) %>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220c' }) %>
 <div class="page-head">
   <h1>المشروعات</h1>
   <p><%= group ? 'مجموعتك ومشروعها وملفاتها.' : 'لسه المستر معيّنكش على مجموعة — أول ما يعيّنك هتلاقي مشروعك هنا.' %></p>
@@ -51,16 +51,19 @@
     <div class="trk-files-list">
       <% files.forEach((f) => { %>
         <div class="trk-file trk-file--student">
+          <% if (['jpg','png','webp'].indexOf(f.kind) !== -1) { %>
+            <img class="trk-thumb" src="/projects/file/<%= f.id %>" alt="" loading="lazy">
+          <% } %>
           <span class="trk-file-kind trk-kind--<%= f.kind %>"><%= f.kind === 'pptx' || f.kind === 'ppt' ? 'PPT' : f.kind.toUpperCase() %></span>
           <span class="trk-file-name"><%= f.title || f.file_name %></span>
-          <span class="trk-file-size"><%= (f.byte_size / 1048576).toFixed(1) %> م.ب</span>
+          <span class="trk-file-size"><%= f.byte_size < 1048576 ? Math.max(1, Math.round(f.byte_size / 1024)) + ' ك.ب' : (f.byte_size / 1048576).toFixed(1) + ' م.ب' %></span>
           <a class="trk-file-link" href="/projects/file/<%= f.id %>" target="_blank" rel="noopener">افتح وشوف</a>
           <a class="trk-file-link trk-file-dl" href="/projects/file/<%= f.id %>?dl=1">نزّل على جهازك</a>
         </div>
       <% }) %>
     </div>
 
-    <% const previewable = files.filter((f) => f.kind === 'pdf' || f.kind === 'html'); %>
+    <% const previewable = files.filter((f) => f.kind === 'pdf' || f.kind === 'html' || ['jpg','png','webp'].indexOf(f.kind) !== -1); %>
     <% if (previewable.length) { %>
       <div class="trk-preview">
         <div class="trk-preview-tabs">
@@ -69,9 +72,13 @@
           <% }) %>
         </div>
         <% previewable.forEach((f, i) => { %>
-          <div class="trk-preview-frame" data-frame="<%= f.id %>" <%= i === 0 ? '' : 'hidden' %>>
-            <iframe src="/projects/file/<%= f.id %>" title="<%= f.title || f.file_name %>"
-              <%= f.kind === 'html' ? 'sandbox="allow-scripts allow-forms allow-popups allow-modals"' : '' %> loading="lazy"></iframe>
+          <div class="trk-preview-frame <%= ['jpg','png','webp'].indexOf(f.kind) !== -1 ? 'trk-preview-frame--img' : '' %>" data-frame="<%= f.id %>" <%= i === 0 ? '' : 'hidden' %>>
+            <% if (['jpg','png','webp'].indexOf(f.kind) !== -1) { %>
+              <img src="/projects/file/<%= f.id %>" alt="<%= f.title || f.file_name %>" loading="lazy">
+            <% } else { %>
+              <iframe src="/projects/file/<%= f.id %>" title="<%= f.title || f.file_name %>"
+                <%= f.kind === 'html' ? 'sandbox="allow-scripts allow-forms allow-popups allow-modals"' : '' %> loading="lazy"></iframe>
+            <% } %>
           </div>
         <% }) %>
         <p class="trk-muted">مش شايف الملف؟ اضغط «افتح وشوف» أو «نزّل على جهازك».</p>
