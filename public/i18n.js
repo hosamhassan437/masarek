@@ -98,6 +98,7 @@
     'ثقافة مالية': 'Financial Literacy',
     'البرمجة والذكاء الاصطناعي': 'Programming & AI',
     'الأمن السيبراني': 'Cybersecurity',
+    '// حسابي': '// My account',
     'حسابي': 'My account',
     'بياناتك': 'Your details',
     'مجموعة المشروع': 'Project group',
