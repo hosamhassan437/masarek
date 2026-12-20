@@ -50,6 +50,11 @@
       </a>
     <% }) %>
   </div>
+  <div class="msk2-classadd">
+    <% classes.forEach((c) => { %>
+      <a class="msk2-btn msk2-btn--ghost" href="/admin/students/new?class=<%= c.id %>">+ ضيف طالب في <%= c.name %></a>
+    <% }) %>
+  </div>
 </section>
 
 

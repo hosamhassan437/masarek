@@ -1,0 +1,58 @@
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220c' }) %>
+<div class="page-head trk-head">
+  <div>
+    <h1>إضافة طالب</h1>
+    <p>اكتب اسم الطالب، والكود بيتولّد لوحده بالترتيب — تقدر تعدّله قبل الحفظ.</p>
+  </div>
+  <div class="trk-head-actions">
+    <a class="msk2-btn" href="/admin/students<%= classId ? '?class=' + classId : '' %>">قايمة الطلاب</a>
+    <a class="msk2-btn" href="/admin/tracks<%= classId ? '?class=' + classId : '' %>">المسارات</a>
+  </div>
+</div>
+
+<% if (err) { %><div class="alert err"><%= err %></div><% } %>
+
+<% if (added) { %>
+<section class="trk-card trk-added">
+  <h2 class="trk-h2">اتضاف الطالب ✓</h2>
+  <div class="trk-added-row"><span>الاسم</span><strong><%= added.name %></strong></div>
+  <div class="trk-added-row"><span>الكود</span><strong class="trk-code"><%= added.code %></strong></div>
+  <div class="trk-added-row"><span>الفصل</span><strong><%= added.class_name || '' %></strong></div>
+  <div class="trk-added-row"><span>كلمة السر</span><strong class="trk-code"><%= added.initial_password %></strong></div>
+  <p class="trk-muted">دي كلمة السر الموحدة زي باقي طلبة الفصل — الطالب يقدر يدخل بيها على طول من صفحة الدخول، من غير ما يغيّرها.</p>
+  <div class="trk-head-actions">
+    <a class="msk2-btn msk2-btn--primary" href="/admin/students/new?class=<%= added.class_id %>">ضيف طالب تاني</a>
+    <a class="msk2-btn" href="/admin/students/<%= added.id %>">ملف الطالب</a>
+    <a class="msk2-btn" href="/admin/tracks?class=<%= added.class_id %>">شوفه في المسارات</a>
+  </div>
+</section>
+<% } %>
+
+<section class="trk-card">
+  <h2 class="trk-h2">بيانات الطالب الجديد</h2>
+  <form method="post" action="/admin/students/new" class="trk-addform">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="trk-field">
+      <span>اسم الطالب (ثلاثي)</span>
+      <input class="msk2-input" type="text" name="name" required autocomplete="off" placeholder="مثال: أحمد محمد علي">
+    </label>
+    <label class="trk-field">
+      <span>الكود</span>
+      <input class="msk2-input trk-code-input" type="text" name="code" value="<%= suggested %>" autocomplete="off" dir="ltr">
+      <small class="trk-muted">مقترح أوتوماتيك: <strong><%= suggested %></strong> — سيبه زي ما هو أو اكتب كود تاني.</small>
+    </label>
+    <label class="trk-field">
+      <span>الفصل</span>
+      <select class="msk2-input" name="class_id" required>
+        <% classes.forEach((c) => { %>
+          <option value="<%= c.id %>" <%= c.id === classId ? 'selected' : '' %>><%= c.name %> — <%= counts[c.id] || 0 %> طالب</option>
+        <% }) %>
+      </select>
+    </label>
+    <p class="trk-muted">كلمة السر هتكون الموحدة بتاعة الفصل، والطالب هيدخل بيها على طول. وبعد الإضافة هتشوف الاسم والكود وكلمة السر في شاشة تأكيد.</p>
+    <div class="trk-head-actions">
+      <button class="msk2-btn msk2-btn--primary" type="submit">ضيف الطالب</button>
+    </div>
+  </form>
+</section>
+<%- include('../partials/foot') %>
