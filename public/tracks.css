@@ -138,3 +138,17 @@
   .trk-bar-add .msk2-input { flex: 1 1 100%; }
   .trk-bar-add .msk2-btn { width: 100%; }
 }
+
+/* ---------- فلتر المسارات + حذف طالب ---------- */
+.trk-count { text-decoration: none; }
+.trk-count.is-active { background: var(--k-blue); border-color: var(--k-blue); color: #fff; }
+.trk-count.is-active strong { color: #fff; }
+.trk-count--link:hover { border-color: rgb(47 93 138 / .4); }
+.trk-del-list { margin: 12px 0; padding: 12px; border-radius: 12px; background: #fff5f4; border: 1px solid #f3c9c4; }
+.trk-del-list strong { display: block; margin-bottom: 6px; font-size: 13.5px; color: #8f1d14; }
+.trk-del-list ul { margin: 0 0 8px; padding-inline-start: 18px; font-size: 13.5px; line-height: 1.8; }
+.trk-del-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.trk-danger { background: #b42318; color: #fff; border-color: #b42318; }
+.trk-danger:hover { background: #97180f; }
+.trk-row-del { border: 0; background: none; color: #b42318; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 8px; }
+[data-theme="dark"] .trk-del-list { background: #2a1715; border-color: #5b2a24; }

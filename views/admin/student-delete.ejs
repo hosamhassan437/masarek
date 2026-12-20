@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>حذف طالب نهائيًا</h1>
+  <p>الخطوة دي مش ليها رجوع. راجع الاسم والكود قبل التأكيد.</p>
+</div>
+
+<div class="trk-card">
+  <h2 class="trk-h2"><%= student.name %></h2>
+  <p class="trk-muted"><%= student.code %><%= student.class_name ? ' · ' + student.class_name : '' %><%= student.track_name ? ' · ' + student.track_name : '' %></p>
+
+  <div class="trk-del-list">
+    <strong>هيتمسح نهائيًا:</strong>
+    <ul>
+      <li>حساب الطالب نفسه — مش هيقدر يدخل المنصة تاني.</li>
+      <li>الدرجات (<%= counts.grades %>) والشهادات (<%= counts.certificates %>).</li>
+      <li>تقدّم QUREO وتقدّم المواد وكل بياناته الدراسية.</li>
+      <li>رسايل «فكر» (<%= counts.messages %>) والإشعارات (<%= counts.notifications %>).</li>
+      <li>أي مجموعة أو مسار متعلق بيه على حسابه.</li>
+    </ul>
+    <p class="trk-muted">اللي بيفضل: عدّادات التحليلات العامة (زيارات الصفحات) لكن من غير أي ربط باسمه.</p>
+  </div>
+
+  <form method="post" action="/admin/students/<%= student.id %>/delete" class="trk-del-actions">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <a class="msk2-btn" href="/admin/tracks">رجوع من غير حذف</a>
+    <button class="msk2-btn trk-danger" type="submit">أيوه، احذف الطالب نهائيًا</button>
+  </form>
+</div>
+<%- include('../partials/foot') %>

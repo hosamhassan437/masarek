@@ -1522,12 +1522,22 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
     const counts = { all: rows.length, none: rows.filter((r) => !r.track_id).length, byTrack: {} };
     tracks.forEach((t) => { counts.byTrack[t.id] = rows.filter((r) => r.track_id === t.id).length; });
     const tab = req.query.tab === 'groups' ? 'groups' : 'tracks';
+    // فلتر المسار: فاضي = الكل · 0 = اللي من غير مسار · رقم = المسار ده
+    const trackRaw = req.query.track == null ? '' : String(req.query.track);
+    const trackFilter = trackRaw === '' ? null : Number(trackRaw);
     let groupData = { groups: [], members: [] };
     if (current) groupData = await projects.listGroups(current.id);
     const groupOf = {};
     groupData.members.forEach((m) => { groupOf[m.id] = m.group_id || ''; });
+    const allRows = rows;
+    if (tab === 'tracks' && trackFilter !== null) {
+      rows = trackFilter === 0 ? allRows.filter((r) => !r.track_id) : allRows.filter((r) => Number(r.track_id) === trackFilter);
+    }
+    const activeTrack = trackFilter === null ? null
+      : (trackFilter === 0 ? { id: 0, name: 'بدون مسار' } : (tracks.find((t) => t.id === trackFilter) || null));
     res.render('admin/tracks', {
       title: tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة',
+      trackFilter, activeTrack,
       classes: pool, current, tracks, rows, counts, tab, groupOf,
       groups: groupData.groups, groupMembers: groupData.members,
       projectMaxMb: Math.round(projects.MAX_BYTES / 1048576),
@@ -1573,6 +1583,40 @@ app.get('/admin/accounts', teacherOnly, async (req, res, next) => {
     res.render('admin/accounts', {
       title: 'كشف الحسابات', rows, classes, current, tracks, withTracks, currentTrack, counts,
     });
+  } catch (err) { next(err); }
+});
+
+// حذف طالب نهائيًا: صفحة تأكيد بتوري الاسم واللي هيتمسح
+app.get('/admin/students/:id/delete', teacherOnly, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const student = await db.one(
+      `SELECT u.id, u.code, u.name, c.name AS class_name, t.name AS track_name
+         FROM users u LEFT JOIN classes c ON c.id = u.class_id
+         LEFT JOIN public.tracks t ON t.id = u.track_id
+        WHERE u.id = $1 AND u.role = 'student'`, [id]
+    );
+    if (!student) return res.status(404).send('الطالب مش موجود.');
+    const counts = await db.one(
+      `SELECT (SELECT count(*)::int FROM grades WHERE student_id = $1) AS grades,
+              (SELECT count(*)::int FROM certificates WHERE student_id = $1) AS certificates,
+              (SELECT count(*)::int FROM assistant_messages WHERE student_id = $1) AS messages,
+              (SELECT count(*)::int FROM notifications WHERE student_id = $1) AS notifications`, [id]
+    );
+    res.render('admin/student-delete', { title: 'حذف طالب', student, counts });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/students/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const student = await db.one(`SELECT code, name FROM users WHERE id = $1 AND role = 'student'`, [id]);
+    if (!student) return res.redirect('/admin/tracks?err=' + encodeURIComponent('الطالب مش موجود.'));
+    // الحذف بيمسح معاه كل حاجة مربوطة بالطالب (cascade): الدرجات، الشهادات،
+    // رسايل فكر، الإشعارات، تقدّم QUREO والمواد، الجلسات. أحداث التحليلات
+    // بتفضل كأرقام مجهولة (user_id بيبقى NULL).
+    await db.query(`DELETE FROM users WHERE id = $1 AND role = 'student'`, [id]);
+    res.redirect('/admin/tracks?ok=' + encodeURIComponent(`اتمسح الطالب نهائيًا: ${student.name} (${student.code})`));
   } catch (err) { next(err); }
 });
 

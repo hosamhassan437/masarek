@@ -21,13 +21,28 @@
 
 <% if (tab === 'tracks') { %>
 
+<% const base = '/admin/tracks' + (current ? '?class=' + current.id : '?'); %>
 <div class="trk-counts">
   <% tracks.forEach((t) => { %>
-    <span class="trk-count"><strong><%= counts.byTrack[t.id] || 0 %></strong><%= t.name.replace('مسار ', '') %></span>
+    <% const active = activeTrack && activeTrack.id === t.id; %>
+    <a class="trk-count trk-count--link <%= active ? 'is-active' : '' %>"
+       href="<%= active ? base : base + (current ? '&' : '') + 'track=' + t.id %>"
+       title="<%= active ? 'شيل الفلتر' : 'اعرض طلبة ' + t.name %>">
+      <strong><%= counts.byTrack[t.id] || 0 %></strong><%= t.name.replace('مسار ', '') %>
+    </a>
   <% }) %>
-  <span class="trk-count trk-count--none"><strong><%= counts.none %></strong>لسه من غير مسار</span>
-  <span class="trk-count trk-count--all"><strong><%= counts.all %></strong>إجمالي الطلبة</span>
+  <% const noneActive = activeTrack && activeTrack.id === 0; %>
+  <a class="trk-count trk-count--none trk-count--link <%= noneActive ? 'is-active' : '' %>"
+     href="<%= noneActive ? base : base + (current ? '&' : '') + 'track=0' %>">
+    <strong><%= counts.none %></strong>لسه من غير مسار
+  </a>
+  <a class="trk-count trk-count--all <%= !activeTrack ? 'is-active' : '' %>" href="<%= base %>">
+    <strong><%= counts.all %></strong>إجمالي الطلبة
+  </a>
 </div>
+<% if (activeTrack) { %>
+  <p class="trk-filter-note">بتشوف دلوقتي: <strong><%= activeTrack.name %></strong> (<%= rows.length %> طالب) · <a href="<%= base %>">شيل الفلتر وارجع للكل</a></p>
+<% } %>
 
 <div class="trk-search">
   <label for="trk-q" class="trk-search-label">بحث بالاسم أو الكود</label>
@@ -51,6 +66,7 @@
             <option value="<%= t.id %>" <%= r.track_id === t.id ? 'selected' : '' %>><%= t.name %></option>
           <% }) %>
         </select>
+        <a class="trk-row-del" href="/admin/students/<%= r.id %>/delete" title="حذف <%= r.name %>">حذف</a>
         <select class="msk2-select trk-group-select" name="grp_<%= r.id %>" aria-label="مجموعة <%= r.name %>">
           <option value="" <%= !groupOf[r.id] ? 'selected' : '' %>>مش محدد</option>
           <% (typeof groups !== 'undefined' ? groups : []).forEach((g, gi) => { %>
