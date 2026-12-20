@@ -1,0 +1,121 @@
+<%# السايد بار (drawer) — بيتفتح من زرار القائمة في الهيدر، وفيه كل الأقسام بالاسم %>
+<% const dTeacher = user && user.role === 'teacher'; %>
+<% const dItems = dTeacher
+  ? [['/admin','الرئيسية','home'],['/admin/stats','الإحصائيات','chart'],['/admin/students','الطلاب','users'],['/admin/tracks','المسارات والمجموعات','layers'],['/admin/progress','التقدم','chart'],['/admin/exams','الامتحانات','clipboard'],['/admin/dates','المواعيد','calendar'],['/admin/courses','المنهج','book'],['/admin/books','الكتب','book'],['/admin/lessons','الدروس','monitor'],['/admin/sessions','الحصص','monitor'],['/admin/notifications','الإشعارات','spark'],['/admin/assistant','إعدادات فكر','spark'],['/admin/accounts','الحسابات','key']]
+  : (() => {
+      const items = [['/','الرئيسية','home'],['/curriculum','المنهج','book'],['/lessons','الدروس','monitor'],['/sessions','الحصص','monitor'],['/books','الكتب','book'],['/dates','المواعيد','calendar'],['/exams','الامتحانات','clipboard'],['/qureo','QUREO','monitor']];
+      if (typeof isFinanceClass !== 'undefined' && isFinanceClass) items.push(['/finance','الثقافة المالية','chart']);
+      items.push(['/projects','المشروعات','layers'],['/certificate','شهادتي','award'],['/progress','التقدم','chart'],['/notifications','الإشعارات','spark']);
+      return items;
+    })(); %>
+<div class="msk2-drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="msk2-drawer" id="msk2-drawer" aria-hidden="true" aria-label="قائمة الأقسام">
+  <div class="msk2-drawer-head">
+    <span class="msk2-drawer-title">كل الأقسام</span>
+    <button type="button" class="msk2-drawer-close" id="drawer-close" aria-label="اقفل القائمة">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <nav class="msk2-drawer-nav">
+    <% dItems.forEach(([href, label, icon]) => {
+         const active = (href === '/' || href === '/admin') ? currentPath === href : currentPath.startsWith(href); %>
+      <% if (href === '/finance') { %>
+        <% if (typeof finlitUrl !== 'undefined' && finlitUrl) { %>
+          <a class="msk2-drawer-link" href="<%= finlitUrl %>" target="_blank" rel="noopener">
+            <span class="msk2-drawer-ico"><%- include('icon', { name: icon, size: 18 }) %></span>
+            <span><%= label %></span>
+          </a>
+        <% } else { %>
+          <span class="msk2-drawer-link msk2-drawer-link--off" aria-disabled="true">
+            <span class="msk2-drawer-ico"><%- include('icon', { name: icon, size: 18 }) %></span>
+            <span><%= label %><small>لسه مش متاح</small></span>
+          </span>
+        <% } %>
+      <% } else { %>
+        <a class="msk2-drawer-link <%= active ? 'is-active' : '' %>" href="<%= href %>" <%= active ? 'aria-current="page"' : '' %>>
+          <span class="msk2-drawer-ico"><%- include('icon', { name: icon, size: 18 }) %></span>
+          <span><%= label %></span>
+        </a>
+      <% } %>
+    <% }) %>
+  </nav>
+  <div class="msk2-drawer-foot">
+    <a class="msk2-drawer-link" href="/password">
+      <span class="msk2-drawer-ico"><%- include('icon', { name: 'key', size: 18 }) %></span>
+      <span>كلمة السر</span>
+    </a>
+    <form method="post" action="/logout">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="msk2-drawer-link msk2-drawer-logout" type="submit">
+        <span class="msk2-drawer-ico"><%- include('icon', { name: 'arrow', size: 18 }) %></span>
+        <span>خروج</span>
+      </button>
+    </form>
+  </div>
+</aside>
+<script>
+(function () {
+  var drawer = document.getElementById('msk2-drawer');
+  var backdrop = document.getElementById('drawer-backdrop');
+  var openBtn = document.getElementById('drawer-open');
+  var closeBtn = document.getElementById('drawer-close');
+  if (!drawer || !openBtn) return;
+  var open = false;
+
+  function show() {
+    if (open) return;
+    open = true;
+    backdrop.hidden = false;
+    document.body.classList.add('drawer-open');
+    drawer.setAttribute('aria-hidden', 'false');
+    openBtn.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(function () {
+      drawer.classList.add('is-open');
+      backdrop.classList.add('is-open');
+    });
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  function hide() {
+    if (!open) return;
+    open = false;
+    drawer.classList.remove('is-open');
+    backdrop.classList.remove('is-open');
+    drawer.style.transform = '';
+    document.body.classList.remove('drawer-open');
+    drawer.setAttribute('aria-hidden', 'true');
+    openBtn.setAttribute('aria-expanded', 'false');
+    setTimeout(function () { if (!open) backdrop.hidden = true; }, 260);
+  }
+  openBtn.addEventListener('click', function (e) { e.preventDefault(); show(); });
+  if (closeBtn) closeBtn.addEventListener('click', hide);
+  backdrop.addEventListener('click', hide);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+
+  // سحب بإيدك لبره (يمين) يقفل القائمة
+  var sx = 0, sy = 0, dx = 0, dragging = false, horizontal = null;
+  drawer.addEventListener('touchstart', function (e) {
+    if (!open || !e.touches[0]) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; dragging = true; horizontal = null;
+  }, { passive: true });
+  drawer.addEventListener('touchmove', function (e) {
+    if (!dragging || !e.touches[0]) return;
+    var mx = e.touches[0].clientX - sx;
+    var my = e.touches[0].clientY - sy;
+    if (horizontal === null) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      horizontal = Math.abs(mx) > Math.abs(my);
+    }
+    if (!horizontal) return;
+    dx = Math.max(0, mx);
+    drawer.style.transition = 'none';
+    drawer.style.transform = 'translateX(' + dx + 'px)';
+  }, { passive: true });
+  drawer.addEventListener('touchend', function () {
+    if (!dragging) return;
+    dragging = false;
+    drawer.style.transition = '';
+    if (dx > 70) hide();
+    else { drawer.style.transform = ''; }
+  });
+})();
+</script>
