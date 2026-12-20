@@ -96,10 +96,17 @@
   });
   q.addEventListener('input', filter);
   form.addEventListener('submit', function (e) {
-    if (!changed().length) {
+    var n = changed().length;
+    if (!n) {
       e.preventDefault();
       note.textContent = 'مفيش تغييرات عشان تتحفظ';
+      return;
     }
+    // بنبعت الصفوف اللي اتغيرت بس، عشان الحفظ يبقى أسرع والرسالة تقول الرقم الصح
+    rows.forEach(function (row) {
+      var sel = row.querySelector('.trk-select');
+      sel.disabled = sel.value === row.getAttribute('data-track');
+    });
   });
   refresh();
 })();
