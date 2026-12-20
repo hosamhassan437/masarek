@@ -63,7 +63,7 @@
     })();
   </script>
   <script src="/i18n.js?v=20261215g" defer></script>
-  <link rel="stylesheet" href="/style.css?v=20261220a">
+  <link rel="stylesheet" href="/style.css?v=20261220b">
   <% if (typeof pageCss !== 'undefined' && pageCss) { %><link rel="stylesheet" href="<%= pageCss %>"><% } %>
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
@@ -188,19 +188,7 @@
   <a href="<%= bSessions %>" class="<%= currentPath === bSessions ? 'is-active' : '' %>">
     <%- include('icon', { name: 'calendar', size: 20 }) %><span>الحصص</span>
   </a>
-  <button type="button" class="msk2-bottomnav-fikr" id="bottom-fikr">
-    <%- include('icon', { name: 'spark', size: 20 }) %><span>فكر</span>
-  </button>
 </nav>
-<script>
-  document.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('#bottom-fikr') : null;
-    if (!b) return;
-    var fab = document.querySelector('.fikr-fab');
-    if (fab) fab.click();
-    else window.location.href = '/notifications';
-  });
-</script>
 <% } %>
 <main class="wrap">
 <% if (ok) { %><div class="alert ok"><%= ok %></div><% } %>

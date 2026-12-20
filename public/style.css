@@ -2064,3 +2064,8 @@ a.msk2-brand { text-decoration: none; color: inherit; }
   .msk2-login-note { font-size: 12px; }
   table th, table td { font-size: 14px; }
 }
+
+/* شريط التنقل السفلي بقى 3 أقسام بعد شيل «فكر» (بقت زرار عائم بس) */
+@media (max-width: 560px) {
+  .msk2-bottomnav { grid-template-columns: repeat(3, 1fr); }
+}
