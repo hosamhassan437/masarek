@@ -2631,3 +2631,104 @@ html[lang="en"] .msk2-tabs .msk2-tab-label {
   max-height: 54vh; overflow: auto;
   -webkit-user-select: text; user-select: text;
 }
+
+/* ==========================================================================
+   [20261222a] اللوجو التفاعلي والحركة: تكوين الحروف + لمعة زجاج + ميل مع
+   الماوس + توهج + نبضة. كل الحركة على transform/opacity/mask، خفيفة على
+   الموبايل، وبتتوقف بالكامل مع prefers-reduced-motion.
+   ========================================================================== */
+.msk2-logo {
+  --lg-rx: 0deg;
+  --lg-ry: 0deg;
+  --lg-s: 1;
+  position: relative;
+  transform: perspective(560px) rotateX(var(--lg-rx)) rotateY(var(--lg-ry)) scale(var(--lg-s));
+  transform-origin: center;
+  transition: transform 0.2s cubic-bezier(0.22, 0.7, 0.3, 1), filter 0.28s ease;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+.msk2-logo--full { --lg-mask: url('/img/logo-header-light.png'); }
+.msk2-logo--mark { --lg-mask: url('/img/logo-icon-light-96.png'); }
+.ld-brand img { --lg-mask: url('/img/logo-header-light.png'); }
+
+/* ميل ناعم: الماوس بيحرّك الـvars، ولو مفيش JS اللوجو ثابت زي الأول */
+.msk2-logo.lg-live,
+.ld-brand img.lg-live {
+  transform: perspective(560px) rotateX(var(--lg-rx, 0deg)) rotateY(var(--lg-ry, 0deg)) scale(var(--lg-s, 1));
+  transition: transform 0.2s cubic-bezier(0.22, 0.7, 0.3, 1), filter 0.28s ease;
+  will-change: transform;
+  position: relative;
+}
+.ld-brand img.lg-live { border-radius: 10px; }
+
+/* توهج عند الوقوف عليه */
+.msk2-logo.is-hover { filter: drop-shadow(0 8px 20px rgb(47 93 138 / 0.38)); }
+[data-theme="dark"] .msk2-logo.is-hover { filter: drop-shadow(0 8px 22px rgb(120 176 228 / 0.45)); }
+.ld-brand img.lg-live.is-hover { filter: drop-shadow(0 6px 18px rgb(47 93 138 / 0.35)); }
+
+/* نبضة الضغط */
+.msk2-logo.is-press,
+.ld-brand img.is-press { --lg-s: 0.93; transition: transform 0.09s ease; }
+
+/* اللمعة: طبقة بتتقصّ على شكل اللوجو نفسه بالـmask */
+.msk2-logo::after,
+.ld-brand img.lg-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(112deg, transparent 34%, rgb(255 255 255 / 0.92) 47%, rgb(168 214 255 / 0.6) 53%, transparent 68%);
+  background-size: 260% 100%;
+  background-position: 168% 0;
+  background-repeat: no-repeat;
+  -webkit-mask-image: var(--lg-mask);
+  mask-image: var(--lg-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition: background-position 0.7s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.ld-brand img.lg-live::after { border-radius: 10px; }
+.msk2-logo.is-sheen::after,
+.ld-brand img.is-sheen::after { background-position: -68% 0; }
+
+/* تكوين الحروف عند فتح الصفحة: كشف تدريجي من اليمين (RTL) + لمعة بعدها */
+@keyframes lg-wipe {
+  0%   { -webkit-mask-position: 210% center; mask-position: 210% center; }
+  100% { -webkit-mask-position: 50% center;  mask-position: 50% center; }
+}
+@keyframes lg-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2px); }
+}
+.msk2-logo.lg-form,
+.ld-brand img.lg-form {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 20%, #000 48%, transparent 66%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 20%, #000 48%, transparent 66%);
+  -webkit-mask-size: 220% 100%;
+  mask-size: 220% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: lg-wipe 0.78s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.msk2-logo.lg-live img,
+.ld-brand img.lg-live { animation: lg-float 5.2s ease-in-out 1.6s infinite; }
+.msk2-logo img { transition: filter 0.3s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .msk2-logo,
+  .msk2-logo.lg-live,
+  .ld-brand img.lg-live {
+    transform: none !important;
+    transition: none !important;
+  }
+  .msk2-logo::after,
+  .ld-brand img.lg-live::after { display: none !important; }
+  .msk2-logo img,
+  .ld-brand img.lg-live { animation: none !important; }
+}
