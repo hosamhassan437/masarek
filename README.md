@@ -1,145 +1,230 @@
-# مسارك — نسخة السيرفر (حسابات + قاعدة بيانات)
+<div align="center">
 
-منصة طلاب الثانوي بتاعة المستر حسام: خريطة المنهج، مواعيد الامتحانات والتقييمات، امتحانات الشهر،
-ومتابعة تقدّم كل طالب في QUREO — بحساب وكلمة سر لكل طالب، ولوحة معلم بتشوف الـ95 حساب
-والدرجات والمواعيد.
+<img src="public/img/logo-hero-transparent.png" alt="مسارك · Masarek" width="380">
 
-النسخة دي مبنية على نفس تصميم وهوية النسخة الأولى (اسم «مسارك»، أزرق هادي `#2f5d8a`،
-حبر `#1b3a5c`، عربي RTL، موبايل أول)، بس البيانات بقت في قاعدة بيانات والكلام محفوظ.
+# مسارك · Masarek
+
+**منصة تعليمية عربية لطلاب الثانوي: الدروس والكتب والامتحانات والتصحيح الآلي ومتابعة التقدّم، ومعاها مساعد دراسي ذكي بيجاوب من كتب الطالب نفسه.**
+
+[**المنصة اللايف**](https://masarek.onrender.com) · [المميزات](#features--المميزات) · [التقنيات](#tech-stack--التقنيات) · [التشغيل محليًا](#run-locally--التشغيل-محليًا) · [النشر](#deploy--النشر-render--neon)
+
+![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white&style=flat-square)
+![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white&style=flat-square)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white&style=flat-square)
+![EJS](https://img.shields.io/badge/Views-EJS-A91E50?style=flat-square)
+![Deploy](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=white&style=flat-square)
+![Arabic RTL](https://img.shields.io/badge/UI-Arabic%20RTL-2f5d8a?style=flat-square)
+
+<a href="https://masarek.onrender.com"><img src="docs/screenshots/cover.webp" alt="مسارك على اللابتوب والتابلت والموبايل" width="100%"></a>
+
+</div>
 
 ---
 
-## 1) الملفات
+## Screenshots · لقطات من المنصة
 
-```
-masarek-server/
-├── server.js              كل المسارات (دخول، صفحات الطالب، لوحة المعلم)
-├── src/db.js              الاتصال بقاعدة البيانات + تشغيل المخطط
-├── src/auth.js            تشفير كلمات السر، الجلسات، حماية CSRF، حد محاولات الدخول
-├── src/seed.js            التعبئة الأولى (الفصول، المواد، المواعيد، الامتحانات، الحسابات)
-├── src/data.js            البيانات المرجعية الحقيقية (نفس أرقام النسخة الأولى)
-├── src/util.js            تنسيق التواريخ والأرقام العربية
-├── db/schema.sql          مخطط قاعدة البيانات (Postgres) — يتشغّل تلقائيًا مع أول تشغيل
-├── views/                 صفحات EJS (partials + student + admin)
-├── public/style.css       التنسيق والهوية اللونية (متغيرات CSS في :root)
-├── public/app.js          سلوكيات صغيرة (تأكيد الحذف)
-├── scripts/smoke-test.js  اختبار آلي للمنصة كلها (39 فحص)
-├── render.yaml            ملف نشر جاهز على Render
-├── Dockerfile / Procfile  بدائل نشر (Docker / أي منصة بتقرأ Procfile)
-└── .env.example           كل المتغيرات المطلوبة
-```
+كل اللقطات من الموقع اللايف، ومن غير أي أسماء طلبة أو أكواد.
 
-## 2) التشغيل محليًا (من غير قاعدة بيانات خارجية)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/dashboard-laptop.webp" alt="لوحة المعلم على اللابتوب">
+      <br><sub><b>لابتوب (1440px)</b> · لوحة المعلم: عدّادات الطلاب والفصول والشهادات، وأقسام المنصة كلها في سطر واحد.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/dashboard-tablet.webp" alt="لوحة المعلم على التابلت">
+      <br><sub><b>تابلت / آيباد (820px)</b> · نفس اللوحة بتترتب في عمودين، واللوجو بيكبر مكانه في الهيدر.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/dashboard-mobile.webp" alt="لوحة المعلم على الموبايل" width="260">
+      <br><sub><b>موبايل (390px)</b> · الأقسام في شبكة، وشريط تنقل سفلي عايم بزجاج مموّه وتفاعل ناعم.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/dashboard-desktop.webp" alt="لوحة المعلم على شاشة كبيرة">
+      <br><sub><b>شاشة كبيرة (1920px)</b> · المحتوى بيتمدد لآخر العرض مع حفاظه على هوامش مريحة.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/dashboard-dark.webp" alt="الوضع الليلي">
+      <br><sub><b>الوضع الليلي</b> · تبديل فوري بين الفاتح والداكن، والاختيار بيفضل محفوظ للزائر.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/landing.webp" alt="الصفحة التعريفية">
+      <br><sub><b>الصفحة التعريفية</b> · أول حاجة بيشوفها الزائر: شرح المنصة ومميزاتها وزرار دخول الطلبة.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <img src="docs/screenshots/projects.webp" alt="إدارة مجموعات المشروعات">
+      <br><sub><b>مجموعات المشروعات (لوحة المعلم)</b> · إنشاء المجموعة، توزيع الطلبة عليها، وكتابة اسم المشروع وسؤاله الرئيسي والأسئلة الفرعية. الشاشة لسه من غير مجموعات، وده اللي الطالب بيشوفه من صفحة «المشروعات» بعد التوزيع.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Features · المميزات
+
+### للطالب
+- **الرئيسية:** أقرب المواعيد والامتحانات، آخر الدرجات، وحالة الشهادة في شاشة واحدة.
+- **المنهج والدروس:** كل درس بخطواته وأوراق عمله.
+- **الكتب:** قراءة PDF جوه المنصة على الموبايل واللابتوب من غير تحميل.
+- **الامتحانات:** إجابة أونلاين وتصحيح آلي ودرجة فورية.
+- **المواعيد والحصص:** جدول الجلسات والامتحانات، والحصص اللايف وقت ما تبدأ.
+- **التقدّم والشهادات:** متابعة اللي خلص واللي فاضل، وعرض الشهادة وتحميلها.
+- **حسابي والإشعارات:** بيانات الحساب، وتنبيهات المنصة.
+- **عربي/إنجليزي + وضع ليلي** في كل الصفحات.
+
+### للمعلم
+- **لوحة تحكم** بعدّادات الطلاب والفصول والشهادات والدرجات، وأقسام المنصة كلها.
+- **إدارة الطلاب:** إضافة وتعديل، مسارات ومجموعات، كشف حسابات PDF وCSV، وتوليد كلمات سر.
+- **سلة المحذوفين:** حذف الطالب بيوديه السلة (بياناته بتفضل)، مع استرجاع بضغطة وحذف نهائي بتأكيد منفصل.
+- **الامتحانات والدرجات:** إنشاء الامتحان، ورصد الدرجات لكل فصل.
+- **المحتوى:** المنهج، الكتب، الدروس، المواعيد، الحصص، والإشعارات.
+- **تحليلات:** زيارات ودخول وأكثر الصفحات استخدامًا.
+- **نسخ احتياطي** للقاعدة من داخل اللوحة.
+
+### فكر (المساعد الدراسي)
+- مساعد ذكي بيجاوب **من كتب المنهج نفسها** (فهرسة + بحث دلالي + استرجاع للمقطع المناسب).
+- بيشرح على مهلك، وبيفضل في حدود محتوى الكتاب بدل ما يخترع.
+- إعداداته في لوحة المعلم، ومحدود على مستوى الطالب نفسه.
+
+### المسارات والمجموعات
+- أربع مسارات لكل صف، والطالب بيتحدد له مسار من اللوحة، وتبويب «مش محدد» للي لسه.
+- المجموعات بقت أساس شغل المشروعات: مجموعة، أعضاء، وسؤال بحثي.
+
+### المشروعات
+- كل مجموعة ليها اسم مشروعها وسؤالها الرئيسي والأسئلة الفرعية و«المطلوب منك» لكل طالب.
+- ملفات المشروع (PDF/صور/عروض) محمية: الطالب بيشوف ملفات مجموعته بس.
+
+### الأمان والصلاحيات
+- **عزل بيانات:** كل استعلام بيتقيد بحساب الطالب نفسه، ومفيش طالب بيوصل لبيانات طالب تاني.
+- **كلمات السر:** scrypt بملح لكل حساب، وكلمة السر الأولية بتتمسح بعد أول دخول ناجح.
+- **الجلسات:** متخزنة في قاعدة البيانات، وكل جلسة ليها توكن CSRF خاص بيها.
+- **حد محاولات الدخول:** قفل مؤقت بعد محاولات فاشلة متكررة.
+- **الحذف الآمن:** soft delete مع سلة محذوفين بدل المسح المباشر.
+
+---
+
+## Tech Stack · التقنيات
+
+| الطبقة | التقنية |
+| --- | --- |
+| التشغيل | Node.js 20+ و Express 4 |
+| الواجهات | EJS (Server-side rendering) + CSS متغيرات + JavaScript خفيف من غير أي framework |
+| القاعدة | PostgreSQL (Neon) في الإنتاج، و PGlite (Postgres في WASM) محليًا |
+| الملفات | تخزين على القرص مع تحقق من النوع والحجم |
+| PDF | PDFKit لتوليد الكشوف والشهادات، pdfjs-dist لقراءة الكتب |
+| المساعد | فهرسة الكتب + بحث دلالي + مزوّد LLM (Gemini) |
+| النشر | Render (خدمة ويب واحدة) + Neon (قاعدة مجانية) |
+
+---
+
+## Project Structure · هيكل المشروع
+
+| المسار | إيه اللي فيه |
+| --- | --- |
+| `server.js` | كل المسارات: الدخول، صفحات الطالب، لوحة المعلم، الـ API |
+| `src/db.js` | الاتصال بالقاعدة + تشغيل المخطط تلقائيًا عند الإقلاع |
+| `src/auth.js` | تشفير كلمات السر، الجلسات، CSRF، حد محاولات الدخول |
+| `src/students.js` | إضافة الطلاب، توليد الأكواد، كلمات السر الموحدة |
+| `src/projects.js` | المجموعات وملفات المشروعات وصلاحياتها |
+| `src/qureo-sync.js` | مزامنة تقدّم QUREO |
+| `src/assistant*.js` | «فكر»: الفهرسة والبحث والمزوّد |
+| `src/analytics.js` | تسجيل الاستخدام وتقاريره |
+| `db/schema.sql` | مخطط القاعدة + التحديثات التلقائية (migrations) |
+| `views/` | صفحات EJS: `partials` و`student` و`admin` و`landing` |
+| `public/` | `style.css` و`tracks.css` و`landing.css` والسكربتات والصور |
+| `scripts/` | أدوات: الاختبار السريع، النسخ الاحتياطي، استيراد الشهادات، مزامنة QUREO |
+| `docs/screenshots/` | لقطات الـ README |
+
+---
+
+## Run Locally · التشغيل محليًا
 
 ```bash
+git clone https://github.com/hosamhassan437/masarek.git
+cd masarek
 npm install
-npm start          # http://localhost:3000
+cp .env.example .env      # املا القيم (أو سيبها فاضية للتجربة السريعة)
+npm start                 # http://localhost:3000
 ```
 
-لو `DATABASE_URL` مش متظبط، السيرفر بيشتغل على PGlite (Postgres نفسه مترجم لـ WASM) في
-`data/pglite` — نفس SQL بالظبط، عشان تجربة محلية من غير تنصيب Postgres. بيانات PGlite
-مؤقتة للاختبار بس، والنشر بيستخدم Postgres حقيقي.
+- من غير `DATABASE_URL` السيرفر بيشتغل على **PGlite** في `data/pglite`، نفس SQL بالظبط ومن غير أي تنصيب.
+- أول تشغيل بيبني الجداول ويعمل حساب المعلم من `ADMIN_CODE` و`ADMIN_PASSWORD`.
+- `npm run dev` بيشتغل مع `--watch` أثناء التطوير.
 
-## 3) النشر: Render + Neon (خطوة واحدة)
+---
 
-المشروع متجهّز للنشر على Render مع قاعدة Neon. اللي محتاجينه من صاحب الحساب:
+## Environment Variables · متغيرات البيئة
 
-1. **حساب Render** (مجاني) — يربط الريبو، و Render يقرأ `render.yaml` ويبني الخدمة لوحده.
-2. **حساب Neon** (مجاني) — مشروع جديد، وبعدين تنسخ **Connection string** كامل
-   (شكله: `postgresql://user:pass@ep-xxx.eu-central-1.aws.neon.tech/masarek?sslmode=require`).
-3. في Render: **New → Blueprint → اختار الريبو → املأ `DATABASE_URL`** بالرابط ده، و
-   `ADMIN_PASSWORD` (كلمة سر لوحة المعلم اللي هيستخدمها).
-   باقي المتغيرات (`SESSION_SECRET`) Render بيولّدها لوحده.
+| المتغير | إلزامي | الوصف |
+| --- | --- | --- |
+| `DATABASE_URL` | في الإنتاج | رابط Postgres/Neon كامل مع `sslmode=require` |
+| `SESSION_SECRET` | نعم | سر توقيع الجلسات (32 حرف عشوائي على الأقل) |
+| `ADMIN_CODE` | لا | كود حساب المعلم، افتراضي `HOSAM` |
+| `ADMIN_PASSWORD` | لا | كلمة سر المعلم، ولو فاضية بتتولد وتتطبع في اللوج أول تشغيل |
+| `ADMIN_NAME` | لا | اسم المعلم اللي بيظهر في اللوحة |
+| `APP_NAME` | لا | اسم التطبيق، افتراضي «مسارك» |
+| `THEME` | لا | اللون الأساسي: `blue` أو `teal` أو `green` أو `violet` |
+| `QUREO_ENC_KEY` | لا | مفتاح تشفير بيانات دخول QUREO (AES-256-GCM) |
+| `SYNC_TOKEN` | لا | توكن مزامنة QUREO عبر `POST /api/qureo/sync` |
+| `APP_TZ` | لا | توقيت العرض، افتراضي `Africa/Cairo` |
 
-بعد أول Deploy:
-- السيرفر بيبني الجداول لوحده (`db/schema.sql`) ويعبّي البيانات أول مرة (فصول، مواد، مواعيد،
-  امتحانات، وحسابات الطلبة بكلمات سر عشوائية).
-- يفتح على `https://<اسم-الخدمة>.onrender.com`، والدخول بحساب المعلم:
-  الكود `HOSAM` (أو `ADMIN_CODE`) وكلمة السر اللي في `ADMIN_PASSWORD`.
+---
 
-### بدائل النشر
-- **Docker:** `docker build -t masarek . && docker run -p 3000:3000 -e DATABASE_URL=... masarek`
-- **Railway / Fly / VPS:** نفس المتغيرات + `npm ci --omit=dev && npm start` (Procfile موجود).
+## Deploy · النشر (Render + Neon)
 
-### متغيرات البيئة
-| المتغير | إلزامي | المعنى |
-|---|---|---|
-| `DATABASE_URL` | في النشر | رابط Postgres/Neon. لو فاضي: PGlite محلي للاختبار |
-| `SESSION_SECRET` | مُستحسن | سر توقيع الجلسات (Render بيولّده تلقائيًا) |
-| `ADMIN_CODE` | لا | كود حساب المعلم (افتراضي `HOSAM`) |
-| `ADMIN_PASSWORD` | لا | كلمة سر المعلم الأولى. لو فاضي: تتولد وتتطبع في اللوج |
-| `ADMIN_NAME` | لا | اسم المعلم |
-| `APP_NAME` | لا | اسم التطبيق (افتراضي «مسارك») |
-| `THEME` | لا | `blue` (افتراضي) / `teal` / `green` / `violet` |
-| `PORT` | لا | المنفذ (Render بيظبطه لوحده) |
-| `DATABASE_SSL` | لا | `true` لو المزوّد محتاج SSL ومش مكتوب في الرابط |
+1. **Neon:** اعمل مشروع جديد وانسخ الـ Connection string كامل.
+2. **Render:** `New → Blueprint` واختار الريبو، و Render هيقرا `render.yaml` ويبني الخدمة.
+3. املا `DATABASE_URL` و`ADMIN_PASSWORD` و`QUREO_ENC_KEY` و`SYNC_TOKEN` في متغيرات البيئة.
+4. أول Deploy بيبني الجداول لوحده من `db/schema.sql` ويعمل حساب المعلم.
+5. المنصة بتبقى شغالة على `https://<service>.onrender.com`، والفحص الصحي على `/healthz`.
 
-## 4) أول استخدام للمعلم
+كل تحديث لاحق للمخطط بيتطبق تلقائيًا عند الإقلاع، من غير خطوات يدوية.
 
-1. دخول بكود المعلم وكلمة السر → السيرفر بيطلب تغيير كلمة السر فورًا.
-2. **كشف الحسابات**: فيه كود كل طالب وكلمة السر الأولية. اضغط «طباعة» أو «تنزيل CSV» ووزّعهم.
-3. كلمة السر الأولية بتتمسح تلقائيًا أول ما الطالب يدخل ويغيّرها. لو نسيها: افتح صفحة الطالب →
-   «توليد كلمة سر جديدة».
-4. **الامتحانات → رصد الدرجات**: اكتب درجة كل طالب واضغط «حفظ الدرجات». سيب الخانة فاضية =
-   الطالب ما امتحنش.
-5. **المواعيد**: ضيف جلسة/تسليم وحدد الفصل (أو «كل الفصول»).
-6. **المنهج**: ضيف مادة أو غيّر حالتها (مكتمل / جارٍ / لم يبدأ).
-7. **صفحة الطالب**: تعدّل تقدّم QUREO (عدد الفصول + تاريخ الشهادة + الحالة).
+---
 
-## 5) مخطط قاعدة البيانات
-
-```
-classes (الفصول)               users (الحسابات)                sessions (الجلسات)
- id, name, grade, sort           id, code, name, role,           id, user_id,
-                                 class_id → classes,             created_at, expires_at
-                                 password_hash, initial_password,
-                                 must_change_password, active
-courses (المنهج)                exams (الامتحانات)              grades (الدرجات)
- id, class_id → classes,         id, class_id → classes,         id, exam_id → exams,
- subject, source, size,          title, subject, details,        student_id → users,
- status, sort                    exam_date, starts_at,           score, note, updated_at
-                                 duration_min, status,           UNIQUE(exam_id, student_id)
-                                 max_score
-events (المواعيد)               qureo_progress (تقدّم QUREO)    timetable (جدول الحصص)
- id, title, kind,                student_id → users (PK),        id, weekday, period,
- event_date, class_id → classes, track, chapters_done,          subject, class_label, sort
- done, note, sort                chapters_total, certificate_on, status
-```
-
-- كل الجداول بتتعمل بـ `CREATE TABLE IF NOT EXISTS`، فالتشغيل على قاعدة موجودة آمن.
-- العلاقات: طالب ↔ فصل، امتحان ↔ فصل، درجة ↔ (امتحان + طالب)، تقدّم QUREO ↔ طالب.
-- التعبئة الأولى كلها في معاملة واحدة (transaction): يا تنجح كلها يا ما تتكتبش حاجة.
-
-## 6) الأمان
-
-- كلمات السر متخزنة بـ `scrypt` (N=16384) مع salt لكل حساب، والمقارنة بـ timing-safe.
-- كلمة السر الأولية الوحيدة اللي بتتحفظ كنص هي المؤقتة اللي المعلم بيوزّعها، وبتتمسح أول دخول.
-- جلسات في قاعدة البيانات: الكوكي فيه توكن عشوائي، والقاعدة فيها الـ SHA-256 بتاعه بس،
-  والكوكي `HttpOnly` + `SameSite=Lax` + `Secure` في الإنتاج، ومدة 30 يوم.
-- CSRF: كل POST لازم يكون معاه توكن مربوط بالجلسة.
-- عزل البيانات: كل استعلام للطالب محدود بـ `student_id` بتاعه، وصفحات المعلم مقفولة على دوره.
-- حد محاولات الدخول: 8 محاولات كل 10 دقايق لكل (IP + كود).
-- مفيش أي SQL مبني من نص المستخدم (كله parameterized)، والقوالب بتعمل escaping تلقائي.
-
-## 7) اختبار
+## Tests · الاختبارات
 
 ```bash
-# سيرفر شغال + المتغيرات
 BASE=http://localhost:3000 ADMIN_PASSWORD=... node scripts/smoke-test.js
 ```
 
-بيغطي: الدخول والرفض، لوحة المعلم، كشف الحسابات، إضافة امتحان وموعد، رصد درجات وحفظها،
-دخول الطالب وإجباره على تغيير كلمة السر، إن كل طالب يشوف درجته هو بس، ومنع الطالب من لوحة المعلم،
-والخروج. (39 فحص).
+اختبار سريع بيعدّي على **66 فحص**: الصفحة الصحية، تسجيل الدخول والصلاحيات، CSRF، صفحات الطالب والمعلم، الملفات، والتحليلات، وبيطبع PASS/FAIL لكل فحص.
 
-## 8) اللي لسه محتاج شغل (بصراحة)
+---
 
-1. **ربط QUREO أوتوماتيك**: مفيش API عام متاح، فالتقدّم بيتسجل من صفحة الطالب (يدوي).
-   لو QUREO عندهم API أو تصدير CSV، الربط بيتم في مكان واحد (`qureo_progress`).
-2. **أسماء ثانية ثانوي**: الـ62 حساب موجودين بأسماء مؤقتة («طالب ثانية ثانوي 1…62») لحد ما
-   توصل قائمة الأسماء، وبتتغير من صفحة كل طالب.
-3. **عدد أولى ثانوي**: قائمة الشهادات فيها 33 اسم، وملف الحسابات كان بيقول 30. الحسابات
-   اتعملت بالـ33 اسم اللي عندنا.
-4. **الدرجات**: فاضية عن قصد — مفيش درجات حقيقية مرصودة عندنا، والمعلم بيرصدها من لوحته.
-5. **استعادة كلمة السر**: بتتم عن طريق المعلم (توليد كلمة سر جديدة). مفيش استعادة بالإيميل
-   لأن الطلاب مش عندهم إيميلات مسجّلة.
+## Permissions & Privacy · الصلاحيات والخصوصية
+
+- **كل طالب بيشوف بياناته هو بس:** الدرجات، الشهادات، التقدّم، الإشعارات، وملفات مشروعه. مفيش أي مسار بيرجّع بيانات طالب تاني لحساب طالب.
+- **ملفات المشروعات محمية بالمجموعة:** الملف بيتفتح بس لو الطالب عضو في المجموعة المالكة للملف، وأي محاولة بره المجموعة بترجع منع.
+- **لوحة المعلم** محمية بدور المعلم على كل مسار، مش مخفية بالواجهة بس.
+- **مفيش بيانات حقيقية في الريبو:** لا أسماء طلبة ولا أكواد ولا كلمات سر ولا صور من القاعدة. اللقطات مأخوذة من الموقع اللايف بعد إخفاء أي بيانات شخصية، والصور اللي فيها محتوى تجريبي اتصورت بحساب تجربة واتمسح بعدها.
+- **الأسرار مش في الكود:** كل المتغيرات الحساسة من البيئة، وبيانات QUREO متشفرة في القاعدة.
+
+---
+
+<div align="center">
+
+**المطوّر:** مستر حسام حسن · معلم البرمجة والذكاء الاصطناعي
+
+</div>
+
+---
+
+## English (short)
+
+**Masarek** is an Arabic-first learning platform for secondary-school students, built with Node.js, Express, EJS and PostgreSQL (Neon), deployed on Render.
+
+- **Students:** lessons, in-app PDF books, auto-graded online exams, schedule, progress, certificates, notifications, and a study assistant that answers from the course books.
+- **Teachers:** dashboard with class and student stats, student management (tracks, groups, account sheets, passwords), exams and grade entry, content management, usage analytics, backups, and a recycle bin so deleted students can be restored.
+- **Projects:** each group gets a research project, sub-questions and per-student tasks; project files are readable only by group members.
+- **Privacy:** every student query is scoped to that student, the teacher area is role-protected on every route, and no real student data is stored in this repository.
+
+Run it with `npm install && npm start` (falls back to PGlite, no database needed), or deploy with the included `render.yaml` plus a Neon connection string. A smoke test covers 66 checks: `node scripts/smoke-test.js`.
+
+**Developer:** Mr. Hossam Hassan, Computer Science & AI teacher.
