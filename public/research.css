@@ -1,0 +1,109 @@
+/* المشروع البحثي — البرمجة والذكاء الاصطناعي (قسم مستقل) */
+
+.rs-search { margin: 14px 0 12px; }
+
+.rs-students { display: grid; gap: 8px; }
+.rs-student {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-radius: 14px; border: 1px solid var(--k-line);
+  background: #fff; box-shadow: 0 1px 2px rgb(15 43 70 / .04);
+}
+.rs-student[hidden] { display: none; }
+.rs-who { display: grid; gap: 2px; min-width: 0; }
+.rs-who strong { font-size: 14px; }
+.rs-who small { font-size: 11.5px; color: var(--ds-ink-2); font-family: var(--k-mono); }
+.rs-badge {
+  flex: 0 0 auto; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  border: 1px dashed var(--k-line); color: var(--ds-ink-2); background: #f7fbff; max-width: 52%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rs-badge.is-on { border-style: solid; border-color: #bfe3ce; background: #f2fbf6; color: #1a7f4b; }
+
+.rs-empty {
+  margin: 12px 0; padding: 14px; border-radius: 12px; border: 1px dashed var(--k-line);
+  background: #f7fbff; text-align: center; font-size: 13.5px; color: var(--ds-ink-2);
+}
+
+/* فورم المشروع */
+.rs-form { display: grid; gap: 10px; }
+.rs-lbl { font-size: 13px; font-weight: 700; color: var(--ds-ink); margin-top: 4px; }
+.rs-lbl small { font-weight: 500; color: var(--ds-ink-2); }
+
+.rs-subs { display: grid; gap: 8px; }
+.rs-sub { display: flex; align-items: center; gap: 8px; }
+.rs-sub-num {
+  flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  background: var(--k-tint); color: var(--k-blue); border: 1px solid var(--k-line);
+}
+.rs-sub .msk2-input { flex: 1 1 auto; }
+
+.rs-pick-q { margin-bottom: 8px; }
+.rs-picks {
+  display: grid; gap: 6px; max-height: 340px; overflow: auto; padding: 8px;
+  border: 1px solid var(--k-line); border-radius: 14px; background: #f9fcff;
+}
+.rs-pick {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-radius: 10px; border: 1px solid transparent; cursor: pointer; background: #fff;
+}
+.rs-pick:hover { background: #eef6ff; }
+.rs-pick[hidden] { display: none; }
+.rs-pick input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--k-blue); }
+.rs-pick-who { display: grid; gap: 2px; min-width: 0; }
+.rs-pick-who strong { font-size: 14px; }
+.rs-pick-who small { font-size: 11.5px; color: var(--ds-ink-2); }
+.rs-pick-empty { margin: 0; padding: 10px; font-size: 13px; color: var(--ds-ink-2); }
+
+.rs-count { font-size: 12.5px; font-weight: 700; color: var(--ds-ink-2); }
+.rs-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.rs-hint { font-size: 12px; color: var(--ds-ink-2); }
+
+/* كروت المشاريع */
+.rs-projects { display: grid; gap: 14px; }
+.rs-project { display: grid; gap: 10px; }
+.rs-project-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rs-project-head h2 { font-size: 16px; margin: 0; }
+.rs-pcount { font-size: 12px; font-weight: 700; color: var(--k-blue); background: var(--k-tint); border-radius: 999px; padding: 3px 10px; }
+.rs-row { display: grid; gap: 4px; }
+.rs-k { font-size: 12px; font-weight: 700; color: var(--ds-ink-2); }
+.rs-row p { margin: 0; font-size: 14px; line-height: 1.8; }
+.rs-sublist { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.8; }
+.rs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-chip {
+  font-size: 12.5px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--k-line); background: var(--k-tint); color: var(--ds-ink);
+}
+.rs-chip small { color: var(--ds-ink-2); font-family: var(--k-mono); font-size: 10.5px; }
+.rs-chip--none { border-style: dashed; color: var(--ds-ink-2); }
+
+.rs-edit { border-top: 1px dashed var(--k-line); padding-top: 10px; }
+.rs-edit summary {
+  cursor: pointer; font-size: 13px; font-weight: 700; color: var(--k-blue);
+  padding: 6px 0; list-style: none;
+}
+.rs-edit summary::-webkit-details-marker { display: none; }
+.rs-edit summary::before { content: '✎ '; }
+.rs-form--edit { margin-top: 8px; }
+.rs-del { margin-top: 4px; }
+
+/* الوضع الليلي */
+[data-theme="dark"] .rs-student,
+[data-theme="dark"] .rs-pick { background: var(--dk-tint); border-color: var(--dk-line-2); }
+[data-theme="dark"] .rs-pick:hover { background: #16283c; }
+[data-theme="dark"] .rs-picks { background: #0f1c2b; border-color: var(--dk-line-2); }
+[data-theme="dark"] .rs-badge { background: #0f1c2b; border-color: var(--dk-line-2); }
+[data-theme="dark"] .rs-badge.is-on { background: #12301f; border-color: #2f6b48; color: #7fe0a8; }
+[data-theme="dark"] .rs-empty { background: var(--dk-tint); border-color: var(--dk-line-2); }
+[data-theme="dark"] .rs-sub-num { background: var(--dk-tint); border-color: var(--dk-line-2); color: #9dc3e6; }
+[data-theme="dark"] .rs-chip { background: var(--dk-tint); border-color: var(--dk-line-2); }
+[data-theme="dark"] .rs-pcount { background: var(--dk-tint); color: #9dc3e6; }
+
+/* الموبايل */
+@media (max-width: 560px) {
+  .rs-student { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .rs-badge { max-width: 100%; }
+  .rs-picks { max-height: 300px; }
+  .rs-actions .msk2-btn { width: 100%; }
+  .rs-hint { display: none; }
+}

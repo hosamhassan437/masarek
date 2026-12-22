@@ -23,6 +23,7 @@ const lessons = require('./src/lessons');
 const analytics = require('./src/analytics');
 const notify = require('./src/notify');
 const projects = require('./src/projects');
+const research = require('./src/research');
 const studentAdmin = require('./src/students');
 const storage = require('./src/storage');
 
@@ -1938,6 +1939,73 @@ app.post('/admin/tracks/groups/:id/task', teacherOnly, express.json({ limit: '64
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message || 'مقدرتش أحفظ.' });
   }
+});
+
+// ===== المشروع البحثي — البرمجة والذكاء الاصطناعي (قسم مستقل) =====
+app.get('/admin/research', teacherOnly, async (req, res, next) => {
+  try {
+    const classes = await db.all(
+      `SELECT c.id, c.name, c.grade,
+              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = c.id) AS students
+         FROM classes c ORDER BY c.sort, c.id`
+    );
+    const pool = classes.filter((c) => c.students > 0).sort((a, b) => b.students - a.students);
+    const current = pool.find((c) => c.id === Number(req.query.class)) || pool[0] || null;
+    const tab = ['students', 'new', 'projects'].indexOf(req.query.tab) !== -1 ? req.query.tab : 'students';
+    let projectList = [];
+    let studentList = [];
+    if (current) {
+      projectList = await research.listProjects(current.id);
+      studentList = await research.listStudents(current.id);
+    }
+    res.render('admin/research', {
+      title: 'المشروع البحثي — البرمجة والذكاء الاصطناعي',
+      classes: pool, current, tab,
+      projects: projectList, students: studentList,
+      subSlots: research.SUB_SLOTS,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/research/create', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    const back = '/admin/research?class=' + classId + '&tab=projects';
+    if (!classId) return res.redirect('/admin/research');
+    try {
+      const r = await research.createProject(classId, req.body || {});
+      return res.redirect(back + '&ok=' + encodeURIComponent('اتحفظ المشروع: ' + r.name + ' — ' + r.members + ' طالب.'));
+    } catch (err) {
+      return res.redirect('/admin/research?class=' + classId + '&tab=new&err=' + encodeURIComponent(err.message || 'مقدرتش أحفظ المشروع.'));
+    }
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/research/:id/update', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    const back = '/admin/research?class=' + classId + '&tab=projects';
+    if (!classId) return res.redirect('/admin/research');
+    try {
+      await research.updateProject(Number(req.params.id), classId, req.body || {});
+      return res.redirect(back + '&ok=' + encodeURIComponent('اتحدّث المشروع.'));
+    } catch (err) {
+      return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أعدّل المشروع.'));
+    }
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/research/:id/delete', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    const back = '/admin/research?class=' + classId + '&tab=projects';
+    try {
+      await research.deleteProject(Number(req.params.id), classId);
+      return res.redirect(back + '&ok=' + encodeURIComponent('اتمسح المشروع.'));
+    } catch (err) {
+      return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أمسح المشروع.'));
+    }
+  } catch (err) { next(err); }
 });
 
 // رفع على أجزاء: بداية جلسة → أجزاء → تجميع وتخزين

@@ -1,0 +1,227 @@
+<%- include('../partials/head', { pageCss: '/research.css?v=20261222a' }) %>
+<div class="page-head trk-head">
+  <div>
+    <h1>المشروع البحثي — البرمجة والذكاء الاصطناعي</h1>
+    <p>قسم مستقل: طلبة الصف، إنشاء مشروع جديد، وكل المشاريع. المشاريع هنا مالهاش علاقة بالمسارات ولا بمجموعات المشروعات القديمة.</p>
+  </div>
+  <div class="trk-head-actions">
+    <a class="msk2-btn msk2-btn--primary" href="/admin/research?class=<%= current ? current.id : '' %>&tab=new">+ مشروع جديد</a>
+  </div>
+</div>
+
+<% if (classes.length > 1) { %>
+<div class="trk-classes">
+  <% classes.forEach((c) => { %>
+    <a class="<%= current && current.id === c.id ? 'is-active' : '' %>" href="/admin/research?class=<%= c.id %>&tab=<%= tab %>"><%= c.name %> <small>(<%= c.students %>)</small></a>
+  <% }) %>
+</div>
+<% } %>
+
+<div class="trk-tabs">
+  <a class="<%= tab === 'students' ? 'is-active' : '' %>" href="/admin/research?class=<%= current ? current.id : '' %>&tab=students">طلابي <small>(<%= students.length %>)</small></a>
+  <a class="<%= tab === 'new' ? 'is-active' : '' %>" href="/admin/research?class=<%= current ? current.id : '' %>&tab=new">إضافة مشروع جديد</a>
+  <a class="<%= tab === 'projects' ? 'is-active' : '' %>" href="/admin/research?class=<%= current ? current.id : '' %>&tab=projects">المشاريع <small>(<%= projects.length %>)</small></a>
+</div>
+
+<% if (!current) { %>
+  <div class="trk-card trk-card--empty"><h2>مفيش صفوف فيها طلبة</h2><p>ضيف طلبة الأول من قسم «الطلاب».</p></div>
+
+<% } else if (tab === 'students') { %>
+
+  <div class="trk-search rs-search">
+    <label for="rs-q" class="trk-search-label">بحث بالاسم أو الكود</label>
+    <input id="rs-q" type="search" class="msk2-input" placeholder="اكتب اسم الطالب أو كوده…" autocomplete="off">
+  </div>
+
+  <div class="rs-students" id="rs-students">
+    <% students.forEach((s) => { %>
+      <div class="rs-student" data-name="<%= s.name %>" data-code="<%= s.code %>">
+        <div class="rs-who"><strong><%= s.name %></strong><small><%= s.code %></small></div>
+        <span class="rs-badge <%= s.project_name ? 'is-on' : '' %>"><%= s.project_name || 'بدون مشروع' %></span>
+      </div>
+    <% }) %>
+  </div>
+  <div class="rs-empty" id="rs-empty" hidden>مفيش طالب بالاسم أو الكود ده — جرّب كلمة تانية.</div>
+
+<% } else if (tab === 'new') { %>
+
+  <form method="post" action="/admin/research/create" class="trk-card rs-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="class_id" value="<%= current.id %>">
+
+    <label class="rs-lbl" for="rs-name">اسم المشروع</label>
+    <input class="msk2-input" id="rs-name" name="name" maxlength="160" required placeholder="اكتب اسم المشروع">
+
+    <label class="rs-lbl" for="rs-main">السؤال الرئيسي</label>
+    <textarea class="msk2-input trk-textarea" id="rs-main" name="main_question" rows="2" maxlength="600" placeholder="السؤال الرئيسي للمشروع"></textarea>
+
+    <span class="rs-lbl">الأسئلة الفرعية <small>(خمس خانات — اللي مش هتكتبه بيفضل فاضي)</small></span>
+    <div class="rs-subs">
+      <% for (let i = 1; i <= subSlots; i++) { %>
+        <label class="rs-sub">
+          <span class="rs-sub-num"><%= i %></span>
+          <input class="msk2-input" name="q<%= i %>" maxlength="600" placeholder="السؤال الفرعي <%= i %>">
+        </label>
+      <% } %>
+    </div>
+
+    <span class="rs-lbl">الطلبة <small>(اختار طالب أو أكتر من القايمة — فيه بحث فوقها)</small></span>
+    <input class="msk2-input rs-pick-q" type="search" placeholder="ابحث باسم الطالب أو كوده…" autocomplete="off" aria-label="بحث في الطلبة">
+    <div class="rs-picks">
+      <% students.forEach((s) => { %>
+        <label class="rs-pick" data-name="<%= s.name %>" data-code="<%= s.code %>">
+          <input type="checkbox" name="member_ids" value="<%= s.id %>">
+          <span class="rs-pick-who">
+            <strong><%= s.name %></strong>
+            <small><%= s.code %><%= s.project_name ? ' · في ' + s.project_name : '' %></small>
+          </span>
+        </label>
+      <% }) %>
+      <% if (!students.length) { %><p class="rs-pick-empty">مفيش طلبة في الصف ده.</p><% } %>
+    </div>
+    <div class="rs-count" data-pick-count>لسه مختارش حد</div>
+
+    <div class="rs-actions">
+      <button class="msk2-btn msk2-btn--primary" type="submit">حفظ المشروع</button>
+      <span class="rs-hint">أول ما تدوس حفظ، المشروع يتحفظ ويظهر في تاب «المشاريع» على طول.</span>
+    </div>
+  </form>
+
+<% } else { %>
+
+  <% if (!projects.length) { %>
+    <div class="trk-card trk-card--empty">
+      <h2>لسه مفيش مشاريع</h2>
+      <p>اضغط «إضافة مشروع جديد»، اكتب اسم المشروع والسؤال الرئيسي والأسئلة الفرعية، واختار الطلبة، وبعدين «حفظ المشروع».</p>
+    </div>
+  <% } else { %>
+    <div class="rs-projects">
+      <% projects.forEach((p) => { %>
+        <section class="trk-card rs-project">
+          <div class="rs-project-head">
+            <h2><%= p.name %></h2>
+            <span class="rs-pcount"><%= p.members.length %> طالب</span>
+          </div>
+
+          <div class="rs-row">
+            <span class="rs-k">السؤال الرئيسي</span>
+            <p><%= p.main_question || '—' %></p>
+          </div>
+
+          <div class="rs-row">
+            <span class="rs-k">الأسئلة الفرعية</span>
+            <ol class="rs-sublist">
+              <% p.subs.forEach((q) => { %><li><%= q || '—' %></li><% }) %>
+            </ol>
+          </div>
+
+          <div class="rs-row">
+            <span class="rs-k">الطلبة</span>
+            <div class="rs-chips">
+              <% p.members.forEach((m) => { %>
+                <span class="rs-chip"><%= m.name %> <small><%= m.code %></small></span>
+              <% }) %>
+              <% if (!p.members.length) { %><span class="rs-chip rs-chip--none">مفيش طلبة متحددين</span><% } %>
+            </div>
+          </div>
+
+          <details class="rs-edit">
+            <summary>تعديل المشروع</summary>
+            <form method="post" action="/admin/research/<%= p.id %>/update" class="rs-form rs-form--edit">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="class_id" value="<%= current.id %>">
+
+              <label class="rs-lbl">اسم المشروع</label>
+              <input class="msk2-input" name="name" maxlength="160" required value="<%= p.name %>">
+
+              <label class="rs-lbl">السؤال الرئيسي</label>
+              <textarea class="msk2-input trk-textarea" name="main_question" rows="2" maxlength="600"><%= p.main_question %></textarea>
+
+              <span class="rs-lbl">الأسئلة الفرعية</span>
+              <div class="rs-subs">
+                <% for (let i = 1; i <= subSlots; i++) { %>
+                  <label class="rs-sub">
+                    <span class="rs-sub-num"><%= i %></span>
+                    <input class="msk2-input" name="q<%= i %>" maxlength="600" value="<%= p.subs[i - 1] || '' %>">
+                  </label>
+                <% } %>
+              </div>
+
+              <span class="rs-lbl">الطلبة</span>
+              <input class="msk2-input rs-pick-q" type="search" placeholder="ابحث باسم الطالب أو كوده…" autocomplete="off" aria-label="بحث في الطلبة">
+              <div class="rs-picks">
+                <% const chosen = {}; p.members.forEach((m) => { chosen[m.id] = 1; }); %>
+                <% students.forEach((s) => { %>
+                  <label class="rs-pick" data-name="<%= s.name %>" data-code="<%= s.code %>">
+                    <input type="checkbox" name="member_ids" value="<%= s.id %>" <%= chosen[s.id] ? 'checked' : '' %>>
+                    <span class="rs-pick-who">
+                      <strong><%= s.name %></strong>
+                      <small><%= s.code %><%= (s.project_name && s.project_name !== p.name) ? ' · في ' + s.project_name : '' %></small>
+                    </span>
+                  </label>
+                <% }) %>
+              </div>
+              <div class="rs-count" data-pick-count></div>
+
+              <div class="rs-actions">
+                <button class="msk2-btn msk2-btn--primary" type="submit">حفظ التعديل</button>
+              </div>
+            </form>
+          </details>
+
+          <form method="post" action="/admin/research/<%= p.id %>/delete" class="rs-del" onsubmit="return confirm('متأكد إنك عايز تمسح المشروع «<%= p.name %>»؟ الطلبة هيفضلوا زي ما هما.');">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="class_id" value="<%= current.id %>">
+            <button class="trk-group-del" type="submit">مسح المشروع</button>
+          </form>
+        </section>
+      <% }) %>
+    </div>
+  <% } %>
+
+<% } %>
+
+<script>
+(function () {
+  // بحث طلبة تاب «طلابي»
+  var q = document.getElementById('rs-q');
+  var empty = document.getElementById('rs-empty');
+  if (q) {
+    var rows = [].slice.call(document.querySelectorAll('.rs-student'));
+    q.addEventListener('input', function () {
+      var term = (q.value || '').trim().toLowerCase();
+      var shown = 0;
+      rows.forEach(function (r) {
+        var hay = ((r.getAttribute('data-name') || '') + ' ' + (r.getAttribute('data-code') || '')).toLowerCase();
+        var on = !term || hay.indexOf(term) !== -1;
+        r.hidden = !on;
+        if (on) shown++;
+      });
+      if (empty) empty.hidden = !term || shown > 0;
+    });
+  }
+
+  // بحث + عدّاد في قوايم اختيار الطلبة
+  [].forEach.call(document.querySelectorAll('.rs-pick-q'), function (input) {
+    var box = input.parentNode.querySelector('.rs-picks');
+    if (!box) return;
+    var picks = [].slice.call(box.querySelectorAll('.rs-pick'));
+    var count = input.parentNode.querySelector('[data-pick-count]');
+    function refresh() {
+      if (!count) return;
+      var n = picks.filter(function (p) { var c = p.querySelector('input'); return c && c.checked; }).length;
+      count.textContent = n ? ('اتختار ' + n + ' طالب') : 'لسه مختارش حد';
+    }
+    input.addEventListener('input', function () {
+      var term = (input.value || '').trim().toLowerCase();
+      picks.forEach(function (p) {
+        var hay = ((p.getAttribute('data-name') || '') + ' ' + (p.getAttribute('data-code') || '')).toLowerCase();
+        p.hidden = !!term && hay.indexOf(term) === -1;
+      });
+    });
+    box.addEventListener('change', refresh);
+    refresh();
+  });
+})();
+</script>
+<%- include('../partials/foot') %>
