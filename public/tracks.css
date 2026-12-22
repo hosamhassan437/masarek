@@ -213,3 +213,11 @@
   .trk-addlist { max-height: 260px; }
   .trk-addfoot .msk2-btn { width: 100%; }
 }
+
+/* زرار «شيل» يبقى صغير جانب قائمة المجموعة بدل ما ياخد سطر لوحده */
+.trk-member { grid-template-columns: 1fr 1.4fr 150px auto; }
+.trk-member-rm { min-height: 38px; padding: 0 14px; white-space: nowrap; justify-self: end; }
+@media (max-width: 560px) {
+  .trk-member { grid-template-columns: 1fr; }
+  .trk-member-rm { justify-self: stretch; }
+}
