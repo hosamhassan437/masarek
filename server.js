@@ -1949,7 +1949,10 @@ app.get('/admin/research', teacherOnly, async (req, res, next) => {
               (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = c.id) AS students
          FROM classes c ORDER BY c.sort, c.id`
     );
-    const pool = classes.filter((c) => c.students > 0).sort((a, b) => b.students - a.students);
+    const withStudents = classes.filter((c) => c.students > 0).sort((a, b) => b.students - a.students);
+    // المشروع البحثي لمادة البرمجة والذكاء الاصطناعي لتانية ثانوي بس — باقي الصفوف مش داخلة هنا
+    const onlySecond = withStudents.filter((c) => String(c.name || '').indexOf('ثانية ثانوي') !== -1);
+    const pool = onlySecond.length ? onlySecond : withStudents;
     const current = pool.find((c) => c.id === Number(req.query.class)) || pool[0] || null;
     const tab = ['students', 'new', 'projects'].indexOf(req.query.tab) !== -1 ? req.query.tab : 'students';
     let projectList = [];
