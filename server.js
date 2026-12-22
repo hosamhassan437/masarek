@@ -1866,6 +1866,39 @@ app.post('/admin/tracks/groups/save', teacherOnly, auth.checkCsrf, async (req, r
   } catch (err) { next(err); }
 });
 
+// إضافة طلبة لمجموعة من داخل كارت المجموعة نفسه (من 1 لـ6 في المرة)
+app.post('/admin/tracks/groups/:id/members/add', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    const back = '/admin/tracks?class=' + classId + '&tab=groups';
+    if (!classId) return res.redirect('/admin/tracks');
+    const ids = [].concat(req.body.member_ids || []);
+    try {
+      const r = await projects.addMembers(classId, Number(req.params.id), ids);
+      const msg = r.added ? `اتضاف ${r.added} طالب للمجموعة.` : 'الطلبة المحددين كانوا في المجموعة خلاص.';
+      return res.redirect(back + '&ok=' + encodeURIComponent(msg));
+    } catch (err) {
+      return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أضيف الطلبة.'));
+    }
+  } catch (err) { next(err); }
+});
+
+// شيل طالب من المجموعة (بيرجع «بدون مجموعة» — مش بيتمسح من الصف)
+app.post('/admin/tracks/groups/:id/members/:uid/remove', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number(req.body.class_id) || 0;
+    const back = '/admin/tracks?class=' + classId + '&tab=groups';
+    if (!classId) return res.redirect('/admin/tracks');
+    try {
+      const n = await projects.removeMember(classId, Number(req.params.id), Number(req.params.uid));
+      const msg = n ? 'اتشال الطالب من المجموعة.' : 'الطالب مش موجود في المجموعة دي.';
+      return res.redirect(back + '&ok=' + encodeURIComponent(msg));
+    } catch (err) {
+      return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أشيل الطالب.'));
+    }
+  } catch (err) { next(err); }
+});
+
 // رفع على أجزاء: بداية جلسة → أجزاء → تجميع وتخزين
 function csrfHeaderOk(req) {
   const sent = String(req.get('x-csrf-token') || '');

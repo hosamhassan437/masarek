@@ -1,4 +1,4 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261220w' }) %>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261222a' }) %>
 <div class="page-head trk-head">
   <div>
     <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
@@ -159,7 +159,7 @@
 <% if (!groups.length) { %>
   <div class="trk-card trk-card--empty">
     <h2>لسه مفيش مجموعات</h2>
-    <p>اكتب اسم أول مجموعة فوق واضغط «أضف مجموعة». بعد كده اختار الطلبة في كل مجموعة من قائمة «المجموعة» في تاب المسارات، أو من كارت المجموعة نفسه.</p>
+    <p>اكتب اسم أول مجموعة فوق واضغط «أضف مجموعة». بعد كده اضغط «إضافة طلبة» جوه كارت المجموعة، وحدّد الطلبة من قايمة الصف (من 1 لـ6 في المرة).</p>
   </div>
 <% } else { %>
 
@@ -167,6 +167,8 @@
   <label for="trk-gq" class="trk-search-label">بحث عن طالب</label>
   <input id="trk-gq" type="search" class="msk2-input" placeholder="اكتب اسم الطالب أو كوده…" autocomplete="off">
 </div>
+
+<% const gname = {}; groups.forEach((gg, ii) => { gname[gg.id] = gg.name || ('مجموعة ' + (ii + 1)); }); %>
 
 <form method="post" action="/admin/tracks/groups/save" id="trk-groups-form">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -193,6 +195,29 @@
         <label class="trk-lbl" for="g-<%= g.id %>-sub">الأسئلة الفرعية <small>(سؤال في كل سطر)</small></label>
         <textarea class="msk2-input trk-textarea" id="g-<%= g.id %>-sub" name="g_<%= g.id %>_sub_questions" rows="3" placeholder="سؤال فرعي في كل سطر"><%= g.sub_questions %></textarea>
 
+        <% const avail = groupMembers.filter((mm) => mm.group_id !== g.id); %>
+        <div class="trk-addbox">
+          <button type="button" class="msk2-btn trk-addbtn" data-add-toggle aria-expanded="false" aria-controls="add-<%= g.id %>">
+            + إضافة طلبة <small>(<%= avail.length %> متاح من الصف)</small>
+          </button>
+          <div class="trk-addpanel" id="add-<%= g.id %>" hidden data-add-panel>
+            <input class="msk2-input trk-addq" type="search" placeholder="ابحث باسم الطالب أو كوده…" autocomplete="off" aria-label="بحث عن طالب">
+            <div class="trk-addlist">
+              <% avail.forEach((m) => { const other = m.group_id ? (gname[m.group_id] || 'مجموعة تانية') : ''; %>
+                <label class="trk-pick" data-name="<%= m.name %>" data-code="<%= m.code %>">
+                  <input type="checkbox" name="member_ids" value="<%= m.id %>" form="addform-<%= g.id %>">
+                  <span class="trk-pick-who"><strong><%= m.name %></strong><small><%= m.code %><%= other ? ' · في ' + other : '' %></small></span>
+                </label>
+              <% }) %>
+              <% if (!avail.length) { %><p class="trk-addempty">كل طلبة الصف اتوزعوا على مجموعات خلاص.</p><% } %>
+            </div>
+            <div class="trk-addfoot">
+              <span class="trk-addcount" data-add-count>اختار من 1 لـ6 طلبة</span>
+              <button class="msk2-btn msk2-btn--primary" type="submit" form="addform-<%= g.id %>" data-add-submit disabled>أضف المحددين</button>
+            </div>
+          </div>
+        </div>
+
         <div class="trk-members">
           <% g.members.forEach((m) => { %>
             <div class="trk-member" data-name="<%= m.name %>" data-code="<%= m.code %>">
@@ -204,6 +229,7 @@
                 <% }) %>
                 <option value="" <%= !m.group_id ? 'selected' : '' %>>بدون مجموعة</option>
               </select>
+              <button class="trk-member-rm" type="submit" form="rmg-<%= g.id %>-<%= m.id %>" title="شيل <%= m.name %> من المجموعة">شيل</button>
             </div>
           <% }) %>
         </div>
@@ -250,6 +276,16 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
   </form>
+  <form id="addform-<%= g.id %>" method="post" action="/admin/tracks/groups/<%= g.id %>/members/add" hidden>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
+  </form>
+  <% g.members.forEach((m) => { %>
+    <form id="rmg-<%= g.id %>-<%= m.id %>" method="post" action="/admin/tracks/groups/<%= g.id %>/members/<%= m.id %>/remove" hidden>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
+    </form>
+  <% }); %>
 <% }); %>
 
 <script>
@@ -366,5 +402,59 @@
 })();
 </script>
 <% } %>
+
+<script>
+(function () {
+  // فتح وقفل بانل «إضافة طلبة» + بحث جواه + حد أقصى 6 طلبة في المرة
+  [].forEach.call(document.querySelectorAll('[data-add-toggle]'), function (btn) {
+    var panel = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!panel) return;
+    btn.addEventListener('click', function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        var q = panel.querySelector('.trk-addq');
+        if (q) q.focus();
+      }
+    });
+  });
+
+  var MAX = 6;
+  [].forEach.call(document.querySelectorAll('[data-add-panel]'), function (form) {
+    var boxes = [].slice.call(form.querySelectorAll('input[name="member_ids"]'));
+    var submit = form.querySelector('[data-add-submit]');
+    var note = form.querySelector('[data-add-count]');
+    var q = form.querySelector('.trk-addq');
+
+    function refresh() {
+      var n = boxes.filter(function (b) { return b.checked; }).length;
+      if (submit) submit.disabled = n < 1 || n > MAX;
+      if (note) {
+        note.textContent = n === 0 ? 'اختار من 1 لـ6 طلبة'
+          : (n > MAX ? 'الحد الأقصى ' + MAX + ' طلبة في المرة' : 'اتختار ' + n + ' — دوس «أضف المحددين»');
+        note.classList.toggle('is-warn', n > MAX);
+      }
+      boxes.forEach(function (b) {
+        b.disabled = !b.checked && n >= MAX;
+      });
+    }
+
+    boxes.forEach(function (b) { b.addEventListener('change', refresh); });
+
+    if (q) {
+      q.addEventListener('input', function () {
+        var term = q.value.trim().toLowerCase();
+        [].forEach.call(form.querySelectorAll('.trk-pick'), function (row) {
+          var name = (row.getAttribute('data-name') || '').toLowerCase();
+          var code = (row.getAttribute('data-code') || '').toLowerCase();
+          row.hidden = !!term && name.indexOf(term) === -1 && code.indexOf(term) === -1;
+        });
+      });
+    }
+    refresh();
+  });
+})();
+</script>
 <% } %>
 <%- include('../partials/foot') %>

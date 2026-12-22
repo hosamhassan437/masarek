@@ -185,3 +185,31 @@
   /* مساحة كافية تحت آخر كارت عشان شريط الحفظ الثابت والشريط السفلي ما يغطوهوش */
   body { padding-bottom: 210px !important; }
 }
+
+/* ---------- إضافة طلبة جوه كارت المجموعة + شيل طالب (20261222a) ---------- */
+.trk-addbox { margin: 6px 0 14px; }
+.trk-addbtn { width: 100%; justify-content: center; gap: 6px; }
+.trk-addbtn small { font-weight: 600; font-size: 12px; opacity: .78; }
+.trk-addpanel { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--k-line); background: #f7fbff; display: grid; gap: 10px; }
+.trk-addlist { max-height: 300px; overflow: auto; display: grid; gap: 6px; padding: 6px; border-radius: 12px; background: #fff; border: 1px solid var(--k-line); }
+.trk-pick { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+.trk-pick:hover { background: #eef6ff; }
+.trk-pick[hidden] { display: none; }
+.trk-pick input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--k-blue); }
+.trk-pick-who { display: grid; gap: 2px; min-width: 0; }
+.trk-pick-who strong { font-size: 14px; }
+.trk-pick-who small { color: var(--ds-ink-2); font-size: 12px; }
+.trk-addfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.trk-addcount { font-size: 12.5px; font-weight: 700; color: var(--ds-ink-2); }
+.trk-addcount.is-warn { color: #b42318; }
+.trk-addempty { margin: 0; padding: 10px; font-size: 13px; color: var(--ds-ink-2); }
+.trk-member-rm { border: 1px solid #f0c7c2; background: #fff5f4; color: #b42318; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 10px; }
+.trk-member-rm:hover { background: #ffe8e5; }
+[data-theme="dark"] .trk-addpanel { background: var(--dk-tint); border-color: var(--dk-line-2); }
+[data-theme="dark"] .trk-addlist { background: #0f1c2b; border-color: var(--dk-line-2); }
+[data-theme="dark"] .trk-pick:hover { background: #16283c; }
+[data-theme="dark"] .trk-member-rm { background: #2a1715; border-color: #5b2a24; color: #ff9b8f; }
+@media (max-width: 560px) {
+  .trk-addlist { max-height: 260px; }
+  .trk-addfoot .msk2-btn { width: 100%; }
+}

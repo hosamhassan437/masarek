@@ -17,6 +17,8 @@ const storage = require('./storage');
  */
 
 // حد الرفع الكبير: الملفات بتترفع على أجزاء وتتخزن بره القاعدة.
+// أقصى عدد طلبة يتضافوا للمجموعة في ضغطة واحدة
+const MAX_MEMBERS_AT_ONCE = 6;
 const MAX_BYTES = Number(process.env.PROJECT_MAX_MB || 200) * 1024 * 1024;
 const CHUNK_BYTES = Number(process.env.PROJECT_CHUNK_MB || 4) * 1024 * 1024;
 // الرفع القديم (base64 جوه JSON) بيفضل للحد الصغير ده بس
@@ -180,6 +182,33 @@ async function saveGroups(classId, body) {
     }
   }
   return { groups: changed, members: members.length };
+}
+
+/** إضافة طلبة لمجموعة واحدة — من 1 لـ6 في المرة (طلب حسام). */
+async function addMembers(classId, groupId, ids) {
+  await ensure();
+  const g = await db.one('SELECT id, class_id FROM public.project_groups WHERE id = $1', [groupId]);
+  if (!g || Number(g.class_id) !== Number(classId)) throw new Error('المجموعة مش موجودة في الصف ده.');
+  const clean = [].concat(ids || []).map(Number).filter((n) => n > 0).slice(0, MAX_MEMBERS_AT_ONCE);
+  if (!clean.length) throw new Error('اختار طالب واحد على الأقل.');
+  const r = await db.query(
+    `UPDATE users SET group_id = $1
+      WHERE id = ANY($2::int[]) AND role = 'student' AND deleted_at IS NULL AND class_id = $3`,
+    [groupId, clean, classId]
+  );
+  const added = (r && (r.rowCount || (r.rows && r.rows.length))) || 0;
+  return { added, asked: clean.length };
+}
+
+/** شيل طالب من المجموعة (بيرجع «بدون مجموعة»، مش بيتمسح). */
+async function removeMember(classId, groupId, userId) {
+  await ensure();
+  const r = await db.query(
+    `UPDATE users SET group_id = NULL
+      WHERE id = $1 AND group_id = $2 AND role = 'student' AND deleted_at IS NULL AND class_id = $3`,
+    [userId, groupId, classId]
+  );
+  return (r && (r.rowCount || (r.rows && r.rows.length))) || 0;
 }
 
 async function addFile({ classId, groupId, title, filename, mime, data }) {
@@ -354,5 +383,5 @@ async function sweepUploads() {
 module.exports = {
   MAX_BYTES, CHUNK_BYTES, INLINE_MAX_BYTES, KINDS, IMAGE_KINDS, hashOf, checkIntegrity, kindOf,
   startUpload, getUpload, putChunk, finishUpload, cleanupUpload, sweepUploads, ensure, listGroups, createGroup, deleteGroup, saveGroups,
-  addFile, getFile, removeFile, forStudent,
+  addFile, getFile, removeFile, forStudent, addMembers, removeMember, MAX_MEMBERS_AT_ONCE,
 };
