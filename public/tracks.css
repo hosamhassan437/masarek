@@ -232,3 +232,17 @@
 [data-theme="dark"] .trk-savechip[data-state="saved"] { color: #7fe0a8; border-color: #2f6b48; }
 [data-theme="dark"] .trk-savechip[data-state="saving"] { color: #f0b98a; border-color: #6b4a2a; }
 [data-theme="dark"] .trk-savechip[data-state="error"] { color: #ff9b8f; border-color: #5b2a24; }
+
+/* بحث المجموعات والطلبة */
+.trk-gsearch-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.trk-gsearch-row .msk2-input { flex: 1 1 240px; }
+.trk-gclear { border: 1px solid var(--k-line); background: #fff; color: var(--ds-ink-2); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 8px 12px; border-radius: 10px; }
+.trk-gclear:hover { border-color: var(--k-blue); color: var(--k-blue); }
+.trk-ghint { display: grid; gap: 6px; margin-top: 8px; }
+.trk-ghit { text-align: right; border: 1px solid var(--k-line); background: #fff; color: var(--ds-ink); font: inherit; font-size: 13px; cursor: pointer; padding: 8px 12px; border-radius: 10px; }
+.trk-ghit small { color: var(--ds-ink-2); font-family: var(--k-mono); font-size: 11px; }
+.trk-ghit:hover { border-color: var(--k-blue); background: #f2f8ff; }
+.trk-gempty { margin: 12px 0; padding: 14px; border-radius: 12px; border: 1px dashed var(--k-line); background: #f7fbff; text-align: center; font-size: 13.5px; color: var(--ds-ink-2); }
+.trk-group.is-flash { box-shadow: 0 0 0 3px rgb(47 93 138 / .35); }
+[data-theme="dark"] .trk-gclear, [data-theme="dark"] .trk-ghit { background: var(--dk-tint); border-color: var(--dk-line-2); color: #dbe7f2; }
+[data-theme="dark"] .trk-gempty { background: var(--dk-tint); border-color: var(--dk-line-2); }

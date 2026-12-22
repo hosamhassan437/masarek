@@ -1873,7 +1873,7 @@ function wantsJson(req) {
 }
 
 // إضافة طلبة لمجموعة من داخل كارت المجموعة نفسه (من 1 لـ6 في المرة)
-app.post('/admin/tracks/groups/:id/members/add', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+app.post('/admin/tracks/groups/:id/members/add', teacherOnly, express.json({ limit: '64kb' }), auth.checkCsrf, async (req, res, next) => {
   try {
     const classId = Number(req.body.class_id) || 0;
     const back = '/admin/tracks?class=' + classId + '&tab=groups';
@@ -1893,7 +1893,7 @@ app.post('/admin/tracks/groups/:id/members/add', teacherOnly, auth.checkCsrf, as
 });
 
 // شيل طالب من المجموعة (بيرجع «بدون مجموعة» — مش بيتمسح من الصف)
-app.post('/admin/tracks/groups/:id/members/:uid/remove', teacherOnly, auth.checkCsrf, async (req, res, next) => {
+app.post('/admin/tracks/groups/:id/members/:uid/remove', teacherOnly, express.json({ limit: '64kb' }), auth.checkCsrf, async (req, res, next) => {
   try {
     const classId = Number(req.body.class_id) || 0;
     const back = '/admin/tracks?class=' + classId + '&tab=groups';
