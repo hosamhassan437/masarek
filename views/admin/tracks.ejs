@@ -145,6 +145,7 @@
 </script>
 
 <% } else { %>
+<% const gname = {}; groups.forEach((gg, ii) => { gname[gg.id] = gg.name || ('مجموعة ' + (ii + 1)); }); %>
 
 <div class="trk-bar">
   <form method="post" action="/admin/tracks/groups/add" class="trk-bar-add">
@@ -173,7 +174,6 @@
 </div>
 <div class="trk-gempty" id="trk-gempty" hidden>مفيش نتائج مطابقة — جرّب اسم تاني أو امسح البحث.</div>
 
-<% const gname = {}; groups.forEach((gg, ii) => { gname[gg.id] = gg.name || ('مجموعة ' + (ii + 1)); }); %>
 
 <form method="post" action="/admin/tracks/groups/save" id="trk-groups-form">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
