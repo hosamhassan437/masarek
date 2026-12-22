@@ -40,7 +40,7 @@
           <strong><%= s.name %></strong>
           <small><%= s.code %><%= s.project_name ? ' · ' + s.project_name : '' %></small>
         </div>
-        <span class="rs-badge <%= (s.group_name || s.project_name) ? 'is-on' : '' %>"><%= s.group_name || (s.project_name ? 'مجموعة بدون اسم' : 'بدون مشروع') %></span>
+        <span class="rs-badge <%= (s.group_name || s.project_name) ? 'is-on' : '' %>"><%= s.group_name || s.project_name || 'بدون مشروع' %></span>
       </div>
     <% }) %>
   </div>
