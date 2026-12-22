@@ -748,7 +748,7 @@ window.__TRK = {
           + ' <small>' + esc(h.code) + '</small> — ' + (h.group ? esc(h.group) : 'بدون مجموعة') + '</button>';
       }).join('');
     }
-    if (gempty) gempty.hidden = !term || shown > 0;
+    if (gempty) gempty.hidden = !term || shown > 0 || hits.length > 0;
   }
 
   if (gq) {
