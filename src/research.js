@@ -19,6 +19,7 @@ function ensure() {
       CREATE TABLE IF NOT EXISTS public.research_projects (
         id            SERIAL PRIMARY KEY,
         class_id      INTEGER REFERENCES public.classes(id) ON DELETE CASCADE,
+        group_name    TEXT NOT NULL DEFAULT '',
         name          TEXT NOT NULL DEFAULT '',
         main_question TEXT NOT NULL DEFAULT '',
         q1            TEXT NOT NULL DEFAULT '',
@@ -35,6 +36,7 @@ function ensure() {
         user_id    INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
         PRIMARY KEY (project_id, user_id)
       )`);
+    await db.query("ALTER TABLE public.research_projects ADD COLUMN IF NOT EXISTS group_name TEXT NOT NULL DEFAULT ''");
     await db.query('CREATE INDEX IF NOT EXISTS research_members_user_idx ON public.research_project_members (user_id)');
   })().catch((err) => { ready = null; throw err; });
   return ready;
@@ -75,7 +77,10 @@ async function listStudents(classId) {
     `SELECT u.id, u.code, u.name,
             (SELECT p.name FROM public.research_project_members m
                JOIN public.research_projects p ON p.id = m.project_id
-              WHERE m.user_id = u.id ORDER BY p.id LIMIT 1) AS project_name
+              WHERE m.user_id = u.id ORDER BY p.id LIMIT 1) AS project_name,
+            (SELECT p.group_name FROM public.research_project_members m
+               JOIN public.research_projects p ON p.id = m.project_id
+              WHERE m.user_id = u.id ORDER BY p.id LIMIT 1) AS group_name
        FROM users u
       WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1
       ORDER BY u.name`, [classId]
@@ -101,10 +106,11 @@ async function createProject(classId, body) {
   if (!name) throw new Error('اكتب اسم المشروع الأول.');
   const main = cleanText(body.main_question, 600);
   const subs = subQuestionsFrom(body || {});
+  const groupName = cleanText(body.group_name, 120);
   const row = await db.one(
-    `INSERT INTO public.research_projects (class_id, name, main_question, q1, q2, q3, q4, q5)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-    [classId, name, main, subs[0], subs[1], subs[2], subs[3], subs[4]]
+    `INSERT INTO public.research_projects (class_id, group_name, name, main_question, q1, q2, q3, q4, q5)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+    [classId, groupName, name, main, subs[0], subs[1], subs[2], subs[3], subs[4]]
   );
   const count = await saveMembers(row.id, classId, body.member_ids);
   return { id: row.id, name, members: count };
@@ -117,9 +123,9 @@ async function updateProject(id, classId, body) {
   const subs = subQuestionsFrom(body || {});
   const r = await db.query(
     `UPDATE public.research_projects
-        SET name = $3, main_question = $4, q1 = $5, q2 = $6, q3 = $7, q4 = $8, q5 = $9, updated_at = now()
+        SET group_name = $3, name = $4, main_question = $5, q1 = $6, q2 = $7, q3 = $8, q4 = $9, q5 = $10, updated_at = now()
       WHERE id = $1 AND class_id = $2`,
-    [id, classId, name, cleanText(body.main_question, 600), subs[0], subs[1], subs[2], subs[3], subs[4]]
+    [id, classId, cleanText(body.group_name, 120), name, cleanText(body.main_question, 600), subs[0], subs[1], subs[2], subs[3], subs[4]]
   );
   if (!r || !r.rowCount) throw new Error('المشروع مش موجود في الصف ده.');
   const count = await saveMembers(id, classId, body.member_ids);

@@ -1,4 +1,4 @@
-<%- include('../partials/head', { pageCss: ['/tracks.css?v=20261222d', '/research.css?v=20261222a'] }) %>
+<%- include('../partials/head', { pageCss: ['/tracks.css?v=20261222d', '/research.css?v=20261222b'] }) %>
 <div class="page-head trk-head">
   <div>
     <h1>المشروع البحثي — البرمجة والذكاء الاصطناعي</h1>
@@ -36,8 +36,11 @@
   <div class="rs-students" id="rs-students">
     <% students.forEach((s) => { %>
       <div class="rs-student" data-name="<%= s.name %>" data-code="<%= s.code %>">
-        <div class="rs-who"><strong><%= s.name %></strong><small><%= s.code %></small></div>
-        <span class="rs-badge <%= s.project_name ? 'is-on' : '' %>"><%= s.project_name || 'بدون مشروع' %></span>
+        <div class="rs-who">
+          <strong><%= s.name %></strong>
+          <small><%= s.code %><%= s.project_name ? ' · ' + s.project_name : '' %></small>
+        </div>
+        <span class="rs-badge <%= (s.group_name || s.project_name) ? 'is-on' : '' %>"><%= s.group_name || (s.project_name ? 'مجموعة بدون اسم' : 'بدون مشروع') %></span>
       </div>
     <% }) %>
   </div>
@@ -49,21 +52,8 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="class_id" value="<%= current.id %>">
 
-    <label class="rs-lbl" for="rs-name">اسم المشروع</label>
-    <input class="msk2-input" id="rs-name" name="name" maxlength="160" required placeholder="اكتب اسم المشروع">
-
-    <label class="rs-lbl" for="rs-main">السؤال الرئيسي</label>
-    <textarea class="msk2-input trk-textarea" id="rs-main" name="main_question" rows="2" maxlength="600" placeholder="السؤال الرئيسي للمشروع"></textarea>
-
-    <span class="rs-lbl">الأسئلة الفرعية <small>(خمس خانات — اللي مش هتكتبه بيفضل فاضي)</small></span>
-    <div class="rs-subs">
-      <% for (let i = 1; i <= subSlots; i++) { %>
-        <label class="rs-sub">
-          <span class="rs-sub-num"><%= i %></span>
-          <input class="msk2-input" name="q<%= i %>" maxlength="600" placeholder="السؤال الفرعي <%= i %>">
-        </label>
-      <% } %>
-    </div>
+    <label class="rs-lbl" for="rs-group">اسم المجموعة</label>
+    <input class="msk2-input" id="rs-group" name="group_name" maxlength="120" placeholder="مثال: مجموعة النخبة">
 
     <span class="rs-lbl">الطلبة <small>(اختار طالب أو أكتر من القايمة — فيه بحث فوقها)</small></span>
     <input class="msk2-input rs-pick-q" type="search" placeholder="ابحث باسم الطالب أو كوده…" autocomplete="off" aria-label="بحث في الطلبة">
@@ -80,6 +70,22 @@
       <% if (!students.length) { %><p class="rs-pick-empty">مفيش طلبة في الصف ده.</p><% } %>
     </div>
     <div class="rs-count" data-pick-count>لسه مختارش حد</div>
+
+    <label class="rs-lbl" for="rs-name">اسم المشروع</label>
+    <input class="msk2-input" id="rs-name" name="name" maxlength="160" required placeholder="اكتب اسم المشروع">
+
+    <label class="rs-lbl" for="rs-main">السؤال الرئيسي</label>
+    <textarea class="msk2-input trk-textarea" id="rs-main" name="main_question" rows="2" maxlength="600" placeholder="السؤال الرئيسي للمشروع"></textarea>
+
+    <span class="rs-lbl">الأسئلة الفرعية <small>(خمس خانات — اللي مش هتكتبه بيفضل فاضي)</small></span>
+    <div class="rs-subs">
+      <% for (let i = 1; i <= subSlots; i++) { %>
+        <label class="rs-sub">
+          <span class="rs-sub-num"><%= i %></span>
+          <input class="msk2-input" name="q<%= i %>" maxlength="600" placeholder="السؤال الفرعي <%= i %>">
+        </label>
+      <% } %>
+    </div>
 
     <div class="rs-actions">
       <button class="msk2-btn msk2-btn--primary" type="submit">حفظ المشروع</button>
@@ -99,7 +105,10 @@
       <% projects.forEach((p) => { %>
         <section class="trk-card rs-project">
           <div class="rs-project-head">
-            <h2><%= p.name %></h2>
+            <div class="rs-project-titles">
+              <% if (p.group_name) { %><span class="rs-gname"><%= p.group_name %></span><% } %>
+              <h2><%= p.name %></h2>
+            </div>
             <span class="rs-pcount"><%= p.members.length %> طالب</span>
           </div>
 
@@ -131,21 +140,8 @@
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <input type="hidden" name="class_id" value="<%= current.id %>">
 
-              <label class="rs-lbl">اسم المشروع</label>
-              <input class="msk2-input" name="name" maxlength="160" required value="<%= p.name %>">
-
-              <label class="rs-lbl">السؤال الرئيسي</label>
-              <textarea class="msk2-input trk-textarea" name="main_question" rows="2" maxlength="600"><%= p.main_question %></textarea>
-
-              <span class="rs-lbl">الأسئلة الفرعية</span>
-              <div class="rs-subs">
-                <% for (let i = 1; i <= subSlots; i++) { %>
-                  <label class="rs-sub">
-                    <span class="rs-sub-num"><%= i %></span>
-                    <input class="msk2-input" name="q<%= i %>" maxlength="600" value="<%= p.subs[i - 1] || '' %>">
-                  </label>
-                <% } %>
-              </div>
+              <label class="rs-lbl">اسم المجموعة</label>
+              <input class="msk2-input" name="group_name" maxlength="120" value="<%= p.group_name %>">
 
               <span class="rs-lbl">الطلبة</span>
               <input class="msk2-input rs-pick-q" type="search" placeholder="ابحث باسم الطالب أو كوده…" autocomplete="off" aria-label="بحث في الطلبة">
@@ -162,6 +158,22 @@
                 <% }) %>
               </div>
               <div class="rs-count" data-pick-count></div>
+
+              <label class="rs-lbl">اسم المشروع</label>
+              <input class="msk2-input" name="name" maxlength="160" required value="<%= p.name %>">
+
+              <label class="rs-lbl">السؤال الرئيسي</label>
+              <textarea class="msk2-input trk-textarea" name="main_question" rows="2" maxlength="600"><%= p.main_question %></textarea>
+
+              <span class="rs-lbl">الأسئلة الفرعية</span>
+              <div class="rs-subs">
+                <% for (let i = 1; i <= subSlots; i++) { %>
+                  <label class="rs-sub">
+                    <span class="rs-sub-num"><%= i %></span>
+                    <input class="msk2-input" name="q<%= i %>" maxlength="600" value="<%= p.subs[i - 1] || '' %>">
+                  </label>
+                <% } %>
+              </div>
 
               <div class="rs-actions">
                 <button class="msk2-btn msk2-btn--primary" type="submit">حفظ التعديل</button>
