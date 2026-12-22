@@ -65,7 +65,7 @@
   <script src="/i18n.js?v=20261220c" defer></script>
   <script src="/logo-motion.js?v=20261222a" defer></script>
   <link rel="stylesheet" href="/style.css?v=20261222b">
-  <% if (typeof pageCss !== 'undefined' && pageCss) { %><link rel="stylesheet" href="<%= pageCss %>"><% } %>
+  <% if (typeof pageCss !== 'undefined' && pageCss) { %><% [].concat(pageCss).forEach(function (cssHref) { %><link rel="stylesheet" href="<%= cssHref %>"><% }); %><% } %>
   <script>
     // حماية من المتصفحات القديمة (ديسكتوب قديم/IE/Edge القديم): لو مش داعم
     // الخصائص الأساسية اللي التصميم مبني عليها، نقول للطالب يحدّث المتصفح
