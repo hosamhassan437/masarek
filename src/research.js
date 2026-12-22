@@ -1,141 +1,191 @@
 'use strict';
 const db = require('./db');
+const projects = require('./projects');
 
 /**
  * المشروع البحثي — البرمجة والذكاء الاصطناعي.
  *
- * قسم مستقل تمامًا عن المسارات ومجموعات المشروعات القديمة:
- * جدولين لوحدهم (مشروع + أعضاؤه)، ومفيش أي عمود مشترك مع users غير المعرّف.
- * المشروع ليه اسم وسؤال رئيسي وخمس خانات أسئلة فرعية (المعلم هو اللي بيكتبها).
+ * المصدر واحد: جدول مجموعات المشروعات `public.project_groups` (نفس اللي بيظهر في
+ * قسم المسارات ← «المجموعات والمشروعات»). القسم ده واجهة تانية على نفس الصفوف:
+ *   name           = اسم المجموعة
+ *   project_title  = اسم المشروع
+ *   main_question  = السؤال الرئيسي
+ *   sub_questions  = الخمس أسئلة الفرعية (كل سؤال في سطر)
+ *   track_id       = المسار (الافتراضي: مسار الهندسة وعلوم الحاسب)
+ * والأعضاء في users.group_id (الطالب في مجموعة واحدة).
+ *
+ * مفيش جدول موازي ومفيش نسخ — أي حفظ من هنا بيظهر على طول في قسم المسارات والعكس.
  */
 
 const SUB_SLOTS = 5;
+const DEFAULT_TRACK_NAME = 'مسار الهندسة وعلوم الحاسب';
 
 let ready = null;
 function ensure() {
   if (ready) return ready;
   ready = (async () => {
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS public.research_projects (
-        id            SERIAL PRIMARY KEY,
-        class_id      INTEGER REFERENCES public.classes(id) ON DELETE CASCADE,
-        group_name    TEXT NOT NULL DEFAULT '',
-        name          TEXT NOT NULL DEFAULT '',
-        main_question TEXT NOT NULL DEFAULT '',
-        q1            TEXT NOT NULL DEFAULT '',
-        q2            TEXT NOT NULL DEFAULT '',
-        q3            TEXT NOT NULL DEFAULT '',
-        q4            TEXT NOT NULL DEFAULT '',
-        q5            TEXT NOT NULL DEFAULT '',
-        created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-        updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-      )`);
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS public.research_project_members (
-        project_id INTEGER NOT NULL REFERENCES public.research_projects(id) ON DELETE CASCADE,
-        user_id    INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-        PRIMARY KEY (project_id, user_id)
-      )`);
-    await db.query("ALTER TABLE public.research_projects ADD COLUMN IF NOT EXISTS group_name TEXT NOT NULL DEFAULT ''");
-    await db.query('CREATE INDEX IF NOT EXISTS research_members_user_idx ON public.research_project_members (user_id)');
+    await projects.ensure();
+    await db.query(
+      'ALTER TABLE public.project_groups ADD COLUMN IF NOT EXISTS track_id INTEGER REFERENCES public.tracks(id) ON DELETE SET NULL'
+    );
+    // المشروعات البحثية دي بتاعة مسار الهندسة وعلوم الحاسب — أي صف قديم من غير مسار بياخده
+    const def = await defaultTrackId();
+    if (def) await db.query('UPDATE public.project_groups SET track_id = $1 WHERE track_id IS NULL', [def]);
   })().catch((err) => { ready = null; throw err; });
   return ready;
+}
+
+async function listTracks() {
+  await ensure();
+  return db.all('SELECT id, name, sort FROM public.tracks ORDER BY sort, id');
+}
+
+async function defaultTrackId() {
+  const t = await db.one('SELECT id FROM public.tracks WHERE name = $1', [DEFAULT_TRACK_NAME]);
+  if (t) return t.id;
+  const first = await db.one('SELECT id FROM public.tracks ORDER BY sort, id LIMIT 1');
+  return first ? first.id : null;
 }
 
 function cleanText(v, max) {
   return String(v == null ? '' : v).trim().slice(0, max || 2000);
 }
 
-function subQuestionsFrom(body) {
+/** الخمس أسئلة: بنقرأهم من الخانات، وبنخزنهم في عمود واحد سطر لكل سؤال. */
+function subsFromBody(body) {
   const out = [];
   for (let i = 1; i <= SUB_SLOTS; i++) out.push(cleanText(body['q' + i], 600));
   return out;
 }
 
-async function listProjects(classId) {
-  await ensure();
-  const projects = await db.all(
-    `SELECT * FROM public.research_projects WHERE class_id = $1 ORDER BY id`, [classId]
-  );
-  const members = await db.all(
-    `SELECT m.project_id, u.id, u.name, u.code
-       FROM public.research_project_members m
-       JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
-      WHERE m.project_id = ANY($1::int[])
-      ORDER BY u.name`, [projects.map((p) => p.id)]
-  );
-  projects.forEach((p) => {
-    p.subs = [p.q1, p.q2, p.q3, p.q4, p.q5];
-    p.members = members.filter((m) => m.project_id === p.id);
-  });
-  return projects;
+function subsToText(list) {
+  return [].concat(list || []).map((s) => cleanText(s, 600)).filter(Boolean).slice(0, SUB_SLOTS).join('\n');
 }
 
+function textToSubs(text) {
+  const parts = String(text || '')
+    .replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+    .split('\n').map((s) => s.trim()).filter(Boolean).slice(0, SUB_SLOTS);
+  const out = [];
+  for (let i = 0; i < SUB_SLOTS; i++) out.push(parts[i] || '');
+  return out;
+}
+
+/** كل المشاريع (أو مشاريع صف واحد لو اتبعت classId). */
+async function listProjects(classId) {
+  await ensure();
+  const params = [];
+  let where = '';
+  if (classId) { params.push(classId); where = 'WHERE g.class_id = $1'; }
+  const rows = await db.all(
+    `SELECT g.*, c.name AS class_name, t.name AS track_name, t.sort AS track_sort
+       FROM public.project_groups g
+       LEFT JOIN classes c ON c.id = g.class_id
+       LEFT JOIN public.tracks t ON t.id = g.track_id
+       ${where}
+      ORDER BY COALESCE(t.sort, 999), g.sort, g.id`, params
+  );
+  const members = await db.all(
+    `SELECT u.id, u.code, u.name, u.group_id
+       FROM users u
+      WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.group_id IS NOT NULL
+      ORDER BY u.name`
+  );
+  rows.forEach((p) => {
+    p.group_name = p.name;
+    p.name = p.project_title;
+    p.subs = textToSubs(p.sub_questions);
+    p.members = members.filter((m) => m.group_id === p.id);
+  });
+  return rows;
+}
+
+/** طلبة الصف + مجموعة كل طالب واسم مشروعه. */
 async function listStudents(classId) {
   await ensure();
-  return db.all(
-    `SELECT u.id, u.code, u.name,
-            (SELECT p.name FROM public.research_project_members m
-               JOIN public.research_projects p ON p.id = m.project_id
-              WHERE m.user_id = u.id ORDER BY p.id LIMIT 1) AS project_name,
-            (SELECT p.group_name FROM public.research_project_members m
-               JOIN public.research_projects p ON p.id = m.project_id
-              WHERE m.user_id = u.id ORDER BY p.id LIMIT 1) AS group_name
+  const rows = await db.all(
+    `SELECT u.id, u.code, u.name, g.name AS group_name, g.project_title AS project_title
        FROM users u
+       LEFT JOIN public.project_groups g ON g.id = u.group_id
       WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $1
       ORDER BY u.name`, [classId]
   );
+  rows.forEach((r) => { r.project_name = r.project_title || r.group_name || ''; });
+  return rows;
 }
 
-async function saveMembers(projectId, classId, ids) {
+/** أعضاء المجموعة: الطالب في مجموعة واحدة، فاللي بيتشال من التحديد بيخرج من المجموعة. */
+async function saveMembers(groupId, classId, ids) {
   const clean = [].concat(ids || []).map(Number).filter((n) => n > 0);
-  await db.query('DELETE FROM public.research_project_members WHERE project_id = $1', [projectId]);
+  await db.query(
+    `UPDATE users SET group_id = NULL WHERE group_id = $1 AND NOT (id = ANY($2::int[]))`,
+    [groupId, clean.length ? clean : [0]]
+  );
   if (!clean.length) return 0;
   const r = await db.query(
-    `INSERT INTO public.research_project_members (project_id, user_id)
-     SELECT $1, u.id FROM users u
-      WHERE u.id = ANY($2::int[]) AND u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = $3
-     ON CONFLICT DO NOTHING`, [projectId, clean, classId]
+    `UPDATE users SET group_id = $1
+      WHERE id = ANY($2::int[]) AND role = 'student' AND deleted_at IS NULL AND class_id = $3`,
+    [groupId, clean, classId]
   );
   return (r && (r.rowCount || (r.rows && r.rows.length))) || 0;
 }
 
 async function createProject(classId, body) {
   await ensure();
-  const name = cleanText(body.name, 160);
-  if (!name) throw new Error('اكتب اسم المشروع الأول.');
-  const main = cleanText(body.main_question, 600);
-  const subs = subQuestionsFrom(body || {});
-  const groupName = cleanText(body.group_name, 120);
-  const row = await db.one(
-    `INSERT INTO public.research_projects (class_id, group_name, name, main_question, q1, q2, q3, q4, q5)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-    [classId, groupName, name, main, subs[0], subs[1], subs[2], subs[3], subs[4]]
+  const title = cleanText(body.name, 160);
+  if (!title) throw new Error('اكتب اسم المشروع الأول.');
+  const groupName = cleanText(body.group_name, 80) || title;
+  const trackId = Number(body.track_id) || (await defaultTrackId());
+  const created = await projects.createGroup(classId, groupName);
+  if (trackId) await db.query('UPDATE public.project_groups SET track_id = $2 WHERE id = $1', [created.id, trackId]);
+  const count = await saveMembers(created.id, classId, body.member_ids);
+  await db.query(
+    `UPDATE public.project_groups
+        SET project_title = $2, main_question = $3, sub_questions = $4, updated_at = now()
+      WHERE id = $1`,
+    [created.id, title, cleanText(body.main_question, 600), subsToText(subsFromBody(body || {}))]
   );
-  const count = await saveMembers(row.id, classId, body.member_ids);
-  return { id: row.id, name, members: count };
+  return { id: created.id, name: title, members: count };
 }
 
 async function updateProject(id, classId, body) {
   await ensure();
-  const name = cleanText(body.name, 160);
-  if (!name) throw new Error('اسم المشروع مينفعش يبقى فاضي.');
-  const subs = subQuestionsFrom(body || {});
+  const title = cleanText(body.name, 160);
+  if (!title) throw new Error('اسم المشروع مينفعش يبقى فاضي.');
+  const groupName = cleanText(body.group_name, 80) || title;
+  const trackId = Number(body.track_id) || (await defaultTrackId());
   const r = await db.query(
-    `UPDATE public.research_projects
-        SET group_name = $3, name = $4, main_question = $5, q1 = $6, q2 = $7, q3 = $8, q4 = $9, q5 = $10, updated_at = now()
-      WHERE id = $1 AND class_id = $2`,
-    [id, classId, cleanText(body.group_name, 120), name, cleanText(body.main_question, 600), subs[0], subs[1], subs[2], subs[3], subs[4]]
+    `UPDATE public.project_groups
+        SET name = $2, project_title = $3, main_question = $4, sub_questions = $5,
+            track_id = $6, updated_at = now()
+      WHERE id = $1`,
+    [id, groupName, title, cleanText(body.main_question, 600), subsToText(subsFromBody(body || {})), trackId]
   );
-  if (!r || !r.rowCount) throw new Error('المشروع مش موجود في الصف ده.');
-  const count = await saveMembers(id, classId, body.member_ids);
-  return { id, name, members: count };
+  if (!r || !r.rowCount) throw new Error('المشروع مش موجود.');
+  const row = await db.one('SELECT class_id FROM public.project_groups WHERE id = $1', [id]);
+  const count = await saveMembers(id, row.class_id, body.member_ids);
+  return { id, name: title, members: count };
 }
 
-async function deleteProject(id, classId) {
+async function deleteProject(id) {
   await ensure();
-  const r = await db.query('DELETE FROM public.research_projects WHERE id = $1 AND class_id = $2', [id, classId]);
-  return (r && (r.rowCount || (r.rows && r.rows.length))) || 0;
+  await projects.deleteGroup(id);
+  return 1;
 }
 
-module.exports = { ensure, SUB_SLOTS, listProjects, listStudents, createProject, updateProject, deleteProject };
+/** للمسارات: المشاريع مجموعة تحت كل مسار. */
+async function byTrack() {
+  const rows = await listProjects(null);
+  const tracks = await listTracks();
+  return tracks.map((t) => ({
+    track_id: t.id,
+    track_name: t.name,
+    projects: rows.filter((p) => Number(p.track_id) === Number(t.id)),
+  })).filter((t) => t.projects.length);
+}
+
+module.exports = {
+  ensure, SUB_SLOTS, DEFAULT_TRACK_NAME,
+  listTracks, defaultTrackId, listProjects, listStudents,
+  createProject, updateProject, deleteProject, byTrack,
+};

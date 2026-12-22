@@ -1679,6 +1679,9 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
     const trackFilter = trackRaw === '' ? null : Number(trackRaw);
     let groupData = { groups: [], members: [] };
     if (current) groupData = await projects.listGroups(current.id);
+    // المشروعات البحثية على المسارات — نفس صفوف مجموعات المشروعات
+    let researchByTrack = [];
+    try { researchByTrack = await research.byTrack(); } catch (e) { researchByTrack = []; }
     const groupOf = {};
     groupData.members.forEach((m) => { groupOf[m.id] = m.group_id || ''; });
     const allRows = rows;
@@ -1691,7 +1694,7 @@ app.get('/admin/tracks', teacherOnly, async (req, res, next) => {
       title: tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة',
       trackFilter, activeTrack,
       classes: pool, current, tracks, rows, counts, tab, groupOf,
-      groups: groupData.groups, groupMembers: groupData.members,
+      groups: groupData.groups, groupMembers: groupData.members, researchByTrack,
       projectMaxMb: Math.round(projects.MAX_BYTES / 1048576),
       projectChunkMb: Math.round(projects.CHUNK_BYTES / 1048576),
     });
@@ -1955,16 +1958,16 @@ app.get('/admin/research', teacherOnly, async (req, res, next) => {
     const pool = onlySecond.length ? onlySecond : withStudents;
     const current = pool.find((c) => c.id === Number(req.query.class)) || pool[0] || null;
     const tab = ['students', 'new', 'projects'].indexOf(req.query.tab) !== -1 ? req.query.tab : 'students';
-    let projectList = [];
-    let studentList = [];
-    if (current) {
-      projectList = await research.listProjects(current.id);
-      studentList = await research.listStudents(current.id);
-    }
+    const tracks = await research.listTracks();
+    const defaultTrackId = await research.defaultTrackId();
+    // المشاريع بتتقرأ من نفس جدول مجموعات المشروعات (مفيش مصدر تاني)، وبتظهر كلها مش الصف الحالي بس
+    const projectList = await research.listProjects(null);
+    const studentList = current ? await research.listStudents(current.id) : [];
     res.render('admin/research', {
       title: 'المشروع البحثي — البرمجة والذكاء الاصطناعي',
       classes: pool, current, tab,
       projects: projectList, students: studentList,
+      tracks, defaultTrackId,
       subSlots: research.SUB_SLOTS,
     });
   } catch (err) { next(err); }
@@ -2003,7 +2006,7 @@ app.post('/admin/research/:id/delete', teacherOnly, auth.checkCsrf, async (req, 
     const classId = Number(req.body.class_id) || 0;
     const back = '/admin/research?class=' + classId + '&tab=projects';
     try {
-      await research.deleteProject(Number(req.params.id), classId);
+      await research.deleteProject(Number(req.params.id));
       return res.redirect(back + '&ok=' + encodeURIComponent('اتمسح المشروع.'));
     } catch (err) {
       return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أمسح المشروع.'));

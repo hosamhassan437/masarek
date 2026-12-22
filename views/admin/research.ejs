@@ -1,8 +1,8 @@
-<%- include('../partials/head', { pageCss: ['/tracks.css?v=20261222d', '/research.css?v=20261222b'] }) %>
+<%- include('../partials/head', { pageCss: ['/tracks.css?v=20261222e', '/research.css?v=20261222c'] }) %>
 <div class="page-head trk-head">
   <div>
     <h1>المشروع البحثي — البرمجة والذكاء الاصطناعي</h1>
-    <p>قسم مستقل: طلبة الصف، إنشاء مشروع جديد، وكل المشاريع. المشاريع هنا مالهاش علاقة بالمسارات ولا بمجموعات المشروعات القديمة.</p>
+    <p>المشاريع هنا هي نفسها مجموعات المشروعات اللي في قسم المسارات — مصدر واحد. كل مشروع مربوط بمسار، وبيظهر تحت المسار في قسم المسارات كمان.</p>
   </div>
   <div class="trk-head-actions">
     <a class="msk2-btn msk2-btn--primary" href="/admin/research?class=<%= current ? current.id : '' %>&tab=new">+ مشروع جديد</a>
@@ -52,6 +52,13 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="class_id" value="<%= current.id %>">
 
+    <label class="rs-lbl" for="rs-track">المسار</label>
+    <select class="msk2-input" id="rs-track" name="track_id">
+      <% tracks.forEach((t) => { %>
+        <option value="<%= t.id %>" <%= Number(t.id) === Number(defaultTrackId) ? 'selected' : '' %>><%= t.name %></option>
+      <% }) %>
+    </select>
+
     <label class="rs-lbl" for="rs-group">اسم المجموعة</label>
     <input class="msk2-input" id="rs-group" name="group_name" maxlength="120" placeholder="مثال: مجموعة النخبة">
 
@@ -98,7 +105,7 @@
   <% if (!projects.length) { %>
     <div class="trk-card trk-card--empty">
       <h2>لسه مفيش مشاريع</h2>
-      <p>اضغط «إضافة مشروع جديد»، اكتب اسم المشروع والسؤال الرئيسي والأسئلة الفرعية، واختار الطلبة، وبعدين «حفظ المشروع».</p>
+      <p>اضغط «إضافة مشروع جديد»، اختار المسار، اكتب اسم المجموعة واسم المشروع والسؤال الرئيسي والأسئلة الفرعية، واختار الطلبة، وبعدين «حفظ المشروع».</p>
     </div>
   <% } else { %>
     <div class="rs-projects">
@@ -106,8 +113,12 @@
         <section class="trk-card rs-project">
           <div class="rs-project-head">
             <div class="rs-project-titles">
-              <% if (p.group_name) { %><span class="rs-gname"><%= p.group_name %></span><% } %>
-              <h2><%= p.name %></h2>
+              <span class="rs-chips rs-tags">
+                <% if (p.track_name) { %><span class="rs-track-chip"><%= p.track_name %></span><% } %>
+                <% if (p.group_name) { %><span class="rs-gname"><%= p.group_name %></span><% } %>
+                <% if (p.class_name) { %><span class="rs-class-chip"><%= p.class_name %></span><% } %>
+              </span>
+              <h2><%= p.name || 'مشروع من غير عنوان لسه' %></h2>
             </div>
             <span class="rs-pcount"><%= p.members.length %> طالب</span>
           </div>
@@ -139,6 +150,13 @@
             <form method="post" action="/admin/research/<%= p.id %>/update" class="rs-form rs-form--edit">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <input type="hidden" name="class_id" value="<%= current.id %>">
+
+              <label class="rs-lbl">المسار</label>
+              <select class="msk2-input" name="track_id">
+                <% tracks.forEach((t) => { %>
+                  <option value="<%= t.id %>" <%= Number(t.id) === Number(p.track_id) ? 'selected' : '' %>><%= t.name %></option>
+                <% }) %>
+              </select>
 
               <label class="rs-lbl">اسم المجموعة</label>
               <input class="msk2-input" name="group_name" maxlength="120" value="<%= p.group_name %>">
@@ -181,7 +199,7 @@
             </form>
           </details>
 
-          <form method="post" action="/admin/research/<%= p.id %>/delete" class="rs-del" onsubmit="return confirm('متأكد إنك عايز تمسح المشروع «<%= p.name %>»؟ الطلبة هيفضلوا زي ما هما.');">
+          <form method="post" action="/admin/research/<%= p.id %>/delete" class="rs-del" onsubmit="return confirm('متأكد إنك عايز تمسح المشروع «<%= p.name || p.group_name %>»؟ الطلبة هيفضلوا زي ما هما، بس ملفات المشروع هتتمسح.');">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="class_id" value="<%= current.id %>">
             <button class="trk-group-del" type="submit">مسح المشروع</button>

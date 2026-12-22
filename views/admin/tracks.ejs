@@ -1,4 +1,4 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261222d' }) %>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261222e' }) %>
 <div class="page-head trk-head">
   <div>
     <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
@@ -47,6 +47,28 @@
 </div>
 <% if (activeTrack) { %>
   <p class="trk-filter-note">بتشوف دلوقتي: <strong><%= activeTrack.name %></strong> (<%= rows.length %> طالب) · <a href="<%= base %>">شيل الفلتر وارجع للكل</a></p>
+<% } %>
+
+<% if (researchByTrack && researchByTrack.length) { %>
+<div class="trk-card rs-tb">
+  <div class="rs-tb-head">
+    <h2>المشروعات البحثية على المسارات</h2>
+    <a class="rs-tb-link" href="/admin/research?tab=projects">إدارة المشاريع</a>
+  </div>
+  <% researchByTrack.forEach((rt) => { %>
+    <div class="rs-tb-row <%= activeTrack && activeTrack.id === rt.track_id ? 'is-active' : '' %>">
+      <span class="rs-tb-name"><%= rt.track_name.replace('مسار ', '') %> <small>(<%= rt.projects.length %>)</small></span>
+      <div class="rs-tb-items">
+        <% rt.projects.forEach((p) => { %>
+          <a class="rs-tb-item" href="/admin/research?tab=projects">
+            <strong><%= p.name || p.group_name || 'مشروع من غير عنوان' %></strong>
+            <small><%= p.group_name && p.name ? p.group_name + ' · ' : '' %><%= p.members.length %> طالب</small>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+</div>
 <% } %>
 
 <div class="trk-search">
