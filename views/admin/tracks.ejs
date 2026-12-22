@@ -402,7 +402,8 @@
 window.__TRK = {
   classId: <%- JSON.stringify(current ? current.id : null) %>,
   csrf: <%- JSON.stringify(csrf) %>,
-  groups: <%- JSON.stringify(groups.map((g) => ({ id: g.id, name: g.name }))) %>
+  groups: <%- JSON.stringify(groups.map((g) => ({ id: g.id, name: g.name }))) %>,
+  roster: <%- JSON.stringify(groupMembers.map((m) => ({ id: m.id, name: m.name, code: m.code, gid: m.group_id || '', group: (m.group_id ? (gname[m.group_id] || '') : '') }))) %>
 };
 </script>
 <script>
@@ -719,23 +720,22 @@ window.__TRK = {
     var seen = {};
     var shown = 0;
 
-    cards.forEach(function (card) {
-      var gname = groupNameOf(card).toLowerCase();
-      var cardMatch = !!term && gname.indexOf(term) !== -1;
-      var memberMatch = false;
-      [].forEach.call(card.querySelectorAll('.trk-member'), function (row) {
-        if (!term) return;
-        var nm = (row.getAttribute('data-name') || '').toLowerCase();
-        var cd = (row.getAttribute('data-code') || '').toLowerCase();
+    if (term && T.roster) {
+      T.roster.forEach(function (st) {
+        var nm = (st.name || '').toLowerCase();
+        var cd = (st.code || '').toLowerCase();
         if (nm.indexOf(term) !== -1 || cd.indexOf(term) !== -1) {
-          memberMatch = true;
-          var key = row.getAttribute('data-code') || row.getAttribute('data-name');
-          if (!seen[key]) {
-            seen[key] = 1;
-            hits.push({ name: row.getAttribute('data-name'), code: row.getAttribute('data-code'), group: groupNameOf(card), gid: card.getAttribute('data-group') });
-          }
+          var key = st.code || st.name;
+          if (!seen[key]) { seen[key] = 1; hits.push(st); }
         }
       });
+    }
+
+    cards.forEach(function (card) {
+      var gid = card.getAttribute('data-group');
+      var gname = groupNameOf(card).toLowerCase();
+      var cardMatch = !!term && gname.indexOf(term) !== -1;
+      var memberMatch = hits.some(function (h) { return String(h.gid) === String(gid); });
       var show = !term || cardMatch || memberMatch;
       card.hidden = !show;
       if (show) shown++;
@@ -744,7 +744,7 @@ window.__TRK = {
     if (ghint) {
       if (!term || !hits.length) ghint.innerHTML = '';
       else ghint.innerHTML = hits.slice(0, 4).map(function (h) {
-        return '<button type="button" class="trk-ghit" data-goto="' + esc(h.gid) + '">' + esc(h.name)
+        return '<button type="button" class="trk-ghit"' + (h.gid ? ' data-goto="' + esc(h.gid) + '"' : ' disabled') + '>' + esc(h.name)
           + ' <small>' + esc(h.code) + '</small> — ' + (h.group ? esc(h.group) : 'بدون مجموعة') + '</button>';
       }).join('');
     }
