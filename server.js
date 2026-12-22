@@ -1866,6 +1866,12 @@ app.post('/admin/tracks/groups/save', teacherOnly, auth.checkCsrf, async (req, r
   } catch (err) { next(err); }
 });
 
+// هل الطلب جاي من جافاسكريبت (حفظ تلقائي) ولا من فورم عادي؟
+function wantsJson(req) {
+  return String(req.get('x-requested-with') || '').toLowerCase() === 'fetch'
+    || String(req.get('accept') || '').indexOf('application/json') !== -1;
+}
+
 // إضافة طلبة لمجموعة من داخل كارت المجموعة نفسه (من 1 لـ6 في المرة)
 app.post('/admin/tracks/groups/:id/members/add', teacherOnly, auth.checkCsrf, async (req, res, next) => {
   try {
@@ -1873,11 +1879,14 @@ app.post('/admin/tracks/groups/:id/members/add', teacherOnly, auth.checkCsrf, as
     const back = '/admin/tracks?class=' + classId + '&tab=groups';
     if (!classId) return res.redirect('/admin/tracks');
     const ids = [].concat(req.body.member_ids || []);
+    const json = wantsJson(req);
     try {
       const r = await projects.addMembers(classId, Number(req.params.id), ids);
+      if (json) return res.json({ ok: true, added: r.added, members: r.members || [] });
       const msg = r.added ? `اتضاف ${r.added} طالب للمجموعة.` : 'الطلبة المحددين كانوا في المجموعة خلاص.';
       return res.redirect(back + '&ok=' + encodeURIComponent(msg));
     } catch (err) {
+      if (json) return res.status(400).json({ ok: false, error: err.message || 'مقدرتش أضيف الطلبة.' });
       return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أضيف الطلبة.'));
     }
   } catch (err) { next(err); }
@@ -1889,14 +1898,46 @@ app.post('/admin/tracks/groups/:id/members/:uid/remove', teacherOnly, auth.check
     const classId = Number(req.body.class_id) || 0;
     const back = '/admin/tracks?class=' + classId + '&tab=groups';
     if (!classId) return res.redirect('/admin/tracks');
+    const json = wantsJson(req);
     try {
       const n = await projects.removeMember(classId, Number(req.params.id), Number(req.params.uid));
+      if (json) return res.json({ ok: true, removed: n });
       const msg = n ? 'اتشال الطالب من المجموعة.' : 'الطالب مش موجود في المجموعة دي.';
       return res.redirect(back + '&ok=' + encodeURIComponent(msg));
     } catch (err) {
+      if (json) return res.status(400).json({ ok: false, error: err.message || 'مقدرتش أشيل الطالب.' });
       return res.redirect(back + '&err=' + encodeURIComponent(err.message || 'مقدرتش أشيل الطالب.'));
     }
   } catch (err) { next(err); }
+});
+
+// حفظ تلقائي لحقول المجموعة (اسم المجموعة، المشروع، الأسئلة)
+app.post('/admin/tracks/groups/:id/autosave', teacherOnly, express.json({ limit: '64kb' }), auth.checkCsrf, async (req, res, next) => {
+  try {
+    const classId = Number((req.body && req.body.class_id) || 0) || Number(req.query.class) || 0;
+    if (!classId) return res.status(400).json({ ok: false, error: 'الصف مش محدد.' });
+    const b = req.body || {};
+    await projects.saveGroupFields(classId, Number(req.params.id), {
+      name: b.name, project_title: b.project_title, main_question: b.main_question, sub_questions: b.sub_questions,
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'مقدرتش أحفظ.' });
+  }
+});
+
+// حفظ تلقائي لـ«المطلوب من الطالب»
+app.post('/admin/tracks/groups/:id/task', teacherOnly, express.json({ limit: '64kb' }), auth.checkCsrf, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const classId = Number(b.class_id || 0);
+    const userId = Number(b.user_id || 0);
+    if (!classId || !userId) return res.status(400).json({ ok: false, error: 'البيانات ناقصة.' });
+    await projects.saveMemberTask(classId, userId, b.task);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'مقدرتش أحفظ.' });
+  }
 });
 
 // رفع على أجزاء: بداية جلسة → أجزاء → تجميع وتخزين

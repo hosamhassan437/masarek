@@ -221,3 +221,14 @@
   .trk-member { grid-template-columns: 1fr; }
   .trk-member-rm { justify-self: stretch; }
 }
+
+/* شيب الحفظ التلقائي في رأس كارت المجموعة */
+.trk-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.trk-savechip { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--k-line); background: #fff; color: var(--ds-ink-2); }
+.trk-savechip[data-state="saving"] { color: #7a4b12; border-color: #f0d8b4; background: #fff8ec; }
+.trk-savechip[data-state="saved"] { color: #1a7f4b; border-color: #bfe3ce; background: #f2fbf6; }
+.trk-savechip[data-state="error"] { color: #b42318; border-color: #f0c7c2; background: #fff5f4; }
+[data-theme="dark"] .trk-savechip { background: var(--dk-tint); border-color: var(--dk-line-2); color: #a9bccf; }
+[data-theme="dark"] .trk-savechip[data-state="saved"] { color: #7fe0a8; border-color: #2f6b48; }
+[data-theme="dark"] .trk-savechip[data-state="saving"] { color: #f0b98a; border-color: #6b4a2a; }
+[data-theme="dark"] .trk-savechip[data-state="error"] { color: #ff9b8f; border-color: #5b2a24; }

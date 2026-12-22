@@ -1,4 +1,4 @@
-<%- include('../partials/head', { pageCss: '/tracks.css?v=20261222b' }) %>
+<%- include('../partials/head', { pageCss: '/tracks.css?v=20261222c' }) %>
 <div class="page-head trk-head">
   <div>
     <h1><%= tab === 'groups' ? 'مجموعات المشروعات' : 'مسارات الطلبة' %></h1>
@@ -180,20 +180,21 @@
         <div class="trk-group-head">
           <span class="trk-group-num"><%= g.name || ('مجموعة ' + (gi + 1)) %></span>
           <span class="trk-group-count"><%= g.members.length %> طالب</span>
+          <span class="trk-savechip" data-chip data-state="idle" hidden></span>
           <button class="trk-group-del" type="submit" form="delg-<%= g.id %>" title="مسح المجموعة">مسح المجموعة</button>
         </div>
 
         <label class="trk-lbl" for="g-<%= g.id %>-name">اسم المجموعة</label>
-        <input class="msk2-input" id="g-<%= g.id %>-name" name="g_<%= g.id %>_name" value="<%= g.name %>" placeholder="مثال: مجموعة النخبة">
+        <input class="msk2-input" id="g-<%= g.id %>-name" data-autosave="name" name="g_<%= g.id %>_name" value="<%= g.name %>" placeholder="مثال: مجموعة النخبة">
 
         <label class="trk-lbl" for="g-<%= g.id %>-title">اسم المشروع</label>
-        <input class="msk2-input" id="g-<%= g.id %>-title" name="g_<%= g.id %>_project_title" value="<%= g.project_title %>" placeholder="مثال: أثر الذكاء الاصطناعي على التعليم">
+        <input class="msk2-input" id="g-<%= g.id %>-title" data-autosave="project_title" name="g_<%= g.id %>_project_title" value="<%= g.project_title %>" placeholder="مثال: أثر الذكاء الاصطناعي على التعليم">
 
         <label class="trk-lbl" for="g-<%= g.id %>-main">السؤال الرئيسي</label>
-        <textarea class="msk2-input trk-textarea" id="g-<%= g.id %>-main" name="g_<%= g.id %>_main_question" rows="2" placeholder="السؤال الرئيسي للمشروع"><%= g.main_question %></textarea>
+        <textarea class="msk2-input trk-textarea" id="g-<%= g.id %>-main" data-autosave="main_question" name="g_<%= g.id %>_main_question" rows="2" placeholder="السؤال الرئيسي للمشروع"><%= g.main_question %></textarea>
 
         <label class="trk-lbl" for="g-<%= g.id %>-sub">الأسئلة الفرعية <small>(سؤال في كل سطر)</small></label>
-        <textarea class="msk2-input trk-textarea" id="g-<%= g.id %>-sub" name="g_<%= g.id %>_sub_questions" rows="3" placeholder="سؤال فرعي في كل سطر"><%= g.sub_questions %></textarea>
+        <textarea class="msk2-input trk-textarea" id="g-<%= g.id %>-sub" data-autosave="sub_questions" name="g_<%= g.id %>_sub_questions" rows="3" placeholder="سؤال فرعي في كل سطر"><%= g.sub_questions %></textarea>
 
         <% const avail = groupMembers.filter((mm) => mm.group_id !== g.id); %>
         <div class="trk-addbox">
@@ -220,7 +221,7 @@
 
         <div class="trk-members">
           <% g.members.forEach((m) => { %>
-            <div class="trk-member" data-name="<%= m.name %>" data-code="<%= m.code %>">
+            <div class="trk-member" data-uid="<%= m.id %>" data-name="<%= m.name %>" data-code="<%= m.code %>">
               <div class="trk-member-who"><strong><%= m.name %></strong><small><%= m.code %></small></div>
               <input class="msk2-input trk-member-task" name="m_<%= m.id %>_task" value="<%= m.group_task %>" placeholder="المطلوب منه في المشروع" aria-label="المطلوب من <%= m.name %>">
               <select class="msk2-select trk-member-group" name="m_<%= m.id %>_group" aria-label="مجموعة <%= m.name %>">
@@ -276,12 +277,12 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
   </form>
-  <form id="addform-<%= g.id %>" method="post" action="/admin/tracks/groups/<%= g.id %>/members/add" hidden>
+  <form id="addform-<%= g.id %>" data-add-form data-add-group="<%= g.id %>" method="post" action="/admin/tracks/groups/<%= g.id %>/members/add" hidden>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
   </form>
   <% g.members.forEach((m) => { %>
-    <form id="rmg-<%= g.id %>-<%= m.id %>" method="post" action="/admin/tracks/groups/<%= g.id %>/members/<%= m.id %>/remove" hidden>
+    <form id="rmg-<%= g.id %>-<%= m.id %>" data-rm-form data-rm-group="<%= g.id %>" data-rm-user="<%= m.id %>" method="post" action="/admin/tracks/groups/<%= g.id %>/members/<%= m.id %>/remove" hidden>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="class_id" value="<%= current ? current.id : '' %>">
     </form>
@@ -404,8 +405,87 @@
 <% } %>
 
 <script>
+window.__TRK = {
+  classId: <%- JSON.stringify(current ? current.id : null) %>,
+  csrf: <%- JSON.stringify(csrf) %>,
+  groups: <%- JSON.stringify(groups.map((g) => ({ id: g.id, name: g.name }))) %>
+};
+</script>
+<script>
 (function () {
-  // فتح وقفل بانل «إضافة طلبة» + بحث جواه + حد أقصى 6 طلبة في المرة
+  var T = window.__TRK;
+  if (!T) return;
+  var MAX = 6;
+
+  function post(url, body) {
+    var payload = Object.assign({ _csrf: T.csrf, class_id: T.classId }, body || {});
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'fetch' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + r.status));
+        return data;
+      });
+    });
+  }
+
+  function chip(card, state, text) {
+    var el = card.querySelector('[data-chip]');
+    if (!el) return;
+    if (state === 'idle') { el.hidden = true; return; }
+    el.hidden = false;
+    el.setAttribute('data-state', state);
+    el.textContent = text;
+  }
+
+  function cardOf(gid) {
+    return document.querySelector('.trk-group[data-group="' + gid + '"]');
+  }
+
+  function updateCount(card) {
+    var n = card.querySelectorAll('.trk-member').length;
+    var c = card.querySelector('.trk-group-count');
+    if (c) c.textContent = n + ' طالب';
+  }
+
+  // ---------------- إضافة طلبة: القايمة والحد الأقصى ----------------
+  function refreshPanel(panel) {
+    var boxes = [].slice.call(panel.querySelectorAll('input[name="member_ids"]'));
+    var submit = panel.querySelector('[data-add-submit]');
+    var note = panel.querySelector('[data-add-count]');
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    if (submit) submit.disabled = n < 1 || n > MAX;
+    if (note) {
+      note.textContent = n === 0 ? 'اختار من 1 لـ6 طلبة'
+        : (n > MAX ? 'الحد الأقصى ' + MAX + ' طلبة في المرة' : 'اتختار ' + n + ' — دوس «أضف المحددين»');
+      note.classList.toggle('is-warn', n > MAX);
+    }
+    boxes.forEach(function (b) { b.disabled = !b.checked && n >= MAX; });
+  }
+
+  function filterPanel(panel) {
+    var q = panel.querySelector('.trk-addq');
+    var term = q ? q.value.trim().toLowerCase() : '';
+    [].forEach.call(panel.querySelectorAll('.trk-pick'), function (row) {
+      var name = (row.getAttribute('data-name') || '').toLowerCase();
+      var code = (row.getAttribute('data-code') || '').toLowerCase();
+      row.hidden = !!term && name.indexOf(term) === -1 && code.indexOf(term) === -1;
+    });
+  }
+
+  function refreshAvail(card) {
+    var panel = card.querySelector('[data-add-panel]');
+    var btn = card.querySelector('[data-add-toggle]');
+    if (!panel || !btn) return;
+    var n = panel.querySelectorAll('.trk-pick').length;
+    var small = btn.querySelector('small');
+    if (small) small.textContent = '(' + n + ' متاح من الصف)';
+    refreshPanel(panel);
+  }
+
   [].forEach.call(document.querySelectorAll('[data-add-toggle]'), function (btn) {
     var panel = document.getElementById(btn.getAttribute('aria-controls'));
     if (!panel) return;
@@ -414,45 +494,227 @@
       panel.hidden = !open;
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
+        refreshPanel(panel);
         var q = panel.querySelector('.trk-addq');
         if (q) q.focus();
       }
     });
   });
 
-  var MAX = 6;
-  [].forEach.call(document.querySelectorAll('[data-add-panel]'), function (form) {
-    var boxes = [].slice.call(form.querySelectorAll('input[name="member_ids"]'));
-    var submit = form.querySelector('[data-add-submit]');
-    var note = form.querySelector('[data-add-count]');
-    var q = form.querySelector('.trk-addq');
+  document.addEventListener('input', function (ev) {
+    var q = ev.target;
+    if (q && q.classList && q.classList.contains('trk-addq')) {
+      var panel = q.closest('[data-add-panel]');
+      if (panel) filterPanel(panel);
+    }
+  });
 
-    function refresh() {
-      var n = boxes.filter(function (b) { return b.checked; }).length;
-      if (submit) submit.disabled = n < 1 || n > MAX;
-      if (note) {
-        note.textContent = n === 0 ? 'اختار من 1 لـ6 طلبة'
-          : (n > MAX ? 'الحد الأقصى ' + MAX + ' طلبة في المرة' : 'اتختار ' + n + ' — دوس «أضف المحددين»');
-        note.classList.toggle('is-warn', n > MAX);
-      }
-      boxes.forEach(function (b) {
-        b.disabled = !b.checked && n >= MAX;
-      });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.name === 'member_ids') {
+      var panel = t.closest('[data-add-panel]');
+      if (panel) refreshPanel(panel);
+    }
+  });
+
+  // ---------------- بناء صف عضو جديد ----------------
+  function appendMember(card, gid, m) {
+    var wrap = card.querySelector('.trk-members');
+    if (!wrap) return;
+    var row = document.createElement('div');
+    row.className = 'trk-member';
+    row.setAttribute('data-uid', m.id);
+    row.setAttribute('data-name', m.name);
+    row.setAttribute('data-code', m.code);
+
+    var who = document.createElement('div');
+    who.className = 'trk-member-who';
+    var st = document.createElement('strong'); st.textContent = m.name;
+    var sm = document.createElement('small'); sm.textContent = m.code;
+    who.appendChild(st); who.appendChild(sm);
+
+    var task = document.createElement('input');
+    task.className = 'msk2-input trk-member-task';
+    task.name = 'm_' + m.id + '_task';
+    task.placeholder = 'المطلوب منه في المشروع';
+    task.setAttribute('aria-label', 'المطلوب من ' + m.name);
+
+    var sel = document.createElement('select');
+    sel.className = 'msk2-select trk-member-group';
+    sel.name = 'm_' + m.id + '_group';
+    T.groups.forEach(function (g) {
+      var o = document.createElement('option');
+      o.value = g.id;
+      o.textContent = g.name || ('مجموعة ' + g.id);
+      if (String(g.id) === String(gid)) o.selected = true;
+      sel.appendChild(o);
+    });
+    var none = document.createElement('option');
+    none.value = ''; none.textContent = 'بدون مجموعة';
+    sel.appendChild(none);
+
+    var rm = document.createElement('button');
+    rm.className = 'trk-member-rm';
+    rm.type = 'button';
+    rm.textContent = 'شيل';
+    rm.addEventListener('click', function () { removeMember(card, gid, m.id, row); });
+
+    row.appendChild(who); row.appendChild(task); row.appendChild(sel); row.appendChild(rm);
+    wrap.appendChild(row);
+    updateCount(card);
+  }
+
+  function addPick(card, gid, m) {
+    var panel = card.querySelector('[data-add-panel]');
+    if (!panel) return;
+    var list = panel.querySelector('.trk-addlist');
+    if (!list) return;
+    var empty = list.querySelector('.trk-addempty');
+    if (empty) empty.remove();
+    var lab = document.createElement('label');
+    lab.className = 'trk-pick';
+    lab.setAttribute('data-name', m.name);
+    lab.setAttribute('data-code', m.code);
+    var cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.name = 'member_ids'; cb.value = m.id;
+    cb.setAttribute('form', 'addform-' + gid);
+    var span = document.createElement('span');
+    span.className = 'trk-pick-who';
+    var st = document.createElement('strong'); st.textContent = m.name;
+    var sm = document.createElement('small'); sm.textContent = m.code;
+    span.appendChild(st); span.appendChild(sm);
+    lab.appendChild(cb); lab.appendChild(span);
+    list.appendChild(lab);
+    filterPanel(panel);
+  }
+
+  function dropPick(card, uid) {
+    var panel = card.querySelector('[data-add-panel]');
+    if (!panel) return;
+    var box = panel.querySelector('input[name="member_ids"][value="' + uid + '"]');
+    if (box) {
+      var row = box.closest('.trk-pick');
+      if (row) row.remove();
+    }
+  }
+
+  // ---------------- شيل طالب ----------------
+  function removeMember(card, gid, uid, row) {
+    chip(card, 'saving', 'بيشيل…');
+    post('/admin/tracks/groups/' + gid + '/members/' + uid + '/remove', {})
+      .then(function () {
+        var m = { id: uid, name: row.getAttribute('data-name'), code: row.getAttribute('data-code') };
+        row.remove();
+        addPick(card, gid, m);
+        updateCount(card);
+        refreshAvail(card);
+        chip(card, 'saved', 'اتحفظ');
+      })
+      .catch(function () { chip(card, 'error', 'مش اتحفظ — جرّب تاني'); });
+  }
+
+  // ---------------- إرسال فورمات الإضافة/الشيل بالـAJAX ----------------
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target;
+    if (!form || !form.matches) return;
+
+    if (form.matches('[data-add-form]')) {
+      ev.preventDefault();
+      var gid = form.getAttribute('data-add-group');
+      var card = cardOf(gid);
+      if (!card) return;
+      var panel = card.querySelector('[data-add-panel]');
+      var checked = [].slice.call(panel.querySelectorAll('input[name="member_ids"]:checked'));
+      if (!checked.length) return;
+      var ids = checked.map(function (b) { return Number(b.value); });
+      chip(card, 'saving', 'بيضيف…');
+      post('/admin/tracks/groups/' + gid + '/members/add', { member_ids: ids })
+        .then(function (data) {
+          (data.members || []).forEach(function (m) {
+            appendMember(card, gid, m);
+            dropPick(card, m.id);
+          });
+          refreshAvail(card);
+          chip(card, 'saved', 'اتحفظ');
+        })
+        .catch(function () { chip(card, 'error', 'مش اتحفظ — جرّب تاني'); });
+      return;
     }
 
-    boxes.forEach(function (b) { b.addEventListener('change', refresh); });
-
-    if (q) {
-      q.addEventListener('input', function () {
-        var term = q.value.trim().toLowerCase();
-        [].forEach.call(form.querySelectorAll('.trk-pick'), function (row) {
-          var name = (row.getAttribute('data-name') || '').toLowerCase();
-          var code = (row.getAttribute('data-code') || '').toLowerCase();
-          row.hidden = !!term && name.indexOf(term) === -1 && code.indexOf(term) === -1;
-        });
-      });
+    if (form.matches('[data-rm-form]')) {
+      ev.preventDefault();
+      var rg = form.getAttribute('data-rm-group');
+      var ru = form.getAttribute('data-rm-user');
+      var rcard = cardOf(rg);
+      if (!rcard) return;
+      var rrow = rcard.querySelector('.trk-member[data-uid="' + ru + '"]');
+      if (rrow) removeMember(rcard, rg, ru, rrow);
     }
-    refresh();
+  });
+
+  // ---------------- حفظ تلقائي لحقول المجموعة ----------------
+  [].forEach.call(document.querySelectorAll('.trk-group'), function (card) {
+    var gid = card.getAttribute('data-group');
+    var fields = [].slice.call(card.querySelectorAll('[data-autosave]'));
+    if (!fields.length) return;
+    var timer = null;
+
+    function payload() {
+      var body = {};
+      fields.forEach(function (f) { body[f.getAttribute('data-autosave')] = f.value; });
+      return body;
+    }
+
+    function flush() {
+      if (!timer) return Promise.resolve();
+      clearTimeout(timer);
+      timer = null;
+      chip(card, 'saving', 'بيتحفظ…');
+      return post('/admin/tracks/groups/' + gid + '/autosave', payload())
+        .then(function () {
+          var nameEl = card.querySelector('[data-autosave="name"]');
+          if (nameEl) {
+            var nm = nameEl.value.trim();
+            [].forEach.call(document.querySelectorAll('.trk-member-group option'), function (o) {
+              if (o.value === String(gid) && nm) o.textContent = nm;
+            });
+          }
+          chip(card, 'saved', 'اتحفظ');
+        })
+        .catch(function () { chip(card, 'error', 'مش اتحفظ — جرّب تاني'); });
+    }
+
+    fields.forEach(function (f) {
+      f.addEventListener('input', function () {
+        chip(card, 'saving', 'بيتحفظ…');
+        clearTimeout(timer);
+        timer = setTimeout(flush, 800);
+      });
+      f.addEventListener('blur', flush);
+    });
+
+    window.addEventListener('beforeunload', function () { if (timer) flush(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden' && timer) flush();
+    });
+  });
+
+  // ---------------- حفظ تلقائي لـ«المطلوب من الطالب» ----------------
+  document.addEventListener('input', function (ev) {
+    var input = ev.target;
+    if (!input || !input.classList || !input.classList.contains('trk-member-task')) return;
+    var row = input.closest('.trk-member');
+    var card = input.closest('.trk-group');
+    if (!row || !card) return;
+    var gid = card.getAttribute('data-group');
+    var uid = row.getAttribute('data-uid');
+    clearTimeout(row.__taskTimer);
+    chip(card, 'saving', 'بيتحفظ…');
+    row.__taskTimer = setTimeout(function () {
+      post('/admin/tracks/groups/' + gid + '/task', { user_id: uid, task: input.value })
+        .then(function () { chip(card, 'saved', 'اتحفظ'); })
+        .catch(function () { chip(card, 'error', 'مش اتحفظ — جرّب تاني'); });
+    }, 800);
   });
 })();
 </script>

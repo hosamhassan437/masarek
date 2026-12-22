@@ -197,7 +197,44 @@ async function addMembers(classId, groupId, ids) {
     [groupId, clean, classId]
   );
   const added = (r && (r.rowCount || (r.rows && r.rows.length))) || 0;
-  return { added, asked: clean.length };
+  const rows = await db.all(
+    `SELECT id, name, code FROM users
+      WHERE id = ANY($1::int[]) AND role = 'student' AND deleted_at IS NULL AND class_id = $2
+      ORDER BY name`, [clean, classId]
+  );
+  return { added, asked: clean.length, members: rows };
+}
+
+/** حفظ تلقائي لحقول المجموعة — بيحفظ الحقول اللي اتبعتت بس. */
+async function saveGroupFields(classId, groupId, fields) {
+  await ensure();
+  const g = await db.one('SELECT id, class_id FROM public.project_groups WHERE id = $1', [groupId]);
+  if (!g || Number(g.class_id) !== Number(classId)) throw new Error('المجموعة مش موجودة في الصف ده.');
+  const sets = [];
+  const vals = [];
+  const put = (col, val, max) => {
+    if (val === undefined || val === null) return;
+    sets.push(col + ' = $' + (vals.length + 2));
+    vals.push(String(val).slice(0, max));
+  };
+  put('name', fields.name, 80);
+  put('project_title', fields.project_title, 160);
+  put('main_question', fields.main_question, 400);
+  put('sub_questions', fields.sub_questions, 2000);
+  if (!sets.length) return { changed: 0 };
+  await db.query(`UPDATE public.project_groups SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, [groupId].concat(vals));
+  return { changed: sets.length };
+}
+
+/** حفظ تلقائي لـ«المطلوب من الطالب». */
+async function saveMemberTask(classId, userId, task) {
+  await ensure();
+  const r = await db.query(
+    `UPDATE users SET group_task = $2
+      WHERE id = $1 AND role = 'student' AND deleted_at IS NULL AND class_id = $3`,
+    [userId, String(task == null ? '' : task).slice(0, 300), classId]
+  );
+  return (r && (r.rowCount || (r.rows && r.rows.length))) || 0;
 }
 
 /** شيل طالب من المجموعة (بيرجع «بدون مجموعة»، مش بيتمسح). */
@@ -383,5 +420,5 @@ async function sweepUploads() {
 module.exports = {
   MAX_BYTES, CHUNK_BYTES, INLINE_MAX_BYTES, KINDS, IMAGE_KINDS, hashOf, checkIntegrity, kindOf,
   startUpload, getUpload, putChunk, finishUpload, cleanupUpload, sweepUploads, ensure, listGroups, createGroup, deleteGroup, saveGroups,
-  addFile, getFile, removeFile, forStudent, addMembers, removeMember, MAX_MEMBERS_AT_ONCE,
+  addFile, getFile, removeFile, forStudent, addMembers, removeMember, MAX_MEMBERS_AT_ONCE, saveGroupFields, saveMemberTask,
 };
