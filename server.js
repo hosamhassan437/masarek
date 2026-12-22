@@ -2014,36 +2014,6 @@ app.post('/admin/research/:id/delete', teacherOnly, auth.checkCsrf, async (req, 
   } catch (err) { next(err); }
 });
 
-// تشخيص مؤقت (للمعلم فقط): نظرة على جداول المشروعات والمسارات
-app.get('/admin/research/_diag', teacherOnly, async (req, res, next) => {
-  try {
-    const tables = await db.all(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`
-    );
-    const projects = await db.all(
-      `SELECT p.id, p.class_id, p.group_name, p.name, p.created_at, p.updated_at,
-              (SELECT count(*)::int FROM research_project_members m WHERE m.project_id = p.id) AS members
-         FROM public.research_projects p ORDER BY p.id`
-    );
-    const members = await db.all(
-      `SELECT m.project_id, m.user_id, u.name, u.code, u.class_id, u.track_id
-         FROM public.research_project_members m JOIN users u ON u.id = m.user_id ORDER BY m.project_id`
-    );
-    const tracks = await db.all(`SELECT * FROM public.tracks ORDER BY sort, id`);
-    const groups = await db.all(`SELECT * FROM public.project_groups ORDER BY id`);
-    const classes = await db.all(
-      `SELECT c.id, c.name,
-              (SELECT count(*)::int FROM users u WHERE u.role = 'student' AND u.deleted_at IS NULL AND u.class_id = c.id) AS students
-         FROM classes c ORDER BY c.sort, c.id`
-    );
-    const trackCounts = await db.all(
-      `SELECT track_id, count(*)::int AS n FROM users WHERE role = 'student' AND deleted_at IS NULL GROUP BY track_id ORDER BY track_id`
-    );
-    res.json({ now: new Date().toISOString(), tables: tables.map((t) => t.table_name),
-      projects, members, tracks, groups, classes, trackCounts });
-  } catch (err) { next(err); }
-});
-
 // رفع على أجزاء: بداية جلسة → أجزاء → تجميع وتخزين
 function csrfHeaderOk(req) {
   const sent = String(req.get('x-csrf-token') || '');
