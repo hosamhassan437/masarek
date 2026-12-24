@@ -2014,68 +2014,6 @@ app.post('/admin/research/:id/delete', teacherOnly, auth.checkCsrf, async (req, 
   } catch (err) { next(err); }
 });
 
-// تشخيص مؤقت: أرقام استهلاك «فكر» (للمعلم فقط)
-app.get('/admin/_usage_diag', teacherOnly, async (req, res, next) => {
-  try {
-    const tz = "AT TIME ZONE 'Africa/Cairo'";
-    const days = await db.all(
-      `SELECT (created_at ${tz})::date AS d,
-              count(*) FILTER (WHERE role = 'user')::int AS msgs,
-              count(*) FILTER (WHERE role = 'assistant')::int AS answers,
-              count(DISTINCT student_id) FILTER (WHERE role = 'user')::int AS students
-         FROM assistant_messages
-        WHERE created_at >= now() - interval '21 days'
-        GROUP BY 1 ORDER BY 1 DESC`
-    );
-    const totals = await db.one(
-      `SELECT (SELECT count(*)::int FROM assistant_messages WHERE role='user' AND (created_at ${tz})::date = (now() ${tz})::date) AS today_msgs,
-              (SELECT count(DISTINCT student_id)::int FROM assistant_messages WHERE role='user' AND (created_at ${tz})::date = (now() ${tz})::date) AS today_students,
-              (SELECT count(*)::int FROM assistant_messages WHERE role='user' AND created_at >= now() - interval '7 days') AS week_msgs,
-              (SELECT count(*)::int FROM assistant_messages WHERE role='assistant' AND created_at >= now() - interval '7 days') AS week_answers,
-              (SELECT count(DISTINCT student_id)::int FROM assistant_messages WHERE role='user' AND created_at >= now() - interval '7 days') AS week_students,
-              (SELECT count(DISTINCT student_id)::int FROM assistant_messages WHERE role='user') AS ever_students,
-              (SELECT count(*)::int FROM users WHERE role='student' AND deleted_at IS NULL) AS all_students,
-              (SELECT min(created_at) FROM assistant_messages) AS first_msg,
-              (SELECT count(*)::int FROM assistant_messages WHERE role='user') AS all_msgs`
-    );
-    const topStudentDay = await db.all(
-      `SELECT u.name, u.code, (m.created_at ${tz})::date AS d, count(*)::int AS n
-         FROM assistant_messages m JOIN users u ON u.id = m.student_id
-        WHERE m.role='user' AND m.created_at >= now() - interval '30 days'
-        GROUP BY 1,2,3 ORDER BY n DESC LIMIT 5`
-    );
-    const topMinutes = await db.all(
-      `SELECT date_trunc('minute', created_at) AS minute, count(*)::int AS n
-         FROM assistant_messages WHERE role='user' AND created_at >= now() - interval '7 days'
-        GROUP BY 1 ORDER BY n DESC LIMIT 3`
-    );
-    const topStudentMinutes = await db.all(
-      `SELECT student_id, date_trunc('minute', created_at) AS minute, count(*)::int AS n
-         FROM assistant_messages WHERE role='user' AND created_at >= now() - interval '7 days'
-        GROUP BY 1,2 ORDER BY n DESC LIMIT 3`
-    );
-    const tokens = await db.all(
-      `SELECT provider, role,
-              count(*)::int AS calls,
-              COALESCE(sum(tokens_in),0)::int AS tin,
-              COALESCE(sum(tokens_out),0)::int AS tout,
-              count(*) FILTER (WHERE created_at >= now() - interval '7 days')::int AS calls7,
-              COALESCE(sum(tokens_in) FILTER (WHERE created_at >= now() - interval '7 days'),0)::int AS tin7,
-              COALESCE(sum(tokens_out) FILTER (WHERE created_at >= now() - interval '7 days'),0)::int AS tout7
-         FROM assistant_usage GROUP BY 1,2 ORDER BY 1,2`
-    );
-    const errors = await db.all(
-      `SELECT path, status, count(*)::int AS n, max(created_at) AS last_at
-         FROM analytics_events
-        WHERE created_at >= now() - interval '7 days' AND (path ILIKE '%assistant%' OR path ILIKE '%ask%')
-        GROUP BY 1,2 ORDER BY n DESC LIMIT 20`
-    );
-    const limits = assistant.LIMITS;
-    const model = assistant.provider.model();
-    res.json({ now: new Date().toISOString(), days, totals, topStudentDay, topMinutes, topStudentMinutes, tokens, errors, limits, model });
-  } catch (err) { next(err); }
-});
-
 // رفع على أجزاء: بداية جلسة → أجزاء → تجميع وتخزين
 function csrfHeaderOk(req) {
   const sent = String(req.get('x-csrf-token') || '');
